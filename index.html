@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dark Bloom Cegs · Portal da Participante</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -867,12 +868,12 @@
 
       <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-black/35 border border-white/10">
         <div>
-          <strong class="text-white block">Selecionar arquivo .CSV ou .TXT</strong>
-          <span class="text-ash">Aceita separador por ponto e vírgula (;), vírgula (,) ou TAB (cópia direta do Excel/Google Sheets).</span>
+          <strong class="text-white block">Selecionar arquivo .XLSX (Excel), .CSV ou .TXT</strong>
+          <span class="text-ash">Suporta planilhas do Excel (.xlsx/.xls), CSV (UTF-8 ou Windows-1252) e cópia direta do Google Sheets.</span>
         </div>
         <label class="btn-amethyst cursor-pointer px-3.5 py-2 rounded-xl font-semibold text-white">
-          📂 Escolher Arquivo CSV
-          <input type="file" id="bulkCsvFileInput" accept=".csv,.txt,text/csv,text/plain" onchange="handleCsvFileUpload(event)" class="hidden" />
+          📂 Escolher Planilha / CSV
+          <input type="file" id="bulkCsvFileInput" accept=".xlsx,.xls,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain" onchange="handleCsvFileUpload(event)" class="hidden" />
         </label>
       </div>
 
@@ -2145,7 +2146,10 @@
                   ${['em andamento', 'fechada', 'enviada', 'chegou ao Brasil', 'em triagem', 'entregue'].map(st => `<option value="${st}" ${(bMeta?.status || 'em andamento') === st ? 'selected' : ''}>Status: ${st}</option>`).join('')}
                 </select>
               </div>
-              <button type="button" onclick="toggleSelectGroupOrders(${JSON.stringify(Object.values(eras).flatMap(s => Object.values(s).flat()).map(i => i.id))})" class="text-xs text-purple-300 hover:text-white">Selecionar todos desta Caixa</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="toggleSelectGroupOrders(${JSON.stringify(Object.values(eras).flatMap(s => Object.values(s).flat()).map(i => i.id))})" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-purple-300 hover:text-white">Selecionar todos desta Caixa</button>
+                <button type="button" onclick="deleteEntireBoxOrders('${escapeHtml(boxName)}')" class="px-2.5 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-900 border border-rose-500/40 text-xs font-semibold text-rose-200">🗑️ Excluir toda esta Caixa (${Object.values(eras).flatMap(s => Object.values(s).flat()).length})</button>
+              </div>
             </div>
 
             ${Object.entries(eras).map(([eraName, sets]) => `
@@ -2154,6 +2158,11 @@
                 ${Object.entries(sets).map(([setName, rows]) => {
                   const sMeta = window.state.setsMeta.find(s => s.box === boxName && s.era === eraName && s.name === setName);
                   const key = setKey('a', boxName, eraName, setName);
+                  const limitKey = 'lim||' + key;
+                  window.state.adminSetLimits = window.state.adminSetLimits || {};
+                  const currentLimit = window.state.adminSetLimits[limitKey] || 40;
+                  const visibleRows = rows.slice(0, currentLimit);
+                  const remainingCount = rows.length - visibleRows.length;
                   return `
                     <div data-setcard class="rounded-2xl bg-black/30 border border-white/10 p-3 space-y-2">
                       <div class="flex items-center justify-between gap-2 text-xs">
@@ -2161,7 +2170,7 @@
                         <button type="button" onclick="openSetModal(${JSON.stringify({ box: boxName, era: eraName, name: setName, ...sMeta }).replace(/"/g, '&quot;')})" class="text-[11px] text-amber-300 hover:underline shrink-0">Editar Foto/Desc. do Set</button>
                       </div>
                       <div data-setbody class="${_collapsed().has(key) ? 'hidden' : ''} divide-y divide-white/5">
-                        ${rows.map(r => {
+                        ${visibleRows.map(r => {
                           const checked = window.state.selectedOrderIds.has(r.id);
                           const fb = getOrderPendingBreakdown(r);
                           return `
@@ -2211,6 +2220,13 @@
                             </div>
                           `;
                         }).join('')}
+                        ${remainingCount > 0 ? `
+                          <div class="pt-3 text-center">
+                            <button type="button" onclick="expandAdminSetLimit('${escapeHtml(limitKey)}')" class="btn-amethyst px-4 py-1.5 rounded-xl text-xs font-semibold text-white">
+                              Mostrar mais ${Math.min(60, remainingCount)} cards (restam ${remainingCount})
+                            </button>
+                          </div>
+                        ` : ''}
                       </div>
                     </div>
                   `;
@@ -2279,9 +2295,32 @@
 
     async function bulkDeleteSelectedOrders() {
       const ids = Array.from(window.state.selectedOrderIds);
-      for (const id of ids) await window.fb.del('orders', id);
+      if (!ids.length) return;
+      showToast(`Excluindo ${ids.length} card(s)...`, 'info');
+      const chunkSize = 25;
+      for (let i = 0; i < ids.length; i += chunkSize) {
+        await Promise.all(ids.slice(i, i + chunkSize).map(id => window.fb.del('orders', id)));
+      }
       clearOrderSelection();
-      showToast('Cards excluídos.', 'info');
+      showToast(`${ids.length} card(s) excluídos com sucesso!`, 'success');
+    }
+
+    async function deleteEntireBoxOrders(boxName) {
+      const targets = window.state.orders.filter(o => (o.box || 'Caixa Geral') === boxName);
+      if (!targets.length) return;
+      showToast(`Excluindo ${targets.length} card(s) de "${boxName}"...`, 'info');
+      const chunkSize = 25;
+      for (let i = 0; i < targets.length; i += chunkSize) {
+        await Promise.all(targets.slice(i, i + chunkSize).map(o => window.fb.del('orders', o.id)));
+      }
+      window.state.selectedOrderIds.clear();
+      showToast(`Todos os ${targets.length} card(s) de "${boxName}" foram excluídos!`, 'success');
+    }
+
+    function expandAdminSetLimit(limitKey) {
+      window.state.adminSetLimits = window.state.adminSetLimits || {};
+      window.state.adminSetLimits[limitKey] = (window.state.adminSetLimits[limitKey] || 40) + 60;
+      renderAdminOrdersTab();
     }
 
     async function uploadSingleItemPhotocard(e, orderId) {
@@ -2572,12 +2611,50 @@
     function handleCsvFileUpload(e) {
       const file = e.target.files?.[0];
       if (!file) return;
+      const lowerName = file.name.toLowerCase();
+
+      // Suporte nativo para planilhas Excel (.xlsx / .xls) via SheetJS
+      if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+        if (typeof XLSX === 'undefined') {
+          showToast('Leitor de Excel ainda carregando. Salve como CSV UTF-8 ou aguarde 2 segundos.', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const wb = XLSX.read(ev.target.result, { type: 'array' });
+            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            const csvText = XLSX.utils.sheet_to_csv(firstSheet, { FS: ';' });
+            document.getElementById('bulkCsvTextarea').value = csvText;
+            showToast(`Planilha Excel "${file.name}" convertida! Confira as linhas e clique em "Importar Agora".`, 'success');
+          } catch (err) {
+            showToast('Não foi possível ler este arquivo Excel. Tente salvar como CSV UTF-8.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+        return;
+      }
+
+      // Leitura de .CSV / .TXT com detecção de UTF-8 vs Windows-1252 (Excel Brasil)
       const reader = new FileReader();
       reader.onload = (ev) => {
-        document.getElementById('bulkCsvTextarea').value = String(ev.target?.result || '');
-        showToast(`Arquivo "${file.name}" carregado! Clique em "Importar Agora".`, 'info');
+        const buffer = ev.target.result;
+        const bytes = new Uint8Array(buffer);
+
+        // Bloqueia arquivo binário disfarçado de .csv (ex: ZIP/PK header)
+        if (bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4B) {
+          showToast('Este arquivo é um Excel compactado (.xlsx). Selecione-o novamente após atualizar ou salve como CSV UTF-8.', 'error');
+          return;
+        }
+
+        let text = new TextDecoder('utf-8').decode(bytes);
+        if (text.includes('\uFFFD')) {
+          text = new TextDecoder('windows-1252').decode(bytes);
+        }
+        document.getElementById('bulkCsvTextarea').value = text;
+        showToast(`Arquivo "${file.name}" carregado! Confira as linhas e clique em "Importar Agora".`, 'info');
       };
-      reader.readAsText(file, 'UTF-8');
+      reader.readAsArrayBuffer(file);
     }
 
     function parseDelimitedLine(line) {
@@ -2608,7 +2685,12 @@
     async function processBulkCsvImport() {
       const rawText = document.getElementById('bulkCsvTextarea').value.trim();
       if (!rawText) {
-        showToast('Cole as linhas da planilha ou escolha um arquivo CSV primeiro.', 'error');
+        showToast('Cole as linhas da planilha ou escolha um arquivo CSV/Excel primeiro.', 'error');
+        return;
+      }
+
+      if (rawText.includes('\uFFFD') || rawText.startsWith('PK\x03\x04')) {
+        showToast('Arquivo com caracteres binários inválidos detectado! Importação bloqueada para proteger sua base.', 'error');
         return;
       }
 
