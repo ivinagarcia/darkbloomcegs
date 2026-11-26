@@ -1525,6 +1525,33 @@
   <!-- FUNÇÕES DE INTERFACE, CÁLCULO DE MULTAS E RENDERIZAÇÃO                -->
   <!-- ===================================================================== -->
   <script>
+    // Garante que window.state exista imediatamente mesmo antes do módulo Firebase carregar
+    window.state = window.state || {
+      orders: [],
+      joinersMeta: [],
+      boxesMeta: [],
+      setsMeta: [],
+      proofs: [],
+      feedbacks: [],
+      settings: {
+        pixKey: 'darkbloom.ceg@pix.com.br',
+        pixHolder: 'Dark Bloom Store · CEG Oficial',
+        communityUrl: '',
+        lateFixedFee: 5.00,
+        lateDailyPercent: 0.50,
+        graceDays: 0,
+        adminPasswordHash: 'darkbloom2025',
+        rulesText: '',
+        tutorialText: ''
+      },
+      activeJoiner: '',
+      isAdminAuthenticated: false,
+      currentView: 'home',
+      currentAdminTab: 'orders',
+      selectedOrderIds: new Set(),
+      pendingProofDataUrl: ''
+    };
+
     // ---- Formatação e Utilidades ----
     function formatBRL(v) {
       return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -1612,190 +1639,222 @@
     }
 
     // ---- Navegação entre Views (Home, Login Admin, Painel Admin) ----
-    function navigateTo(view) {
+    window.navigateTo = function navigateTo(view) {
       window.state.currentView = view;
-      document.getElementById('view-home').classList.toggle('hidden', view !== 'home');
-      document.getElementById('view-admin-login').classList.toggle('hidden', view !== 'admin-login');
-      document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
-      document.getElementById('navHomeBtn').classList.toggle('hidden', view === 'home');
+      const homeEl = document.getElementById('view-home');
+      const loginEl = document.getElementById('view-admin-login');
+      const adminEl = document.getElementById('view-admin');
+      const navHome = document.getElementById('navHomeBtn');
 
       if (view === 'admin' && !window.state.isAdminAuthenticated) {
-        navigateTo('admin-login');
-        return;
+        view = 'admin-login';
+        window.state.currentView = 'admin-login';
       }
-      window.refreshAllViews();
-    }
 
-    function handleAdminNavClick() {
-      if (window.state.isAdminAuthenticated) navigateTo('admin');
-      else navigateTo('admin-login');
-    }
+      if (homeEl) homeEl.classList.toggle('hidden', view !== 'home');
+      if (loginEl) loginEl.classList.toggle('hidden', view !== 'admin-login');
+      if (adminEl) adminEl.classList.toggle('hidden', view !== 'admin');
+      if (navHome) navHome.classList.toggle('hidden', view === 'home');
 
-    function handleAdminLogin(e) {
-      e.preventDefault();
-      const typed = document.getElementById('adminPasswordInput').value.trim();
-      const expected = window.state.settings.adminPasswordHash || 'darkbloom2025';
+      if (view === 'admin-login') {
+        setTimeout(() => document.getElementById('adminPasswordInput')?.focus(), 50);
+      }
+      if (typeof window.refreshAllViews === 'function') {
+        window.refreshAllViews();
+      }
+    };
+
+    window.handleAdminNavClick = function handleAdminNavClick() {
+      if (window.state && window.state.isAdminAuthenticated) window.navigateTo('admin');
+      else window.navigateTo('admin-login');
+    };
+
+    window.handleAdminLogin = function handleAdminLogin(e) {
+      if (e) e.preventDefault();
+      const inputEl = document.getElementById('adminPasswordInput');
+      const typed = (inputEl?.value || '').trim();
+      const expected = (window.state?.settings?.adminPasswordHash || 'darkbloom2025').trim();
       if (typed === expected) {
         window.state.isAdminAuthenticated = true;
-        document.getElementById('adminPasswordInput').value = '';
+        if (inputEl) inputEl.value = '';
         showToast('Bem-vinda ao Painel Administrativo!', 'success');
-        navigateTo('admin');
+        window.navigateTo('admin');
       } else {
         showToast('Senha incorreta. Tente novamente.', 'error');
       }
-    }
+    };
 
-    function logoutAdmin() {
+    window.logoutAdmin = function logoutAdmin() {
       window.state.isAdminAuthenticated = false;
-      navigateTo('home');
+      window.navigateTo('home');
       showToast('Sessão administrativa encerrada.', 'info');
+    };
+
+    // ---- Compressão e Redimensionamento de Imagens (Photocard 63,5x85 mm ou Geral) ----
+    function compressImageToDataUrl(file, isPhotocard = false) {
+      return new Promise((resolve) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (isPhotocard) {
+              const targetW = 381;
+              const targetH = 510;
+              canvas.width = targetW;
+              canvas.height = targetH;
+              const targetRatio = targetW / targetH;
+              const srcRatio = img.width / img.height;
+              let sx = 0, sy = 0, sw = img.width, sh = img.height;
+              if (srcRatio > targetRatio) {
+                sw = img.height * targetRatio;
+                sx = (img.width - sw) / 2;
+              } else {
+                sh = img.width / targetRatio;
+                sy = (img.height - sh) / 2;
+              }
+              ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+            } else {
+              const maxDim = 900;
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                else { w = Math.round(w * maxDim / h); h = maxDim; }
+              }
+              canvas.width = w;
+              canvas.height = h;
+              ctx.drawImage(img, 0, 0, w, h);
+            }
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = () => resolve('');
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
     }
 
-    // ---- Portal Público (Home do Joiner) ----
-    function handleHomeJoinerSearch(e) {
-      e.preventDefault();
+    // ---- Helpers de Acordeão / Colapsar Caixas & Sets ----
+    window._collapsedSetKeys = window._collapsedSetKeys || new Set();
+    window._expandedBoxKeys = window._expandedBoxKeys || new Set();
+    function _collapsed() { return window._collapsedSetKeys; }
+    function setKey(prefix, box, era, set) { return `${prefix}||${box}||${era}||${set}`; }
+    function fineHint(fine, late) {
+      return late && fine > 0 ? `<span class="text-rose-300 font-semibold ml-1">+${formatBRL(fine)}</span>` : '';
+    }
+    function setToggleBtn(key, setName, labelHtml) {
+      const closed = _collapsed().has(key);
+      return `<button type="button" onclick="toggleSetCard('${escapeHtml(key)}')" class="flex items-center gap-2 text-left hover:opacity-90">
+        <span class="text-ash text-[11px]">${closed ? '▸' : '▾'}</span>
+        ${labelHtml}
+      </button>`;
+    }
+    window.toggleSetCard = function (key) {
+      if (_collapsed().has(key)) _collapsed().delete(key);
+      else _collapsed().add(key);
+      if (window.state.currentView === 'admin') renderAdminOrdersTab();
+      else renderHomeJoinerView();
+    };
+    window.toggleJoinerBoxCard = function (boxName) {
+      if (window._expandedBoxKeys.has(boxName)) window._expandedBoxKeys.delete(boxName);
+      else window._expandedBoxKeys.add(boxName);
+      renderHomeJoinerView();
+    };
+
+    // ---- Portal Público / Visão do Joiner ----
+    const BOX_STEPS = ['em andamento', 'fechada', 'enviada', 'chegou ao Brasil', 'em triagem', 'entregue'];
+
+    function getJoinerOrders(handle) {
+      const q = (handle || '').trim().toLowerCase();
+      if (!q) return [];
+      const metaMatch = window.state.joinersMeta.find(j =>
+        (j.handle || '').toLowerCase() === q || (j.displayName || '').toLowerCase() === q
+      );
+      const targetHandle = metaMatch ? metaMatch.handle.toLowerCase() : q;
+      return window.state.orders.filter(o => !isLeftoverOrder(o) && (o.joiner || '').trim().toLowerCase() === targetHandle);
+    }
+
+    window.handleHomeJoinerSearch = function handleHomeJoinerSearch(e) {
+      if (e) e.preventDefault();
       const raw = document.getElementById('homeJoinerInput').value.trim();
       if (!raw) return;
-
-      const norm = raw.toLowerCase().replace(/^@/, '');
-      if (norm === 'sobra' || norm === 'disponivel' || norm === 'disponível') {
-        openPublicLeftoversModal();
-        return;
-      }
-      const matchedOrder = window.state.orders.find(o => !isLeftoverOrder(o) && (o.joiner || '').toLowerCase().replace(/^@/, '') === norm)
-        || window.state.orders.find(o => !isLeftoverOrder(o) && (o.joiner || '').toLowerCase().includes(norm));
-      const matchedJoinerMeta = window.state.joinersMeta.find(j =>
-        (j.handle || '').toLowerCase().replace(/^@/, '') === norm ||
-        (j.displayName || '').toLowerCase().includes(norm)
+      const metaMatch = window.state.joinersMeta.find(j =>
+        (j.handle || '').toLowerCase() === raw.toLowerCase() ||
+        (j.handle || '').toLowerCase() === ('@' + raw).toLowerCase() ||
+        (j.displayName || '').toLowerCase() === raw.toLowerCase()
       );
-
-      if (!matchedOrder && !matchedJoinerMeta) {
-        showToast(`Nenhum cadastro encontrado para "${raw}". Verifique seu @.`, 'error');
-        return;
+      let resolved = metaMatch ? metaMatch.handle : raw;
+      if (!metaMatch && !resolved.startsWith('@')) {
+        const directOrder = window.state.orders.find(o => !isLeftoverOrder(o) && (o.joiner || '').toLowerCase() === ('@' + resolved).toLowerCase());
+        if (directOrder) resolved = directOrder.joiner;
       }
-
-      window.state.activeJoiner = matchedOrder ? matchedOrder.joiner : matchedJoinerMeta.handle;
-      document.getElementById('homeJoinerInput').value = window.state.activeJoiner;
+      window.state.activeJoiner = resolved;
       document.getElementById('homeWelcomeCards').classList.add('hidden');
       document.getElementById('homeJoinerContent').classList.remove('hidden');
       populateHomeCascadeFilters();
       renderHomeJoinerView();
-    }
+    };
 
     function populateHomeCascadeFilters() {
-      const myOrders = window.state.orders.filter(o => o.joiner === window.state.activeJoiner);
-      const boxSel = document.getElementById('homeFilterBox');
-      const curBox = boxSel.value;
-      const boxes = [...new Set(myOrders.map(o => o.box).filter(Boolean))];
-      boxSel.innerHTML = '<option value="">Todas as Caixas</option>' + boxes.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
-      if (boxes.includes(curBox)) boxSel.value = curBox;
+      const orders = getJoinerOrders(window.state.activeJoiner);
+      syncSelectOptions('homeFilterBox', [...new Set(orders.map(o => o.box).filter(Boolean))], 'Todas as Caixas');
       onHomeBoxFilterChange(false);
     }
 
-    function onHomeBoxFilterChange(rerender = true) {
-      const myOrders = window.state.orders.filter(o => o.joiner === window.state.activeJoiner);
-      const boxVal = document.getElementById('homeFilterBox').value;
-      const scoped = boxVal ? myOrders.filter(o => o.box === boxVal) : myOrders;
+    window.onHomeBoxFilterChange = function (shouldRender = true) {
+      const orders = getJoinerOrders(window.state.activeJoiner);
+      const bx = document.getElementById('homeFilterBox').value;
+      const scoped = bx ? orders.filter(o => o.box === bx) : orders;
+      syncSelectOptions('homeFilterEra', [...new Set(scoped.map(o => o.era).filter(Boolean))], 'Todas as Eras');
+      onHomeEraFilterChange(shouldRender);
+    };
 
-      const eraSel = document.getElementById('homeFilterEra');
-      const curEra = eraSel.value;
-      const eras = [...new Set(scoped.map(o => o.era).filter(Boolean))];
-      eraSel.innerHTML = '<option value="">Todas as Eras</option>' + eras.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('');
-      if (eras.includes(curEra)) eraSel.value = curEra;
-      onHomeEraFilterChange(rerender);
-    }
+    window.onHomeEraFilterChange = function (shouldRender = true) {
+      const orders = getJoinerOrders(window.state.activeJoiner);
+      const bx = document.getElementById('homeFilterBox').value;
+      const er = document.getElementById('homeFilterEra').value;
+      const scoped = orders.filter(o => (!bx || o.box === bx) && (!er || o.era === er));
+      syncSelectOptions('homeFilterSet', [...new Set(scoped.map(o => o.set).filter(Boolean))], 'Todos os Sets');
+      if (shouldRender) renderHomeJoinerView();
+    };
 
-    function onHomeEraFilterChange(rerender = true) {
-      const myOrders = window.state.orders.filter(o => o.joiner === window.state.activeJoiner);
-      const boxVal = document.getElementById('homeFilterBox').value;
-      const eraVal = document.getElementById('homeFilterEra').value;
-      const scoped = myOrders.filter(o => (!boxVal || o.box === boxVal) && (!eraVal || o.era === eraVal));
+    window.renderHomeJoinerView = function renderHomeJoinerView() {
+      const handle = window.state.activeJoiner;
+      if (!handle) return;
+      const allOrders = getJoinerOrders(handle);
+      const meta = window.state.joinersMeta.find(j => (j.handle || '').toLowerCase() === handle.toLowerCase());
 
-      const setSel = document.getElementById('homeFilterSet');
-      const curSet = setSel.value;
-      const sets = [...new Set(scoped.map(o => o.set).filter(Boolean))];
-      setSel.innerHTML = '<option value="">Todos os Sets</option>' + sets.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-      if (sets.includes(curSet)) setSel.value = curSet;
-      if (rerender) renderHomeJoinerView();
-    }
-
-    // ---- Recolher / expandir caixas e sets ----
-    function _expandedBoxes() { return (window.state.expandedBoxes = window.state.expandedBoxes || new Set()); }
-    function toggleBoxCard(btn) {
-      const boxName = btn.dataset.box;
-      const set = _expandedBoxes();
-      const body = btn.closest('[data-boxcard]').querySelector('[data-boxbody]');
-      const open = !set.has(boxName);
-      if (open) set.add(boxName);
-      else set.delete(boxName);
-      body.classList.toggle('hidden', !open);
-      btn.setAttribute('aria-expanded', String(open));
-      const chev = btn.querySelector('[data-boxchev]');
-      if (chev) chev.classList.toggle('rotate-180', open);
-    }
-
-    function _collapsed() { return (window.state.collapsedSets = window.state.collapsedSets || new Set()); }
-    function setKey(p, b, e, s) { return [p, b, e, s].join('||'); }
-    function setToggleBtn(key, label, inner) {
-      const open = !_collapsed().has(key);
-      return `<button type="button" data-key="${escapeHtml(key)}" onclick="toggleSetCard(this)" aria-expanded="${open}" aria-label="${escapeHtml(label)}" class="min-w-0 flex-1 flex items-center gap-2 text-left group"><span class="min-w-0 flex-1">${inner}</span><svg data-chev class="w-4 h-4 shrink-0 text-ash group-hover:text-white transition-transform ${open ? '' : '-rotate-90'}" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z" clip-rule="evenodd"/></svg></button>`;
-    }
-    function toggleSetCard(btn) {
-      const key = btn.dataset.key, set = _collapsed();
-      const body = btn.closest('[data-setcard]').querySelector('[data-setbody]');
-      const open = set.has(key);
-      if (open) set.delete(key); else set.add(key);
-      body.classList.toggle('hidden', !open);
-      btn.setAttribute('aria-expanded', String(open));
-      btn.querySelector('[data-chev]').classList.toggle('-rotate-90', !open);
-    }
-
-    const LOGISTIC_STAGES = ['em andamento', 'fechada', 'enviada', 'chegou ao Brasil', 'em triagem', 'entregue'];
-    function fmtDue(iso) { return iso ? iso.split('-').reverse().slice(0, 2).join('/') : ''; }
-    function miniCode(code) { const p = (code || '').split('-'); return p.length > 1 ? p.slice(0, 2).join('-') : (code || 'PC').slice(0, 8); }
-    function fineHint(fine, late) { return fine > 0 ? ` <span class="text-rose-300">(+${formatBRL(fine)})</span>` : late ? ' <span class="text-rose-300">(vencido)</span>' : ''; }
-
-    function renderHomeJoinerView() {
-      const joiner = window.state.activeJoiner;
-      if (!joiner) return;
-
-      const myOrders = window.state.orders.filter(o => o.joiner === joiner);
-      let totalPending = 0, totalFine = 0, openCount = 0;
-
-      myOrders.forEach(o => {
+      let totalPending = 0, totalFines = 0, totalItems = allOrders.length;
+      allOrders.forEach(o => {
         const b = getOrderPendingBreakdown(o);
         totalPending += b.pending;
-        totalFine += b.fine;
-        if (b.pending > 0.01) openCount += 1;
+        totalFines += b.fine;
       });
 
-      const boxesCount = new Set(myOrders.map(o => o.box).filter(Boolean)).size;
-      const clear = totalPending <= 0.01;
-      const dueSub = clear
-        ? 'Todos os itens, fretes e taxas desta conta estão quitados.'
-        : `${openCount} ${openCount === 1 ? 'card com saldo aberto' : 'cards com saldo aberto'}${totalFine > 0 ? ` · inclui ${formatBRL(totalFine)} de multa` : ''}`;
-
+      const isClear = totalItems > 0 && totalPending <= 0.01;
       document.getElementById('homeJoinerSummary').innerHTML = `
         <div>
-          <span class="joiner-tag">Participante</span>
-          <h2 class="joiner-name">${escapeHtml(joiner)}</h2>
-          <p class="joiner-meta">${myOrders.length} ${myOrders.length === 1 ? 'photocard' : 'photocards'} em ${boxesCount} ${boxesCount === 1 ? 'caixa' : 'caixas'}</p>
+          <span class="joiner-tag">Participante Identificada</span>
+          <h2 class="joiner-name text-white">${escapeHtml(handle)}${meta?.displayName ? ` · <span class="text-pink-300 font-bold">${escapeHtml(meta.displayName)}</span>` : ''}</h2>
+          <p class="joiner-meta">${totalItems} ${totalItems === 1 ? 'photocard registrado' : 'photocards registrados'} nas CEGs</p>
         </div>
-        <div class="due-box ${clear ? 'is-clear' : ''}">
-          <div class="due-label">${clear ? 'Situação financeira' : 'Falta pagar'}</div>
-          <div class="due-amount ${clear ? 'is-clear' : 'has-debt'}">${clear ? 'Tudo quitado ✓' : formatBRL(totalPending)}</div>
-          <div class="due-sub">${dueSub}</div>
+        <div class="due-box ${isClear ? 'is-clear' : ''}">
+          <span class="due-label">${isClear ? 'Situação Financeira' : 'Saldo Pendente Total'}</span>
+          <div class="due-amount ${isClear ? 'is-clear' : 'has-debt'}">${isClear ? '100% Quitado ✓' : formatBRL(totalPending)}</div>
+          <span class="due-sub">${totalFines > 0 ? `Inclui ${formatBRL(totalFines)} de multa/juros por atraso` : (isClear ? 'Nenhum valor em aberto' : 'Valores em dia')}</span>
         </div>
       `;
 
-      // Apply cascade filters + busca por caixa
       const boxSearch = (document.getElementById('homeSearchBoxInput')?.value || '').trim().toLowerCase();
       const boxF = document.getElementById('homeFilterBox').value;
       const eraF = document.getElementById('homeFilterEra').value;
       const setF = document.getElementById('homeFilterSet').value;
       const payF = document.getElementById('homeFilterPay').value;
 
-      const filtered = myOrders.filter(o => {
+      const filtered = allOrders.filter(o => {
         if (boxSearch && !(o.box || '').toLowerCase().includes(boxSearch)) return false;
         if (boxF && o.box !== boxF) return false;
         if (eraF && o.era !== eraF) return false;
@@ -1806,219 +1865,182 @@
         return true;
       });
 
-      // Group into 4-level hierarchy: Caixa -> Era -> Set -> Itens
-      const tree = {};
-      filtered.forEach(o => {
-        const bx = o.box || 'Caixa Geral';
-        const er = o.era || 'Era Geral';
-        const st = o.set || 'Set Geral';
-        if (!tree[bx]) tree[bx] = {};
-        if (!tree[bx][er]) tree[bx][er] = {};
-        if (!tree[bx][er][st]) tree[bx][er][st] = [];
-        tree[bx][er][st].push(o);
-      });
-
       const container = document.getElementById('homeHierarchyContainer');
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="gothic-card rounded-2xl p-8 text-center text-xs text-ash">Nenhum item encontrado com os filtros selecionados.</div>`;
+      if (allOrders.length === 0) {
+        container.innerHTML = `<div class="gothic-card rounded-3xl p-8 text-center text-sm text-ash">Nenhum pedido encontrado para <strong class="text-white">${escapeHtml(handle)}</strong>. Confira se o @ está correto.</div>`;
+      } else if (filtered.length === 0) {
+        container.innerHTML = `<div class="gothic-card rounded-3xl p-8 text-center text-sm text-ash">Nenhum item corresponde aos filtros selecionados.</div>`;
       } else {
-        const hasSubFilter = Boolean(boxSearch || boxF || eraF || setF || payF !== 'all');
+        const tree = {};
+        filtered.forEach(o => {
+          const bx = o.box || 'Caixa Geral';
+          const er = o.era || 'Era Geral';
+          const st = o.set || 'Set Geral';
+          if (!tree[bx]) tree[bx] = {};
+          if (!tree[bx][er]) tree[bx][er] = {};
+          if (!tree[bx][er][st]) tree[bx][er][st] = [];
+          tree[bx][er][st].push(o);
+        });
+
         container.innerHTML = Object.entries(tree).map(([boxName, eras]) => {
           const bMeta = window.state.boxesMeta.find(b => b.name === boxName);
-          const stage = (bMeta?.status || 'em andamento').toLowerCase();
-          const stageIdx = Math.max(0, LOGISTIC_STAGES.indexOf(stage));
-          const lastIdx = LOGISTIC_STAGES.length - 1;
-
+          const status = bMeta?.status || 'em andamento';
+          const stepIdx = Math.max(0, BOX_STEPS.indexOf(status));
           const boxItems = Object.values(eras).flatMap(s => Object.values(s).flat());
-          const boxPending = boxItems.reduce((acc, it) => acc + getOrderPendingBreakdown(it).pending, 0);
-          const isOpen = hasSubFilter || _expandedBoxes().has(boxName);
+          const boxPending = boxItems.reduce((acc, o) => acc + getOrderPendingBreakdown(o).pending, 0);
+          const isExpanded = window._expandedBoxKeys.has(boxName) || Boolean(boxSearch || boxF || eraF || setF);
 
           return `
-            <div data-boxcard class="gothic-card rounded-3xl p-5 sm:p-6 transition-all">
-              <button
-                type="button"
-                data-box="${escapeHtml(boxName)}"
-                onclick="toggleBoxCard(this)"
-                aria-expanded="${isOpen}"
-                class="w-full text-left flex flex-wrap items-center justify-between gap-3 group"
-              >
+            <article class="gothic-card rounded-3xl p-5 sm:p-6 space-y-4">
+              <div class="box-head cursor-pointer" onclick="toggleJoinerBoxCard('${escapeHtml(boxName)}')">
                 <div class="box-title">
-                  <span class="tag tag-butter">📦 Caixa</span>
-                  <h3 class="group-hover:text-pink-300 transition-colors">${escapeHtml(boxName)}</h3>
-                  <span class="count">${boxItems.length} ${boxItems.length === 1 ? 'item' : 'itens'}</span>
+                  <span class="text-pink-300 text-sm font-bold">${isExpanded ? '▾' : '▸'}</span>
+                  <h3 class="text-white">📦 ${escapeHtml(boxName)}</h3>
+                  <span class="tag tag-butter">${boxItems.length} ${boxItems.length === 1 ? 'item' : 'itens'}</span>
+                  <span class="tag ${boxPending > 0.01 ? 'tag-lilac' : 'tag-butter'}">${boxPending > 0.01 ? `Pendente: ${formatBRL(boxPending)}` : 'Quitada ✓'}</span>
                 </div>
-                <div class="flex flex-wrap items-center gap-2.5 ml-auto">
-                  <span class="text-xs font-bold px-3 py-1 rounded-full ${boxPending > 0.01 ? 'bg-rose-950/80 text-rose-300 border border-rose-500/35' : 'bg-emerald-950/70 text-emerald-300 border border-emerald-500/30'}">
-                    ${boxPending > 0.01 ? `Pendente: ${formatBRL(boxPending)}` : 'Quitado ✓'}
-                  </span>
-                  <span class="status"><i></i>${escapeHtml(stage)}</span>
-                  <span class="inline-flex items-center gap-1 text-xs font-semibold text-pink-300 px-3 py-1 rounded-full bg-white/5 border border-white/10 group-hover:bg-white/10">
-                    <span>${isOpen ? 'Fechar' : 'Ver itens'}</span>
-                    <svg data-boxchev class="w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z" clip-rule="evenodd"/></svg>
-                  </span>
+                <div class="flex items-center gap-2">
+                  <span class="status"><i></i>${escapeHtml(status)}</span>
+                  <span class="px-3 py-1 rounded-full bg-white/5 text-xs font-semibold text-pink-200">${isExpanded ? 'Recolher' : 'Ver itens'}</span>
                 </div>
-              </button>
+              </div>
 
-              <!-- Etapas da caixa -->
-              <ol class="track" aria-label="Etapas da caixa">
-                ${LOGISTIC_STAGES.map((st, idx) => {
-                  const cls = (idx < stageIdx || stageIdx === lastIdx) ? 'done' : idx === stageIdx ? 'current' : '';
-                  return `<li class="${cls}"${idx === stageIdx ? ' aria-current="step"' : ''}><i></i>${st}</li>`;
-                }).join('')}
+              <ol class="track" aria-label="Progresso da caixa">
+                ${BOX_STEPS.map((st, idx) => `<li class="${idx < stepIdx ? 'done' : idx === stepIdx ? 'current' : ''}"><i></i><span>${st}</span></li>`).join('')}
               </ol>
+              ${bMeta?.notes ? `<p class="text-xs text-ash">📌 ${escapeHtml(bMeta.notes)}</p>` : ''}
 
-              <div data-boxbody class="${isOpen ? '' : 'hidden '}pt-2 border-t border-white/10 mt-4">
-                ${Object.entries(eras).map(([eraName, sets]) => `
-                  <div class="era">
-                    <div class="era-head"><span class="tag tag-lilac">Era</span><h4>${escapeHtml(eraName)}</h4></div>
-                    ${Object.entries(sets).map(([setName, items]) => {
-                      const sMeta = window.state.setsMeta.find(s => s.box === boxName && s.era === eraName && s.name === setName);
-                      const key = setKey('h', boxName, eraName, setName);
-                      return `
-                        <div data-setcard class="set">
-                          <div class="set-head">
-                            <span class="set-thumb">${sMeta?.imageUrl
-                              ? `<img src="${escapeHtml(sMeta.imageUrl)}" onclick="openImageLightbox(this.src, this.alt)" alt="${escapeHtml(setName)}" />`
-                              : `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#bloom"/></svg>`}</span>
-                            ${setToggleBtn(key, setName, `<span class="set-name">${escapeHtml(setName)}</span>${sMeta?.description ? `<span class="set-sub">${escapeHtml(sMeta.description)}</span>` : ''}`)}
-                            <span class="count">${items.length} ${items.length === 1 ? 'card' : 'cards'}</span>
-                          </div>
-                          <div data-setbody class="${_collapsed().has(key) ? 'hidden' : ''}">
-                            ${sMeta?.coverUrl ? `<div class="pb-3"><img src="${escapeHtml(sMeta.coverUrl)}" onclick="openImageLightbox(this.src, this.alt)" alt="Capa de ${escapeHtml(setName)}" class="w-full aspect-[3/1] object-cover rounded-xl border border-white/10 cursor-zoom-in" /></div>` : ''}
-                            ${items.map(it => itemRowHtml(it)).join('')}
-                          </div>
-                        </div>
-                      `;
-                    }).join('')}
+              ${isExpanded ? Object.entries(eras).map(([eraName, sets]) => `
+                <div class="era">
+                  <div class="era-head">
+                    <span class="tag tag-lilac">Era</span>
+                    <h4>${escapeHtml(eraName)}</h4>
                   </div>
-                `).join('')}
-              </div>
-            </div>
+                  ${Object.entries(sets).map(([setName, items]) => {
+                    const sMeta = window.state.setsMeta.find(s => s.box === boxName && s.era === eraName && s.name === setName);
+                    return `
+                      <div class="set">
+                        <div class="set-head">
+                          <div class="set-thumb">
+                            ${sMeta?.imageUrl
+                              ? `<img src="${escapeHtml(sMeta.imageUrl)}" onclick="openImageLightbox('${escapeHtml(sMeta.imageUrl)}', '${escapeHtml(setName)}')" alt="${escapeHtml(setName)}" />`
+                              : `<svg viewBox="0 0 100 100"><use href="#bloom"/></svg>`}
+                          </div>
+                          <div>
+                            <span class="set-name text-white">${escapeHtml(setName)}</span>
+                            ${sMeta?.description ? `<span class="set-sub">${escapeHtml(sMeta.description)}</span>` : ''}
+                          </div>
+                          <span class="count">${items.length} ${items.length === 1 ? 'card' : 'cards'}</span>
+                        </div>
+                        <div>
+                          ${items.map(o => {
+                            const b = getOrderPendingBreakdown(o);
+                            const dues = getDues(o);
+                            return `
+                              <div class="item">
+                                ${o.itemImageUrl
+                                  ? `<img src="${escapeHtml(o.itemImageUrl)}" onclick="openImageLightbox('${escapeHtml(o.itemImageUrl)}', '${escapeHtml(o.itemCode)}', true)" class="w-11 photocard-635x85 cursor-zoom-in" alt="${escapeHtml(o.itemCode)}" />`
+                                  : `<div class="mini-pc"><span>PC</span></div>`}
+                                <div>
+                                  <div class="item-title">
+                                    <strong class="text-white">${escapeHtml(o.itemCode)}</strong>
+                                    ${o.cardDesc ? `<span>${escapeHtml(o.cardDesc)}</span>` : ''}
+                                  </div>
+                                  <div class="chips">
+                                    <span class="chip ${o.itemPaid ? 'is-paid' : b.itemLate ? 'is-late' : 'is-open'}">
+                                      Item <b>${formatBRL(o.itemPrice)}</b> · ${o.itemPaid ? 'Pago' : b.itemLate ? 'Atrasado' : 'Aberto'}
+                                      ${!o.itemPaid && dues.item ? `<small>(venc. ${dues.item.split('-').reverse().join('/')})</small>` : ''}
+                                    </span>
+                                    <span class="chip ${o.intlShippingPaid ? 'is-paid' : b.shipLate ? 'is-late' : 'is-open'}">
+                                      Frete <b>${formatBRL(o.intlShipping)}</b> · ${o.intlShippingPaid ? 'Pago' : b.shipLate ? 'Atrasado' : 'Aberto'}
+                                      ${!o.intlShippingPaid && dues.ship ? `<small>(venc. ${dues.ship.split('-').reverse().join('/')})</small>` : ''}
+                                    </span>
+                                    <span class="chip ${o.customsPaid ? 'is-paid' : b.taxLate ? 'is-late' : 'is-open'}">
+                                      Taxa <b>${formatBRL(o.customsFee)}</b> · ${o.customsPaid ? 'Paga' : b.taxLate ? 'Atrasada' : 'Aberta'}
+                                      ${!o.customsPaid && dues.tax ? `<small>(venc. ${dues.tax.split('-').reverse().join('/')})</small>` : ''}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div class="item-bal">
+                                  <span>Saldo</span>
+                                  <strong class="${b.pending > 0.01 ? 'is-due' : 'is-paid'}">${b.pending > 0.01 ? formatBRL(b.pending) : 'Quitado ✓'}</strong>
+                                  ${b.fine > 0 ? `<small>+${formatBRL(b.fine)} multa</small>` : ''}
+                                </div>
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `).join('') : ''}
+            </article>
           `;
         }).join('');
       }
 
-      // Joiner Proofs history
-      const myProofs = window.state.proofs.filter(p => p.joiner === joiner);
+      // Histórico de Comprovantes do Joiner
+      const myProofs = window.state.proofs.filter(p => (p.joiner || '').toLowerCase() === handle.toLowerCase());
       document.getElementById('homeProofsCount').textContent = `${myProofs.length} ${myProofs.length === 1 ? 'registro' : 'registros'}`;
-      const proofsEl = document.getElementById('homeJoinerProofsList');
-      if (myProofs.length === 0) {
-        proofsEl.innerHTML = `<p class="text-xs text-ash">Nenhum comprovante enviado ainda.</p>`;
-      } else {
-        proofsEl.innerHTML = myProofs.map(p => {
-          const stBadge = p.status === 'approved'
-            ? '<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">Aprovado ✓</span>'
-            : p.status === 'rejected'
-            ? '<span class="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px] font-bold">Recusado</span>'
-            : '<span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-200 border border-amber-500/30 text-[11px] font-bold">Em análise</span>';
-          return `
-            <div class="proof-item">
-              <div class="min-w-0">
-                <div class="font-display font-bold text-white text-sm">${formatBRL(p.amount)} <span class="text-xs font-sans font-normal text-ash">· ${escapeHtml(p.targetSummary || 'Pagamento geral')}</span></div>
-                ${p.notes ? `<div class="text-xs text-ash truncate mt-0.5">${escapeHtml(p.notes)}</div>` : ''}
-                ${p.adminReason ? `<div class="text-xs text-rose-300 mt-0.5">Obs.: ${escapeHtml(p.adminReason)}</div>` : ''}
+      document.getElementById('homeJoinerProofsList').innerHTML = myProofs.length === 0
+        ? '<p class="text-xs text-ash">Você ainda não enviou comprovantes por aqui.</p>'
+        : myProofs.map(p => `
+            <div class="proof-item text-xs">
+              <div>
+                <strong class="text-white">${formatBRL(p.amount)}</strong>
+                <span class="text-ash block">${escapeHtml(p.targetSummary || 'Pagamento')}</span>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                ${p.proofDataUrl ? `<button type="button" onclick="openImageLightbox('${p.proofDataUrl}', 'Comprovante · ${formatBRL(p.amount)}')" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white">Ver anexo</button>` : ''}
-                ${stBadge}
-              </div>
+              <span class="px-2.5 py-1 rounded-full font-bold ${p.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : p.status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-200'}">
+                ${p.status === 'approved' ? 'Aprovado ✓' : p.status === 'rejected' ? 'Recusado' : 'Em análise'}
+              </span>
             </div>
-          `;
-        }).join('');
-      }
-    }
+          `).join('');
+    };
 
-    function chipHtml(cls, label, amount, paid, due, late, fine) {
-      const val = parseFloat(amount) || 0;
-      const state = paid ? 'is-paid' : late ? 'is-late' : 'is-open';
-      const right = paid
-        ? 'pago ✓'
-        : fine > 0
-        ? `<b>${formatBRL(val)}</b> <small>+${formatBRL(fine)}</small>`
-        : `<b>${formatBRL(val)}</b>${due ? ` <small>· até ${fmtDue(due)}</small>` : ''}`;
-      return `<span class="chip ${cls} ${state}">${label} · ${right}</span>`;
-    }
-
-    function itemRowHtml(it) {
-      const b = getOrderPendingBreakdown(it);
-      const d = getDues(it);
-      const chips = [chipHtml('item', 'Item', it.itemPrice, it.itemPaid, d.item, b.itemLate, b.itemFine)];
-      if ((parseFloat(it.intlShipping) || 0) > 0) chips.push(chipHtml('ship', 'Frete', it.intlShipping, it.intlShippingPaid, d.ship, b.shipLate, b.shipFine));
-      if ((parseFloat(it.customsFee) || 0) > 0) chips.push(chipHtml('tax', 'Taxa', it.customsFee, it.customsPaid, d.tax, b.taxLate, b.taxFine));
-      const bal = b.pending > 0.01
-        ? `<strong class="is-due">${formatBRL(b.pending)}</strong>${b.fine > 0 ? `<small>inclui ${formatBRL(b.fine)} de multa</small>` : ''}`
-        : `<strong class="is-paid">Quitado ✓</strong>`;
-      const pcImg = it.itemImageUrl || '';
-      const pcThumb = pcImg
-        ? `<img
-            src="${escapeHtml(pcImg)}"
-            onclick="openImageLightbox('${escapeHtml(pcImg)}', '${escapeHtml(it.itemCode)}${it.cardDesc ? ' — ' + escapeHtml(it.cardDesc) : ''}', true)"
-            alt="${escapeHtml(it.itemCode)}"
-            title="Clique para ampliar photocard (63,5×85 mm)"
-            class="row-span-2 sm:row-span-1 self-start sm:self-center w-14 sm:w-16 photocard-635x85 cursor-zoom-in hover:scale-105 transition-transform"
-          />`
-        : `<span class="mini-pc" title="Proporção photocard 63,5×85 mm"><span>${escapeHtml(miniCode(it.itemCode))}</span></span>`;
-      return `
-        <div class="item">
-          ${pcThumb}
-          <div class="min-w-0">
-            <div class="item-title"><strong>${escapeHtml(it.itemCode)}</strong>${it.cardDesc ? `<span>— ${escapeHtml(it.cardDesc)}</span>` : ''}</div>
-            <div class="chips">${chips.join('')}</div>
-          </div>
-          <div class="item-bal"><span>Saldo deste card</span>${bal}</div>
-        </div>
-      `;
-    }
-
-    // ---- Modal de Envio de Comprovante (Joiner) ----
-    function openProofModal() {
-      const joiner = window.state.activeJoiner;
-      if (!joiner) return;
-
-      document.getElementById('proofJoinerName').value = joiner;
-      document.getElementById('modalPixKeyDisplay').textContent = window.state.settings.pixKey;
-      document.getElementById('modalPixHolderDisplay').textContent = window.state.settings.pixHolder;
-      document.getElementById('proofFileInput').value = '';
+    window.openProofModal = function openProofModal() {
+      const handle = window.state.activeJoiner;
+      if (!handle) { showToast('Busque seu @ antes de enviar um comprovante.', 'error'); return; }
+      document.getElementById('modalPixKeyDisplay').textContent = window.state.settings.pixKey || '';
+      document.getElementById('modalPixHolderDisplay').textContent = window.state.settings.pixHolder || '';
+      document.getElementById('proofJoinerName').value = handle;
       document.getElementById('proofNotesInput').value = '';
+      document.getElementById('proofFileInput').value = '';
       document.getElementById('proofPreviewBox').classList.add('hidden');
       window.state.pendingProofDataUrl = '';
 
-      const myPendingOrders = window.state.orders.filter(o => o.joiner === joiner && getOrderPendingBreakdown(o).pending > 0.01);
+      const pendingItems = getJoinerOrders(handle).filter(o => getOrderPendingBreakdown(o).pending > 0.01);
       const listEl = document.getElementById('proofSelectableItems');
-      if (myPendingOrders.length === 0) {
-        listEl.innerHTML = `<p class="text-ash">Nenhum saldo pendente detectado. Você ainda pode enviar um comprovante avulso.</p>`;
-        document.getElementById('proofAmountInput').value = '';
+      if (pendingItems.length === 0) {
+        listEl.innerHTML = '<p class="text-ash">Nenhum item pendente encontrado — você pode informar um pagamento avulso abaixo.</p>';
+        document.getElementById('proofAmountInput').value = '0';
       } else {
-        listEl.innerHTML = myPendingOrders.map(o => {
+        listEl.innerHTML = pendingItems.map(o => {
           const b = getOrderPendingBreakdown(o);
-          const parts = [];
-          if (!o.itemPaid && o.itemPrice > 0) parts.push(`Item`);
-          if (!o.intlShippingPaid && o.intlShipping > 0) parts.push(`Frete`);
-          if (!o.customsPaid && o.customsFee > 0) parts.push(`Taxa`);
+          const lbl = `${o.itemCode} (${o.box})`;
           return `
-            <label class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer">
+            <label class="flex items-center justify-between gap-2 p-2 rounded-xl bg-black/30 border border-white/10 cursor-pointer">
               <span class="flex items-center gap-2">
-                <input type="checkbox" checked data-order-id="${o.id}" data-amount="${b.pending.toFixed(2)}" data-label="${escapeHtml(o.itemCode)} (${parts.join('+')})" onchange="recalcProofModalAmount()" class="proof-item-chk accent-crimson" />
-                <span><strong class="text-white">${escapeHtml(o.itemCode)}</strong> · ${escapeHtml(o.box)} (${parts.join(', ')})</span>
+                <input type="checkbox" checked data-order-id="${o.id}" data-amount="${b.pending.toFixed(2)}" data-label="${escapeHtml(lbl)}" onchange="recalcProofModalTotal()" class="proof-item-chk accent-pink-500" />
+                <span class="text-white font-semibold">${escapeHtml(lbl)}</span>
               </span>
-              <span class="font-bold text-rose-300">${formatBRL(b.pending)}</span>
+              <span class="text-pink-300 font-bold">${formatBRL(b.pending)}</span>
             </label>
           `;
         }).join('');
-        recalcProofModalAmount();
+        recalcProofModalTotal();
       }
-
       document.getElementById('proofModal').classList.remove('hidden');
-    }
+    };
 
-    function recalcProofModalAmount() {
-      const chks = Array.from(document.querySelectorAll('.proof-item-chk:checked'));
-      const sum = chks.reduce((acc, el) => acc + (parseFloat(el.dataset.amount) || 0), 0);
-      document.getElementById('proofAmountInput').value = sum > 0 ? sum.toFixed(2) : '';
-    }
+    window.recalcProofModalTotal = function () {
+      const total = Array.from(document.querySelectorAll('.proof-item-chk:checked'))
+        .reduce((acc, el) => acc + (parseFloat(el.dataset.amount) || 0), 0);
+      document.getElementById('proofAmountInput').value = total.toFixed(2);
+    };
 
-    function copyPixKey() {
-      const key = window.state.settings.pixKey;
+    window.copyPixKey = function () {
+      const key = window.state.settings.pixKey || '';
       const tmp = document.createElement('textarea');
       tmp.value = key;
       document.body.appendChild(tmp);
@@ -2026,49 +2048,7 @@
       document.execCommand('copy');
       tmp.remove();
       showToast('Chave PIX copiada!', 'success');
-    }
-
-    async function compressImageToDataUrl(file, photocardRatio = false) {
-      return new Promise((resolve) => {
-        if (!file || !file.type.startsWith('image/')) { resolve(''); return; }
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            if (photocardRatio) {
-              // Proporção exata de photocard: 63,5 x 85 mm (381 x 510 px)
-              const targetW = 381;
-              const targetH = 510;
-              const targetRatio = 63.5 / 85;
-              const srcRatio = img.width / img.height;
-              let sx = 0, sy = 0, sw = img.width, sh = img.height;
-              if (srcRatio > targetRatio) {
-                sw = img.height * targetRatio;
-                sx = (img.width - sw) / 2;
-              } else {
-                sh = img.width / targetRatio;
-                sy = (img.height - sh) / 2;
-              }
-              canvas.width = targetW;
-              canvas.height = targetH;
-              ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
-              resolve(canvas.toDataURL('image/jpeg', 0.8));
-            } else {
-              const maxW = 900;
-              const scale = Math.min(1, maxW / img.width);
-              canvas.width = img.width * scale;
-              canvas.height = img.height * scale;
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              resolve(canvas.toDataURL('image/jpeg', 0.72));
-            }
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
+    };
 
     async function previewProofFile(e) {
       const file = e.target.files?.[0];
@@ -3297,6 +3277,7 @@
 
     // ---- Atualização Reativa Global ----
     window.refreshAllViews = function () {
+      if (!window.state) return;
       const activeOrders = window.state.orders.filter(o => !isLeftoverOrder(o));
       const leftoverOrders = window.state.orders.filter(isLeftoverOrder);
       const fromOrders = activeOrders.map(o => o.joiner).filter(Boolean);
