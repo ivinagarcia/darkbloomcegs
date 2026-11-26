@@ -294,47 +294,6 @@
     }
     .animate-in { animation: fadeSlide 0.25s ease-out forwards; }
 
-    /* Menu do topo: no celular os botões deslizam para o lado, sem barra de rolagem */
-    .nav-strip { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-    .nav-strip::-webkit-scrollbar { display: none; }
-    @media (max-width: 1023px) {
-      .nav-strip { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
-      .nav-strip.at-end { -webkit-mask-image: none; mask-image: none; }
-    }
-
-    /* Calculadoras (Mercari, Bunjang e Pocamarket), dentro do site */
-    .calc-options { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
-    .calc-option { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.03); border: 1.5px solid rgba(255,255,255,.1); transition: border-color .2s, box-shadow .2s, background .2s; }
-    .calc-option:hover { border-color: rgba(255,79,135,.45); }
-    .calc-option.is-active { border-color: transparent; background: linear-gradient(var(--surface-hi), var(--surface-hi)) padding-box, var(--holo) border-box; box-shadow: 0 12px 30px -16px rgba(255,79,135,.8); }
-    .calc-option-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,79,135,.12); flex: none; font-family: var(--display); font-size: 13px; font-weight: 700; color: var(--pink-soft); letter-spacing: .04em; }
-    .calc-option small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--pink-soft); }
-    .calc-option strong { display: block; font-family: var(--display); font-size: 15px; margin-top: 1px; color: #fff; }
-    .calc-split { display: grid; gap: 14px; align-items: stretch; }
-    @media (min-width: 768px) { .calc-split { grid-template-columns: 7fr 5fr; } }
-    .calc-badge { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-family: var(--display); font-size: 14px; font-weight: 800; background: var(--pink); color: #160711; flex: none; }
-    .calc-money { position: relative; }
-    .calc-money > span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--pink-soft); pointer-events: none; }
-    .calc-money input { width: 100%; padding: 14px 16px 14px 64px; font-family: var(--display); font-size: 22px; font-weight: 700; border-radius: 16px; }
-    .calc-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; font-size: 12.5px; line-height: 1.45; }
-    .calc-note svg { width: 17px; height: 17px; flex: none; margin-top: 1px; }
-    .calc-note.no { background: rgba(255,216,117,.07); border: 1px solid rgba(255,216,117,.3); color: var(--butter); }
-    .calc-note.yes { background: rgba(61,227,165,.07); border: 1px solid rgba(61,227,165,.3); color: var(--mint); }
-    .calc-result { display: grid; gap: 8px; align-content: center; justify-items: center; text-align: center; min-height: 210px; padding: 20px; border-radius: 22px; background: linear-gradient(145deg, #241838, #1A1229); border: 1px solid var(--line-hi); }
-    .calc-result-label { font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--pink-soft); }
-    .calc-result-value { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 6vw, 46px); letter-spacing: -.02em; line-height: 1.05; color: #6E6388; }
-    .calc-result-value.has { background: var(--holo); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: holo 6s linear infinite; }
-    .calc-result-sub { color: var(--ink-dim); font-size: 12.5px; max-width: 30ch; }
-    /* No celular: lojas lado a lado e resultado mais baixo, para o valor final aparecer sem rolar */
-    @media (max-width: 639px) {
-      .calc-options { gap: 8px; }
-      .calc-option { padding: 10px; gap: 0; }
-      .calc-option-icon { display: none; }
-      .calc-option small { font-size: 9px; letter-spacing: .08em; }
-      .calc-option strong { font-size: 13.5px; }
-      .calc-result { min-height: 0; padding: 16px; }
-    }
-
     /* Faixa corrida do cabeçalho */
     .ticker { overflow: hidden; border-top: 1px solid var(--line); background: linear-gradient(90deg, rgba(255,79,135,.10), rgba(185,155,255,.10), rgba(134,230,255,.08)); }
     .ticker-track { display: flex; width: max-content; animation: marquee 45s linear infinite; }
@@ -347,14 +306,6 @@
     .fine-note { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; padding: 9px 11px; border-radius: 14px; background: rgba(255,79,135,.10); border: 1px solid rgba(255,79,135,.35); font-size: 12.5px; line-height: 1.45; color: #ffd6e5; }
     .fine-note svg { width: 17px; height: 17px; flex: none; margin-top: 1px; color: var(--pink); }
     .fine-note strong { color: #fff; }
-
-    /* Várias fotos por card: miniatura com contador, capa e galeria */
-    .pc-thumb { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; flex: none; }
-    .pc-thumb img { display: block; width: 100%; }
-    .pc-count { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); white-space: nowrap; font-size: 9px; font-weight: 800; line-height: 1; padding: 3px 6px; border-radius: 999px; background: var(--pink); color: #160711; box-shadow: 0 2px 6px rgba(0,0,0,.55); pointer-events: none; }
-    .pc-cover { position: absolute; left: 4px; top: 4px; font-size: 8.5px; font-weight: 800; padding: 2px 5px; border-radius: 999px; background: rgba(0,0,0,.7); color: #fff; letter-spacing: .04em; pointer-events: none; }
-    .lb-nav { flex: none; width: 42px; height: 42px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 26px; line-height: 1; display: grid; place-items: center; }
-    .lb-nav:hover { background: rgba(255,79,135,.35); }
   </style>
 </head>
 <body class="antialiased selection:bg-crimson selection:text-white">
@@ -379,44 +330,37 @@
   <!-- BARRA SUPERIOR                                                        -->
   <!-- ===================================================================== -->
   <header class="glass-nav sticky top-0 z-40">
-    <!-- Celular e tablet: marca + Admin em cima, botões numa faixa que desliza para o lado.
-         Computador (lg): tudo numa linha só, como antes. -->
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2">
-      <button type="button" onclick="navigateTo('home')" class="brand-mark text-left group shrink-0 order-1">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button type="button" onclick="navigateTo('home')" class="brand-mark text-left group">
         <span class="brand-gem" aria-hidden="true"><span><svg viewBox="0 0 100 100"><use href="#bloom"/></svg></span></span>
         <span>
-          <span class="block font-display font-extrabold text-base sm:text-lg leading-none text-white group-hover:text-pink-300 transition-colors whitespace-nowrap">Dark Bloom Cegs</span>
-          <span class="brand-sub block mt-0.5 whitespace-nowrap">K-Pop Group Orders</span>
+          <span class="block font-display font-extrabold text-base sm:text-lg leading-none text-white group-hover:text-pink-300 transition-colors">Dark Bloom Cegs</span>
+          <span class="brand-sub block mt-0.5">K-Pop Group Orders</span>
         </span>
       </button>
 
-      <nav class="nav-strip order-3 lg:order-2 w-full lg:w-auto lg:flex-1 min-w-0 flex items-center gap-2 lg:gap-1.5 overflow-x-auto" aria-label="Menu">
-        <span class="hidden lg:block flex-1" aria-hidden="true"></span>
-        <button id="navHomeBtn" type="button" onclick="navigateTo('home')" class="hidden shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-white/25 transition">
+      <div class="flex items-center gap-2">
+        <button id="navHomeBtn" type="button" onclick="navigateTo('home')" class="hidden px-3.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-white/25 transition">
           ← Portal
         </button>
-        <a id="navCommunityBtn" href="#" target="_blank" rel="noopener noreferrer" onclick="handleCommunityClick(event)" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-emerald-200 hover:text-white bg-emerald-500/10 border border-emerald-400/35 hover:border-emerald-400/70 transition flex items-center gap-1.5">
-          <span>💬 <span class="lg:hidden">Entrar na </span>Comunidade</span>
+        <a id="navCommunityBtn" href="#" target="_blank" rel="noopener noreferrer" onclick="handleCommunityClick(event)" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-emerald-200 hover:text-white bg-emerald-500/10 border border-emerald-400/35 hover:border-emerald-400/70 transition flex items-center gap-1.5">
+          <span>💬 Entrar na Comunidade</span>
         </a>
-        <button id="navCalcBtn" type="button" onclick="openCalcModal()" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-sky-200 hover:text-white bg-sky-500/10 border border-sky-400/35 hover:border-sky-400/70 transition">
-          🧮 Calculadoras
-        </button>
-        <button id="navLeftoversBtn" type="button" onclick="openPublicLeftoversModal()" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-amber-200 hover:text-white bg-amber-500/10 border border-amber-400/35 hover:border-amber-400/70 transition flex items-center gap-1.5">
+        <button id="navLeftoversBtn" type="button" onclick="openPublicLeftoversModal()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-amber-200 hover:text-white bg-amber-500/10 border border-amber-400/35 hover:border-amber-400/70 transition flex items-center gap-1.5">
           <span>✨ Sobras</span>
           <span id="publicLeftoversBadge" class="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-200 text-[10px] font-bold">0</span>
         </button>
-        <button id="navFeedbacksBtn" type="button" onclick="openPublicFeedbacksModal()" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-purple-200 hover:text-white bg-purple-500/10 border border-purple-400/35 hover:border-purple-400/70 transition flex items-center gap-1.5">
+        <button id="navFeedbacksBtn" type="button" onclick="openPublicFeedbacksModal()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-purple-200 hover:text-white bg-purple-500/10 border border-purple-400/35 hover:border-purple-400/70 transition flex items-center gap-1.5">
           <span>💌 Feedbacks</span>
           <span id="publicFeedbacksBadge" class="px-1.5 py-0.2 rounded-full bg-purple-400/20 text-purple-200 text-[10px] font-bold">0</span>
         </button>
-        <button id="navRulesBtn" type="button" onclick="openPublicRulesModal()" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-pink-200 hover:text-white bg-pink-500/10 border border-pink-400/30 hover:border-pink-400/60 transition">
-          📖 Regras<span class="lg:hidden"> &amp; Tutoriais</span>
+        <button id="navRulesBtn" type="button" onclick="openPublicRulesModal()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-pink-200 hover:text-white bg-pink-500/10 border border-pink-400/30 hover:border-pink-400/60 transition">
+          📖 Regras &amp; Tutoriais
         </button>
-      </nav>
-
-      <button id="navAdminBtn" type="button" onclick="handleAdminNavClick()" class="order-2 lg:order-3 shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-pink-400/40 transition">
-        Admin
-      </button>
+        <button id="navAdminBtn" type="button" onclick="handleAdminNavClick()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-pink-400/40 transition">
+          Admin
+        </button>
+      </div>
     </div>
     <div class="ticker" aria-hidden="true">
       <div class="ticker-track" id="tickerTrack"><span>ÁLBUNS</span><b>✦</b><span>PHOTOCARDS</span><b>✦</b><span>POBs</span><b>✦</b><span>LUCKY DRAWS</span><b>✦</b><span>COREIA DO SUL</span><b>✦</b><span>JAPÃO</span><b>✦</b><span>COLECIONÁVEIS</span><b>✦</b></div>
@@ -436,7 +380,7 @@
           Seus photocards, caixas e pagamentos em um só lugar.
         </h1>
         <p class="text-sm sm:text-base text-ash">
-          Digite seu <strong class="text-white">nome</strong> para acompanhar o status de cada item e enviar seu comprovante.
+          Digite seu <strong class="text-white">@</strong> ou apelido cadastrado para acompanhar o status de cada item e enviar seu comprovante.
         </p>
 
         <form onsubmit="handleHomeJoinerSearch(event)" class="search-shell max-w-xl" role="search">
@@ -444,15 +388,12 @@
           <input
             type="text"
             id="homeJoinerInput"
-            list="homeNamesDatalist"
-            placeholder="Ex.: Luna"
+            list="joinersDatalist"
+            placeholder="Ex.: @luna_twice ou Luna"
             autocomplete="off"
-            aria-label="Seu nome"
+            aria-label="Seu @ ou apelido"
             required
           />
-          <!-- Lista do portal: só os nomes, sem @ -->
-          <datalist id="homeNamesDatalist"></datalist>
-          <!-- Lista com os @, usada nos campos do Admin -->
           <datalist id="joinersDatalist"></datalist>
           <button type="submit" class="btn-crimson px-5 sm:px-6 py-2.5 text-sm shrink-0">
             Consultar
@@ -463,15 +404,12 @@
 
     <!-- Estado inicial (antes da busca) -->
     <section id="homeWelcomeCards" class="gothic-card rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-ash">
-      <span>Passo 1: busque seu <strong class="text-white">nome</strong> acima · Passo 2: confira suas caixas, valores e prazos · Passo 3: envie seu comprovante.</span>
+      <span>Passo 1: busque seu <strong class="text-white">@</strong> acima · Passo 2: confira suas caixas, valores e prazos · Passo 3: envie seu comprovante.</span>
       <div class="flex flex-wrap items-center gap-3">
         <span id="publicDbStats" class="font-semibold text-pink-300">Carregando...</span>
         <a id="heroCommunityBtn" href="#" target="_blank" rel="noopener noreferrer" onclick="handleCommunityClick(event)" class="px-3 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 font-semibold transition">
           💬 Entrar na Comunidade
         </a>
-        <button type="button" onclick="openCalcModal()" class="px-3 py-1 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 font-semibold transition">
-          🧮 Calculadoras
-        </button>
       </div>
     </section>
 
@@ -558,7 +496,7 @@
       <button type="button" id="tabBtn-catalog" onclick="switchAdminTab('catalog')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📦 Caixas &amp; Sets</button>
       <button type="button" id="tabBtn-feedbacks" onclick="switchAdminTab('feedbacks')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">💌 Feedbacks (<span id="adminFeedbacksBadge">0</span>)</button>
       <button type="button" id="tabBtn-rules" onclick="switchAdminTab('rules')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📖 Regras &amp; Tutoriais</button>
-      <button type="button" id="tabBtn-settings" onclick="switchAdminTab('settings')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">⚙️ Multa, Cotações &amp; Senha</button>
+      <button type="button" id="tabBtn-settings" onclick="switchAdminTab('settings')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">⚙️ Regras de Multa &amp; Senha</button>
     </div>
 
     <!-- ABA 1: PEDIDOS & CAIXAS -->
@@ -696,30 +634,6 @@
             <label class="block text-ash mb-1">Nova Senha do Admin (opcional)</label>
             <input type="password" id="setNewAdminPass" placeholder="Deixe vazio para manter" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
           </div>
-        </div>
-        <div class="rounded-2xl bg-black/30 border border-sky-400/25 p-4 space-y-3 text-xs">
-          <div>
-            <h4 class="text-sm font-bold text-white">🧮 Cotações das Calculadoras</h4>
-            <p class="text-ash mt-0.5">Quando o dólar ou o iene mudarem, troque aqui e clique em Salvar. As calculadoras do site passam a usar os novos valores na hora.</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-ash mb-1" for="setCalcYen">Mercari · iene (R$)</label>
-              <input type="number" step="0.0001" min="0" id="setCalcYen" placeholder="0,0404" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
-              <span class="block text-[10.5px] text-ash/80 mt-1">Valor de ¥ 1, já com IOF</span>
-            </div>
-            <div>
-              <label class="block text-ash mb-1" for="setCalcBunjang">Bunjang · dólar (R$)</label>
-              <input type="number" step="0.01" min="0" id="setCalcBunjang" placeholder="8,40" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
-              <span class="block text-[10.5px] text-ash/80 mt-1">Valor de US$ 1, já com taxas e IOF</span>
-            </div>
-            <div>
-              <label class="block text-ash mb-1" for="setCalcPocaUsd">Pocamarket · dólar (R$)</label>
-              <input type="number" step="0.01" min="0" id="setCalcPocaUsd" placeholder="6,15" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
-              <span class="block text-[10.5px] text-ash/80 mt-1">Valor de US$ 1, já com IOF</span>
-            </div>
-          </div>
-          <p id="setCalcRatesInfo" class="text-ash"></p>
         </div>
         <div class="pt-2">
           <button type="submit" class="btn-crimson px-6 py-2.5 rounded-xl text-xs font-bold text-white">Salvar Configurações</button>
@@ -1043,14 +957,22 @@
           <label class="text-ash block mb-1" for="ordDueTax">Vencimento da taxa</label>
           <input type="date" id="ordDueTax" class="input-gothic w-full px-3 py-2 rounded-xl" />
         </div>
-        <div class="sm:col-span-2 rounded-2xl bg-black/35 border border-white/10 p-3 space-y-2.5">
-          <label class="text-amber-200 font-semibold block">Fotos individuais do photocard (Proporção 63,5 × 85 mm) · até 10 por membro</label>
-          <div id="ordPhotoList" class="flex flex-wrap gap-3"></div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input type="file" id="ordPhotoFile" accept="image/*" multiple onchange="previewOrderModalPhoto(event)" class="input-gothic flex-1 px-2.5 py-1.5 rounded-xl text-[11px]" />
-            <button type="button" onclick="clearOrderModalPhoto()" class="px-2.5 py-1.5 rounded-xl bg-rose-950/70 text-rose-200 border border-rose-500/35 text-[11px]">Remover todas</button>
+        <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center rounded-2xl bg-black/35 border border-white/10 p-3">
+          <div class="sm:col-span-3 flex justify-center">
+            <img id="ordPhotoPreview" src="" alt="Preview Photocard" class="hidden w-16 photocard-635x85" />
+            <div id="ordPhotoEmpty" class="w-16 photocard-635x85-empty flex flex-col items-center justify-center text-[10px] text-ash text-center p-1">
+              <span>63,5×85</span>
+              <span>mm</span>
+            </div>
           </div>
-          <p class="text-[11px] text-ash">Dá para escolher várias fotos de uma vez, e cada nova escolha soma às que já estão. Cada foto é ajustada na proporção exata de photocard (63,5 × 85 mm). A primeira é a capa.</p>
+          <div class="sm:col-span-9 space-y-1.5">
+            <label class="text-amber-200 font-semibold block">Foto individual do photocard (Proporção 63,5 × 85 mm)</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="file" id="ordPhotoFile" accept="image/*" onchange="previewOrderModalPhoto(event)" class="input-gothic flex-1 px-2.5 py-1.5 rounded-xl text-[11px]" />
+              <button type="button" onclick="clearOrderModalPhoto()" class="px-2.5 py-1.5 rounded-xl bg-rose-950/70 text-rose-200 border border-rose-500/35 text-[11px]">Remover</button>
+            </div>
+            <p class="text-[11px] text-ash">A foto é ajustada automaticamente na proporção exata de photocard (63,5 × 85 mm).</p>
+          </div>
         </div>
         <div>
           <label class="text-ash block mb-1">Valor Item (R$)</label>
@@ -1265,57 +1187,6 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL: CALCULADORAS (dentro do site, sem abrir outro link)            -->
-  <!-- ===================================================================== -->
-  <div id="calcModal" onclick="if (event.target === this) closeModal('calcModal')" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto">
-    <div class="gothic-card rounded-3xl max-w-3xl w-full p-5 sm:p-6 space-y-5 my-8 text-xs">
-      <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
-        <div>
-          <span class="text-[11px] uppercase tracking-widest text-pink-300 font-bold">Calculadoras</span>
-          <h3 class="text-lg font-bold text-white">🧮 Quanto vai custar?</h3>
-          <p class="text-ash text-[13px] mt-1">Escolha a loja, digite o valor do item e veja na hora o valor final em reais.</p>
-        </div>
-        <button type="button" onclick="closeModal('calcModal')" class="text-ash hover:text-white text-base" aria-label="Fechar">✕</button>
-      </div>
-
-      <div class="calc-options">
-        <button type="button" class="calc-option is-active" data-calc="mercari" aria-pressed="true" onclick="selectCalc('mercari')">
-          <span class="calc-option-icon">JP</span>
-          <span><small>Japão · iene</small><strong>Mercari</strong></span>
-        </button>
-        <button type="button" class="calc-option" data-calc="bunjang" aria-pressed="false" onclick="selectCalc('bunjang')">
-          <span class="calc-option-icon">KR</span>
-          <span><small>Coreia · dólar</small><strong>Bunjang</strong></span>
-        </button>
-        <button type="button" class="calc-option" data-calc="pocamarket" aria-pressed="false" onclick="selectCalc('pocamarket')">
-          <span class="calc-option-icon">KR</span>
-          <span><small>Coreia · dólar</small><strong>Pocamarket</strong></span>
-        </button>
-      </div>
-
-      <div class="calc-split">
-        <div class="rounded-2xl bg-black/30 border border-white/10 p-4 sm:p-5 space-y-3">
-          <div class="flex items-center gap-3 pb-3 border-b border-white/10">
-            <span class="calc-badge" id="calcBadge">¥</span>
-            <h4 class="text-base font-bold text-white" id="calcTitle">Calculadora Mercari</h4>
-          </div>
-          <div>
-            <label class="text-[13px] font-semibold text-ash block mb-1.5" for="calcInput" id="calcLabel">Valor do item no Mercari (¥)</label>
-            <div class="calc-money"><span id="calcPrefix">¥</span><input class="input-gothic" id="calcInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 2000" oninput="updateCalcResult()" /></div>
-          </div>
-          <p class="text-[13px] text-ash" id="calcRate"></p>
-          <div class="calc-note" id="calcNote"></div>
-        </div>
-        <div class="calc-result" aria-live="polite">
-          <span class="calc-result-label">Valor final</span>
-          <span class="calc-result-value" id="calcResult">R$ 0,00</span>
-          <span class="calc-result-sub" id="calcSub">Digite o valor do item para calcular.</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
   <!-- MODAL: IMAGEM AMPLIADA                                                -->
   <!-- ===================================================================== -->
   <datalist id="boxesDatalist"></datalist>
@@ -1324,16 +1195,9 @@
 
   <div id="imageLightboxModal" onclick="closeModal('imageLightboxModal')" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="max-w-3xl w-full space-y-2 text-center" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-center gap-3">
-        <button id="lightboxPrev" type="button" onclick="stepOrderGallery(-1)" class="lb-nav hidden" aria-label="Foto anterior">‹</button>
-        <img id="lightboxImg" src="" alt="Referência do Set" class="max-h-[80vh] mx-auto rounded-2xl border border-amber-400/40 shadow-2xl" />
-        <button id="lightboxNext" type="button" onclick="stepOrderGallery(1)" class="lb-nav hidden" aria-label="Próxima foto">›</button>
-      </div>
+      <img id="lightboxImg" src="" alt="Referência do Set" class="max-h-[80vh] mx-auto rounded-2xl border border-amber-400/40 shadow-2xl" />
       <p id="lightboxCaption" class="text-xs text-amber-200"></p>
-      <div class="flex flex-wrap justify-center gap-2">
-        <button id="lightboxRemove" type="button" onclick="removeCurrentGalleryPhoto()" class="hidden px-4 py-1.5 rounded-full bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-xs text-rose-200">🗑 Remover esta foto</button>
-        <button type="button" onclick="closeModal('imageLightboxModal')" class="px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-white">Fechar</button>
-      </div>
+      <button type="button" onclick="closeModal('imageLightboxModal')" class="px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-white">Fechar</button>
     </div>
   </div>
 
@@ -1365,13 +1229,9 @@
         communityUrl: '',
         lateFeePerDay: 1.00,
         graceDays: 0,
-        calcYen: 0.0404,
-        calcBunjang: 8.40,
-        calcPocaUsd: 6.15,
-        calcRatesUpdatedAt: '',
         adminPasswordHash: 'darkbloom2025',
         rulesText: '1. Pagamentos devem ser feitos até a data de vencimento indicada em cada item, frete internacional e taxa alfandegária.\n2. Após o vencimento, cada cobrança em aberto recebe multa de R$ 1,00 por dia de atraso, calculada automaticamente.\n3. Não há devolução de valores em caso de desistência após o fechamento do pedido na Coreia/Japão, sendo permitido repasse de vaga mediante aviso prévio.\n4. Sempre anexe o comprovante PIX pelo botão "Enviar comprovante" no seu perfil para darmos baixa.',
-        tutorialText: 'Passo 1 · Busque seu nome:\nNa tela inicial, digite seu nome (ex.: Luna) e clique em "Consultar".\n\nPasso 2 · Abra suas Caixas:\nClique sobre qualquer Caixa para expandir suas Eras, Sets e photocards individuais (clique na foto do card para ampliar).\n\nPasso 3 · Envie seu Comprovante PIX:\nClique em "Enviar comprovante", marque os itens que está pagando, copie a chave PIX oficial, faça a transferência e anexe o print.'
+        tutorialText: 'Passo 1 · Busque seu @:\nNa tela inicial, digite seu @ cadastrado (ex.: @luna_twice) e clique em "Consultar".\n\nPasso 2 · Abra suas Caixas:\nClique sobre qualquer Caixa para expandir suas Eras, Sets e photocards individuais (clique na foto do card para ampliar).\n\nPasso 3 · Envie seu Comprovante PIX:\nClique em "Enviar comprovante", marque os itens que está pagando, copie a chave PIX oficial, faça a transferência e anexe o print.'
       },
       activeJoiner: '',
       isAdminAuthenticated: false,
@@ -1690,10 +1550,6 @@
         communityUrl: '',
         lateFeePerDay: 1.00,
         graceDays: 0,
-        calcYen: 0.0404,
-        calcBunjang: 8.40,
-        calcPocaUsd: 6.15,
-        calcRatesUpdatedAt: '',
         adminPasswordHash: 'darkbloom2025',
         rulesText: '',
         tutorialText: ''
@@ -1737,119 +1593,16 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-    function setLightboxGalleryControls(count, admin) {
-      document.getElementById('lightboxPrev').classList.toggle('hidden', count < 2);
-      document.getElementById('lightboxNext').classList.toggle('hidden', count < 2);
-      document.getElementById('lightboxRemove').classList.toggle('hidden', !admin);
-    }
-
     function openImageLightbox(src, caption = '', isPhotocard = false) {
       if (!src) return;
-      window.galleryState = null;
-      setLightboxGalleryControls(0, false);
       const img = document.getElementById('lightboxImg');
       img.src = src;
-      img.style.height = '';
-      img.style.width = '';
       img.className = isPhotocard
         ? 'w-64 sm:w-72 mx-auto photocard-635x85 shadow-2xl'
         : 'max-h-[80vh] mx-auto rounded-2xl border border-amber-400/40 shadow-2xl';
       document.getElementById('lightboxCaption').textContent = caption;
       document.getElementById('imageLightboxModal').classList.remove('hidden');
     }
-
-    // ---- Várias fotos por card (cada membro do set pode ter até 10 fotos) ----
-    // As fotos ficam em itemImages (lista). itemImageUrl guarda a primeira (capa),
-    // para os cards antigos, que só tinham uma foto, continuarem funcionando.
-    const MAX_FOTOS_POR_CARD = 10;
-
-    function getOrderImages(o) {
-      if (!o) return [];
-      if (Array.isArray(o.itemImages) && o.itemImages.length) return o.itemImages.filter(Boolean);
-      return o.itemImageUrl ? [o.itemImageUrl] : [];
-    }
-
-    function imagesPatch(list) {
-      const arr = (list || []).filter(Boolean).slice(0, MAX_FOTOS_POR_CARD);
-      return { itemImages: arr, itemImageUrl: arr[0] || '' };
-    }
-
-    // Miniatura do card: mostra a capa e, se houver mais de uma, quantas fotos são
-    function orderThumbHtml(o, sizeClass, emptyHtml, admin = false) {
-      const imgs = getOrderImages(o);
-      if (!imgs.length) return emptyHtml;
-      return `<button type="button" onclick="openOrderGallery('${escapeHtml(o.id)}', 0, ${admin ? 'true' : 'false'})" class="pc-thumb ${sizeClass}" title="${imgs.length > 1 ? `Ver as ${imgs.length} fotos` : 'Ampliar foto'}">
-        <img src="${escapeHtml(imgs[0])}" class="photocard-635x85" alt="${escapeHtml(o.itemCode)}" />
-        ${imgs.length > 1 ? `<span class="pc-count">${imgs.length} fotos</span>` : ''}
-      </button>`;
-    }
-
-    function showOrderGallery(o, imgs, index, admin) {
-      if (!o || !imgs.length) { window.galleryState = null; closeModal('imageLightboxModal'); return; }
-      const i = Math.min(Math.max(0, index), imgs.length - 1);
-      window.galleryState = { orderId: o.id, index: i, admin };
-      const img = document.getElementById('lightboxImg');
-      img.src = imgs[i];
-      img.className = 'mx-auto photocard-635x85 shadow-2xl';
-      img.style.height = 'min(72vh, 400px)';
-      img.style.width = 'auto';
-      const title = [o.itemCode, o.set].filter(Boolean).join(' · ');
-      document.getElementById('lightboxCaption').textContent = title + (imgs.length > 1 ? ` — foto ${i + 1} de ${imgs.length}` : '');
-      setLightboxGalleryControls(imgs.length, admin);
-      document.getElementById('imageLightboxModal').classList.remove('hidden');
-    }
-
-    function openOrderGallery(orderId, index = 0, admin = false) {
-      const o = window.state.orders.find(x => x.id === orderId);
-      showOrderGallery(o, getOrderImages(o), index, admin);
-    }
-
-    function stepOrderGallery(delta) {
-      const g = window.galleryState;
-      if (!g) return;
-      const o = window.state.orders.find(x => x.id === g.orderId);
-      const n = getOrderImages(o).length;
-      if (n < 2) return;
-      openOrderGallery(g.orderId, (g.index + delta + n) % n, g.admin);
-    }
-
-    async function removeCurrentGalleryPhoto() {
-      const g = window.galleryState;
-      if (!g || !g.admin) return;
-      const o = window.state.orders.find(x => x.id === g.orderId);
-      const imgs = getOrderImages(o).slice();
-      if (!imgs.length) return;
-      imgs.splice(g.index, 1);
-      try {
-        await window.fb.update('orders', g.orderId, imagesPatch(imgs));
-      } catch (err) {
-        console.error(err);
-        showToast('Não deu para remover a foto. Tente de novo.', 'error');
-        return;
-      }
-      showToast('Foto removida.', 'success');
-      showOrderGallery(o, imgs, Math.min(g.index, imgs.length - 1), true);
-    }
-
-    // Botão ✕ da lista do Admin: com 1 foto, remove; com várias, abre a galeria para escolher qual
-    function removeOrderPhotoClick(orderId) {
-      const o = window.state.orders.find(x => x.id === orderId);
-      const imgs = getOrderImages(o);
-      if (imgs.length <= 1) {
-        window.fb.update('orders', orderId, imagesPatch([]));
-        return;
-      }
-      openOrderGallery(orderId, 0, true);
-      showToast('Passe as fotos com as setas e toque em "Remover esta foto" na que quiser tirar.', 'info');
-    }
-
-    document.addEventListener('keydown', (e) => {
-      const modal = document.getElementById('imageLightboxModal');
-      if (!modal || modal.classList.contains('hidden')) return;
-      if (e.key === 'Escape') closeModal('imageLightboxModal');
-      else if (e.key === 'ArrowLeft') stepOrderGallery(-1);
-      else if (e.key === 'ArrowRight') stepOrderGallery(1);
-    });
 
     // ---- Cálculo de Multas por Vencimento (Item, Frete e Taxa separados) ----
     function isLeftoverOrder(order) {
@@ -2073,45 +1826,20 @@
       return window.state.orders.filter(o => !isLeftoverOrder(o) && (o.joiner || '').trim().toLowerCase() === targetHandle);
     }
 
-    // ---- Nome da participante no portal (sem o @) ----
-    // Mostra o nome cadastrado na aba Joiners do Admin. Se a pessoa não tiver nome,
-    // ou se duas pessoas tiverem o mesmo nome, usa o @ sem o símbolo, para não confundir.
-    function portalNameFor(handle) {
-      const h = (handle || '').trim();
-      const meta = window.state.joinersMeta.find(j => (j.handle || '').trim().toLowerCase() === h.toLowerCase());
-      const name = (meta?.displayName || '').trim();
-      if (name) {
-        const same = window.state.joinersMeta.filter(j => (j.displayName || '').trim().toLowerCase() === name.toLowerCase());
-        if (same.length === 1) return name;
-      }
-      return h.replace(/^@+/, '');
-    }
-
-    // Acha a participante pelo nome digitado (aceita também o @, com ou sem o símbolo)
-    function resolvePortalSearch(raw) {
-      const q = (raw || '').trim().replace(/^@+/, '').toLowerCase();
-      if (!q) return { handle: '' };
-      const byName = window.state.joinersMeta.filter(j => (j.displayName || '').trim().toLowerCase() === q);
-      if (byName.length > 1) return { ambiguous: true };
-      if (byName.length === 1) return { handle: byName[0].handle };
-      const meta = window.state.joinersMeta.find(j => (j.handle || '').trim().replace(/^@+/, '').toLowerCase() === q);
-      if (meta) return { handle: meta.handle };
-      const order = window.state.orders.find(o => !isLeftoverOrder(o) && (o.joiner || '').trim().replace(/^@+/, '').toLowerCase() === q);
-      if (order) return { handle: order.joiner };
-      return { handle: '@' + raw.trim().replace(/^@+/, '') };
-    }
-
     window.handleHomeJoinerSearch = function handleHomeJoinerSearch(e) {
       if (e) e.preventDefault();
       const raw = document.getElementById('homeJoinerInput').value.trim();
       if (!raw) return;
-      const found = resolvePortalSearch(raw);
-      if (found.ambiguous) {
-        showToast('Tem mais de uma pessoa com esse nome. Escolha o seu na lista que aparece enquanto você digita.', 'error');
-        return;
+      const metaMatch = window.state.joinersMeta.find(j =>
+        (j.handle || '').toLowerCase() === raw.toLowerCase() ||
+        (j.handle || '').toLowerCase() === ('@' + raw).toLowerCase() ||
+        (j.displayName || '').toLowerCase() === raw.toLowerCase()
+      );
+      let resolved = metaMatch ? metaMatch.handle : raw;
+      if (!metaMatch && !resolved.startsWith('@')) {
+        const directOrder = window.state.orders.find(o => !isLeftoverOrder(o) && (o.joiner || '').toLowerCase() === ('@' + resolved).toLowerCase());
+        if (directOrder) resolved = directOrder.joiner;
       }
-      if (!found.handle) return;
-      const resolved = found.handle;
       window.state.activeJoiner = resolved;
       document.getElementById('homeWelcomeCards').classList.add('hidden');
       document.getElementById('homeJoinerContent').classList.remove('hidden');
@@ -2160,7 +1888,7 @@
       document.getElementById('homeJoinerSummary').innerHTML = `
         <div>
           <span class="joiner-tag">Participante Identificada</span>
-          <h2 class="joiner-name text-white">${escapeHtml(portalNameFor(handle))}</h2>
+          <h2 class="joiner-name text-white">${escapeHtml(handle)}${meta?.displayName ? ` · <span class="text-pink-300 font-bold">${escapeHtml(meta.displayName)}</span>` : ''}</h2>
           <p class="joiner-meta">${totalItems} ${totalItems === 1 ? 'photocard registrado' : 'photocards registrados'} nas CEGs</p>
         </div>
         <div class="due-box ${isClear ? 'is-clear' : ''}">
@@ -2190,7 +1918,7 @@
 
       const container = document.getElementById('homeHierarchyContainer');
       if (allOrders.length === 0) {
-        container.innerHTML = `<div class="gothic-card rounded-3xl p-8 text-center text-sm text-ash">Nenhum pedido encontrado para <strong class="text-white">${escapeHtml(portalNameFor(handle))}</strong>. Confira se o nome está correto.</div>`;
+        container.innerHTML = `<div class="gothic-card rounded-3xl p-8 text-center text-sm text-ash">Nenhum pedido encontrado para <strong class="text-white">${escapeHtml(handle)}</strong>. Confira se o @ está correto.</div>`;
       } else if (filtered.length === 0) {
         container.innerHTML = `<div class="gothic-card rounded-3xl p-8 text-center text-sm text-ash">Nenhum item corresponde aos filtros selecionados.</div>`;
       } else {
@@ -2261,7 +1989,9 @@
                             const dues = getDues(o);
                             return `
                               <div class="item">
-                                ${orderThumbHtml(o, 'w-11', `<div class="mini-pc"><span>PC</span></div>`)}
+                                ${o.itemImageUrl
+                                  ? `<img src="${escapeHtml(o.itemImageUrl)}" onclick="openImageLightbox('${escapeHtml(o.itemImageUrl)}', '${escapeHtml(o.itemCode)}', true)" class="w-11 photocard-635x85 cursor-zoom-in" alt="${escapeHtml(o.itemCode)}" />`
+                                  : `<div class="mini-pc"><span>PC</span></div>`}
                                 <div>
                                   <div class="item-title">
                                     <strong class="text-white">${escapeHtml(o.itemCode)}</strong>
@@ -2321,10 +2051,10 @@
 
     window.openProofModal = function openProofModal() {
       const handle = window.state.activeJoiner;
-      if (!handle) { showToast('Busque seu nome antes de enviar um comprovante.', 'error'); return; }
+      if (!handle) { showToast('Busque seu @ antes de enviar um comprovante.', 'error'); return; }
       document.getElementById('modalPixKeyDisplay').textContent = window.state.settings.pixKey || '';
       document.getElementById('modalPixHolderDisplay').textContent = window.state.settings.pixHolder || '';
-      document.getElementById('proofJoinerName').value = portalNameFor(handle);
+      document.getElementById('proofJoinerName').value = handle;
       document.getElementById('proofNotesInput').value = '';
       document.getElementById('proofFileInput').value = '';
       document.getElementById('proofPreviewBox').classList.add('hidden');
@@ -2605,7 +2335,9 @@
       container.innerHTML = leftovers.map(o => `
         <div class="gothic-card rounded-2xl p-4 space-y-3 text-xs flex flex-col justify-between border border-amber-400/25">
           <div class="flex gap-3">
-            ${orderThumbHtml(o, 'w-14', `<div class="w-14 photocard-635x85-empty flex items-center justify-center text-[9px] text-amber-200 text-center shrink-0">SOBRA</div>`, true)}
+            ${o.itemImageUrl
+              ? `<img src="${escapeHtml(o.itemImageUrl)}" onclick="openImageLightbox('${escapeHtml(o.itemImageUrl)}', '${escapeHtml(o.itemCode)}', true)" class="w-14 photocard-635x85 cursor-zoom-in shrink-0" />`
+              : `<div class="w-14 photocard-635x85-empty flex items-center justify-center text-[9px] text-amber-200 text-center shrink-0">SOBRA</div>`}
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex items-center justify-between gap-1">
                 <strong class="text-white text-sm truncate">${escapeHtml(o.itemCode)}</strong>
@@ -2666,7 +2398,9 @@
         return `
           <div class="rounded-2xl bg-black/35 border border-amber-400/25 p-3.5 flex flex-col justify-between gap-3">
             <div class="flex gap-3">
-              ${orderThumbHtml(o, 'w-16', `<div class="w-16 photocard-635x85-empty flex items-center justify-center text-[9px] text-amber-200 text-center shrink-0">63,5×85<br/>SOBRA</div>`)}
+              ${o.itemImageUrl
+                ? `<img src="${escapeHtml(o.itemImageUrl)}" onclick="openImageLightbox('${escapeHtml(o.itemImageUrl)}', '${escapeHtml(o.itemCode)}', true)" class="w-16 photocard-635x85 cursor-zoom-in shrink-0" />`
+                : `<div class="w-16 photocard-635x85-empty flex items-center justify-center text-[9px] text-amber-200 text-center shrink-0">63,5×85<br/>SOBRA</div>`}
               <div class="min-w-0 flex-1 space-y-1">
                 <span class="inline-block px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">DISPONÍVEL</span>
                 <strong class="text-white text-sm block truncate">${escapeHtml(o.itemCode)}</strong>
@@ -2762,7 +2496,7 @@
 
     function inspectJoinerInPortal(handle) {
       navigateTo('home');
-      document.getElementById('homeJoinerInput').value = portalNameFor(handle);
+      document.getElementById('homeJoinerInput').value = handle;
       window.state.activeJoiner = handle;
       document.getElementById('homeWelcomeCards').classList.add('hidden');
       document.getElementById('homeJoinerContent').classList.remove('hidden');
@@ -2826,24 +2560,6 @@
       if (values.includes(cur)) sel.value = cur;
     }
 
-    // ---- Total de itens cadastrados por caixa e por set (conta todos, sem filtro) ----
-    function countRegisteredItems() {
-      const box = {}, set = {};
-      window.state.orders.forEach(o => {
-        const bx = o.box || 'Caixa Geral';
-        const er = o.era || 'Era Geral';
-        const st = o.set || 'Set Geral';
-        box[bx] = (box[bx] || 0) + 1;
-        const k = bx + '||' + er + '||' + st;
-        set[k] = (set[k] || 0) + 1;
-      });
-      return { box, set };
-    }
-
-    function itemsLabel(n) {
-      return `${n} ${n === 1 ? 'item cadastrado' : 'itens cadastrados'}`;
-    }
-
     function renderAdminOrdersTab() {
       const q = document.getElementById('adminSearchInput').value.trim().toLowerCase();
       const boxF = document.getElementById('adminFilterBox').value;
@@ -2883,18 +2599,13 @@
         return;
       }
 
-      const totals = countRegisteredItems();
       listEl.innerHTML = Object.entries(tree).map(([boxName, eras]) => {
         const bMeta = window.state.boxesMeta.find(b => b.name === boxName);
-        const boxTotal = totals.box[boxName] || 0;
-        const boxShown = Object.values(eras).flatMap(s => Object.values(s).flat()).length;
         return `
           <div class="gothic-card rounded-3xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-xs font-bold">📦 ${escapeHtml(boxName)}</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-white text-xs font-bold">${itemsLabel(boxTotal)}</span>
-                ${boxShown !== boxTotal ? `<span class="text-[11px] text-ash">(${boxShown} no filtro)</span>` : ''}
                 <select onchange="quickUpdateBoxStatus('${escapeHtml(boxName)}', this.value)" class="input-gothic px-2.5 py-1 rounded-lg text-xs">
                   ${['em andamento', 'fechada', 'enviada', 'chegou ao Brasil', 'em triagem', 'entregue'].map(st => `<option value="${st}" ${(bMeta?.status || 'em andamento') === st ? 'selected' : ''}>Status: ${st}</option>`).join('')}
                 </select>
@@ -2916,11 +2627,10 @@
                   const currentLimit = window.state.adminSetLimits[limitKey] || 40;
                   const visibleRows = rows.slice(0, currentLimit);
                   const remainingCount = rows.length - visibleRows.length;
-                  const setTotal = totals.set[boxName + '||' + eraName + '||' + setName] || 0;
                   return `
                     <div data-setcard class="rounded-2xl bg-black/30 border border-white/10 p-3 space-y-2">
                       <div class="flex items-center justify-between gap-2 text-xs">
-                        ${setToggleBtn(key, setName, `<span class="flex flex-wrap items-center gap-2">${sMeta?.imageUrl ? `<img src="${escapeHtml(sMeta.imageUrl)}" class="w-8 h-8 rounded object-cover" />` : ''}<strong class="text-white">🃏 Set: ${escapeHtml(setName)}</strong><span class="px-2 py-0.5 rounded-full bg-white/10 text-pink-100 font-semibold">${itemsLabel(setTotal)}</span>${rows.length !== setTotal ? `<span class="text-ash">(${rows.length} no filtro)</span>` : ''}</span>`)}
+                        ${setToggleBtn(key, setName, `<span class="flex items-center gap-2">${sMeta?.imageUrl ? `<img src="${escapeHtml(sMeta.imageUrl)}" class="w-8 h-8 rounded object-cover" />` : ''}<strong class="text-white">🃏 Set: ${escapeHtml(setName)}</strong><span class="text-ash">(${rows.length} cards)</span></span>`)}
                         <button type="button" onclick="openSetModal(${JSON.stringify({ box: boxName, era: eraName, name: setName, ...sMeta }).replace(/"/g, '&quot;')})" class="text-[11px] text-amber-300 hover:underline shrink-0">Editar Foto/Desc. do Set</button>
                       </div>
                       <div data-setbody class="${_collapsed().has(key) ? 'hidden' : ''} divide-y divide-white/5">
@@ -2932,15 +2642,22 @@
                               <div class="flex items-start gap-2.5 flex-1">
                                 <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSingleOrderSelect('${escapeHtml(r.id)}', this.checked)" class="mt-1 accent-rose-500" />
                                 <div class="flex flex-col items-center gap-1 shrink-0">
-                                  ${orderThumbHtml(r, 'w-11 hover:scale-105 transition', `
+                                  ${r.itemImageUrl ? `
+                                    <img
+                                      src="${escapeHtml(r.itemImageUrl)}"
+                                      onclick="openImageLightbox('${escapeHtml(r.itemImageUrl)}', '${escapeHtml(r.itemCode)}', true)"
+                                      class="w-11 photocard-635x85 cursor-zoom-in hover:scale-105 transition"
+                                      alt="${escapeHtml(r.itemCode)}"
+                                    />
+                                  ` : `
                                     <div class="w-11 photocard-635x85-empty flex items-center justify-center text-[9px] text-ash text-center">63,5×85</div>
-                                  `, true)}
-                                  <div class="flex items-center gap-1 ${getOrderImages(r).length > 1 ? 'mt-1.5' : ''}">
-                                    <label class="cursor-pointer px-1.5 py-0.5 rounded bg-pink-950/80 hover:bg-pink-900 text-pink-200 border border-pink-400/35 text-[10px]" title="Adicionar fotos do photocard 63,5×85 mm (pode escolher várias, até ${MAX_FOTOS_POR_CARD})">
-                                      📷+
-                                      <input type="file" accept="image/*" multiple onchange="uploadSingleItemPhotocard(event, '${r.id}')" class="hidden" />
+                                  `}
+                                  <div class="flex items-center gap-1">
+                                    <label class="cursor-pointer px-1.5 py-0.5 rounded bg-pink-950/80 hover:bg-pink-900 text-pink-200 border border-pink-400/35 text-[10px]" title="Foto photocard 63,5×85 mm">
+                                      📷
+                                      <input type="file" accept="image/*" onchange="uploadSingleItemPhotocard(event, '${r.id}')" class="hidden" />
                                     </label>
-                                    ${getOrderImages(r).length ? `<button type="button" onclick="removeOrderPhotoClick('${r.id}')" class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 text-[10px]" title="Remover foto">✕</button>` : ''}
+                                    ${r.itemImageUrl ? `<button type="button" onclick="window.fb.update('orders', '${r.id}', { itemImageUrl: '' })" class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 text-[10px]" title="Remover foto">✕</button>` : ''}
                                   </div>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
@@ -3073,37 +2790,13 @@
       renderAdminOrdersTab();
     }
 
-    // Converte os arquivos escolhidos em fotos 63,5×85, respeitando o limite por card
-    async function filesToPhotocards(fileList, alreadyHave) {
-      const files = Array.from(fileList || []);
-      const room = Math.max(0, MAX_FOTOS_POR_CARD - alreadyHave);
-      if (files.length && !room) {
-        showToast(`Este card já tem ${MAX_FOTOS_POR_CARD} fotos, que é o máximo.`, 'error');
-        return [];
-      }
-      if (files.length > room) {
-        showToast(`Cada card aceita até ${MAX_FOTOS_POR_CARD} fotos. ${files.length - room} foto(s) ficaram de fora.`, 'info');
-      }
-      const urls = await Promise.all(files.slice(0, room).map(f => compressImageToDataUrl(f, true)));
-      return urls.filter(Boolean);
-    }
-
-    // Botão 📷+ da lista do Admin: soma as fotos escolhidas às que o card já tem
     async function uploadSingleItemPhotocard(e, orderId) {
-      const input = e.target;
-      const o = window.state.orders.find(x => x.id === orderId);
-      const current = getOrderImages(o);
-      const novas = await filesToPhotocards(input.files, current.length);
-      input.value = '';
-      if (!novas.length) return;
-      try {
-        await window.fb.update('orders', orderId, imagesPatch([...current, ...novas]));
-      } catch (err) {
-        console.error(err);
-        showToast('Não deu para salvar as fotos. Tente com menos fotos de uma vez.', 'error');
-        return;
-      }
-      showToast(novas.length === 1 ? 'Foto do photocard adicionada!' : `${novas.length} fotos do photocard adicionadas!`, 'success');
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const dataUrl = await compressImageToDataUrl(file, true);
+      if (!dataUrl) return;
+      await window.fb.update('orders', orderId, { itemImageUrl: dataUrl });
+      showToast('Foto do photocard (63,5×85 mm) salva!', 'success');
     }
 
     async function applyBulkPhotocardImage(e) {
@@ -3113,46 +2806,33 @@
       const dataUrl = await compressImageToDataUrl(file, true);
       if (!dataUrl) return;
       for (const id of ids) {
-        await window.fb.update('orders', id, imagesPatch([dataUrl]));
+        await window.fb.update('orders', id, { itemImageUrl: dataUrl });
       }
       e.target.value = '';
       showToast(`Foto de photocard aplicada em ${ids.length} card(s)!`, 'success');
     }
 
-    // ---- Fotos dentro da janela "Editar Item" ----
-    window.pendingOrderModalPhotos = [];
-
-    function renderOrderModalPhotos() {
-      const list = document.getElementById('ordPhotoList');
-      const photos = window.pendingOrderModalPhotos;
-      list.innerHTML = photos.length
-        ? photos.map((src, i) => `
-            <div class="relative w-16 shrink-0">
-              <img src="${escapeHtml(src)}" class="w-16 photocard-635x85" alt="Foto ${i + 1}" />
-              ${i === 0 ? '<span class="pc-cover">CAPA</span>' : ''}
-              <button type="button" onclick="removeOrderModalPhoto(${i})" class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow" title="Remover esta foto">✕</button>
-            </div>`).join('')
-        : `<div class="w-16 photocard-635x85-empty flex flex-col items-center justify-center text-[10px] text-ash text-center p-1"><span>63,5×85</span><span>mm</span></div>`;
-    }
+    window.pendingOrderModalPhoto = '';
 
     async function previewOrderModalPhoto(e) {
-      const input = e.target;
-      const novas = await filesToPhotocards(input.files, window.pendingOrderModalPhotos.length);
-      input.value = '';
-      if (!novas.length) return;
-      window.pendingOrderModalPhotos = [...window.pendingOrderModalPhotos, ...novas];
-      renderOrderModalPhotos();
-    }
-
-    function removeOrderModalPhoto(i) {
-      window.pendingOrderModalPhotos.splice(i, 1);
-      renderOrderModalPhotos();
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const dataUrl = await compressImageToDataUrl(file, true);
+      window.pendingOrderModalPhoto = dataUrl;
+      const img = document.getElementById('ordPhotoPreview');
+      const emp = document.getElementById('ordPhotoEmpty');
+      if (dataUrl) {
+        img.src = dataUrl;
+        img.classList.remove('hidden');
+        emp.classList.add('hidden');
+      }
     }
 
     function clearOrderModalPhoto() {
-      window.pendingOrderModalPhotos = [];
+      window.pendingOrderModalPhoto = '';
       document.getElementById('ordPhotoFile').value = '';
-      renderOrderModalPhotos();
+      document.getElementById('ordPhotoPreview').classList.add('hidden');
+      document.getElementById('ordPhotoEmpty').classList.remove('hidden');
     }
 
     // ---- Modais CRUD Admin (Orders, Boxes, Sets, CSV, Settings, Proofs) ----
@@ -3176,9 +2856,18 @@
       document.getElementById('ordShipPaid').checked = Boolean(ord?.intlShippingPaid);
       document.getElementById('ordTaxPaid').checked = Boolean(ord?.customsPaid);
 
-      window.pendingOrderModalPhotos = getOrderImages(ord).slice();
+      window.pendingOrderModalPhoto = ord?.itemImageUrl || '';
+      const img = document.getElementById('ordPhotoPreview');
+      const emp = document.getElementById('ordPhotoEmpty');
       document.getElementById('ordPhotoFile').value = '';
-      renderOrderModalPhotos();
+      if (window.pendingOrderModalPhoto) {
+        img.src = window.pendingOrderModalPhoto;
+        img.classList.remove('hidden');
+        emp.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        emp.classList.remove('hidden');
+      }
       document.getElementById('orderModal').classList.remove('hidden');
     }
 
@@ -3196,7 +2885,7 @@
         dueShipping: document.getElementById('ordDueShip').value,
         dueCustoms: document.getElementById('ordDueTax').value,
         dueDate: '',
-        ...imagesPatch(window.pendingOrderModalPhotos),
+        itemImageUrl: window.pendingOrderModalPhoto || '',
         itemPrice: parseFloat(document.getElementById('ordItemPrice').value) || 0,
         intlShipping: parseFloat(document.getElementById('ordIntlShip').value) || 0,
         customsFee: parseFloat(document.getElementById('ordCustoms').value) || 0,
@@ -3294,12 +2983,10 @@
     }
 
     function renderAdminCatalogTab() {
-      const totals = countRegisteredItems();
       document.getElementById('adminBoxesList').innerHTML = window.state.boxesMeta.map(b => `
         <div class="p-3 rounded-2xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-xs">
           <div>
             <strong class="text-white block">${escapeHtml(b.name)}</strong>
-            <span class="text-pink-200 font-semibold text-[11px] block">${itemsLabel(totals.box[b.name || 'Caixa Geral'] || 0)}</span>
             <span class="text-amber-300 uppercase text-[10px]">${escapeHtml(b.status)}</span>
             ${b.notes ? `<span class="text-ash block">${escapeHtml(b.notes)}</span>` : ''}
           </div>
@@ -3316,7 +3003,6 @@
             ${s.imageUrl ? `<img src="${escapeHtml(s.imageUrl)}" class="w-11 h-11 rounded-lg object-cover" />` : ''}
             <div>
               <strong class="text-white block">${escapeHtml(s.name)}</strong>
-              <span class="text-pink-200 font-semibold text-[11px] block">${itemsLabel(totals.set[(s.box || 'Caixa Geral') + '||' + (s.era || 'Era Geral') + '||' + (s.name || 'Set Geral')] || 0)}</span>
               <span class="text-purple-300 text-[11px]">${escapeHtml(s.box)} · ${escapeHtml(s.era)}</span>
               ${s.description ? `<p class="text-ash line-clamp-1">${escapeHtml(s.description)}</p>` : ''}
             </div>
@@ -3386,13 +3072,6 @@
       if (commEl) commEl.value = s.communityUrl || '';
       document.getElementById('setLateFeePerDay').value = getLateFeePerDay();
       document.getElementById('setGraceDays').value = s.graceDays ?? 0;
-      const rates = getCalcRates();
-      document.getElementById('setCalcYen').value = rates.yen;
-      document.getElementById('setCalcBunjang').value = rates.bunjang;
-      document.getElementById('setCalcPocaUsd').value = rates.pocaUsd;
-      document.getElementById('setCalcRatesInfo').textContent = rates.updatedAt
-        ? `Última troca das cotações: ${rates.updatedAt.split('-').reverse().join('/')}.`
-        : 'As cotações ainda são as de 18/11/2026.';
     }
 
     async function saveAdminSettings(e) {
@@ -3404,18 +3083,6 @@
         lateFeePerDay: Math.max(0, parseFloat(document.getElementById('setLateFeePerDay').value) || 0),
         graceDays: parseInt(document.getElementById('setGraceDays').value) || 0
       };
-      // Cotações das calculadoras: valor vazio ou zero mantém o que já estava salvo
-      const oldRates = getCalcRates();
-      const readRate = (id, fallback) => {
-        const v = parseFloat(String(document.getElementById(id).value).replace(',', '.'));
-        return Number.isFinite(v) && v > 0 ? v : fallback;
-      };
-      patch.calcYen = readRate('setCalcYen', oldRates.yen);
-      patch.calcBunjang = readRate('setCalcBunjang', oldRates.bunjang);
-      patch.calcPocaUsd = readRate('setCalcPocaUsd', oldRates.pocaUsd);
-      if (patch.calcYen !== oldRates.yen || patch.calcBunjang !== oldRates.bunjang || patch.calcPocaUsd !== oldRates.pocaUsd) {
-        patch.calcRatesUpdatedAt = hojeBrasilia();
-      }
       const newPass = document.getElementById('setNewAdminPass').value.trim();
       if (newPass) patch.adminPasswordHash = newPass;
       await window.fb.saveSettings(patch);
@@ -3690,11 +3357,6 @@
       const pubFbBadge = document.getElementById('publicFeedbacksBadge');
       if (pubFbBadge) pubFbBadge.textContent = (window.state.feedbacks || []).length;
       document.getElementById('joinersDatalist').innerHTML = uniqueJoiners.map(j => `<option value="${escapeHtml(j)}"></option>`).join('');
-      const homeNames = document.getElementById('homeNamesDatalist');
-      if (homeNames) {
-        const names = [...new Set(uniqueJoiners.map(portalNameFor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-        homeNames.innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
-      }
       const bList = document.getElementById('boxesDatalist');
       if (bList) bList.innerHTML = uniqueBoxes.map(b => `<option value="${escapeHtml(b)}"></option>`).join('');
       const eList = document.getElementById('erasDatalist');
@@ -3706,135 +3368,10 @@
         populateHomeCascadeFilters();
         renderHomeJoinerView();
       }
-      // Se a calculadora estiver aberta quando a cotação mudar, refaz a conta na hora
-      const calcModalEl = document.getElementById('calcModal');
-      if (calcModalEl && !calcModalEl.classList.contains('hidden') && typeof renderCalc === 'function') renderCalc();
       if (window.state.currentView === 'admin' && window.state.isAdminAuthenticated) {
         renderAdminPanel();
       }
     };
-
-    // -----------------------------------------------------------------------
-    // CALCULADORAS (mesmas contas das calculadoras antigas no GitHub)
-    // As três cotações são trocadas pelo painel Admin (aba Multa, Cotações & Senha).
-    // Os números abaixo são os de 18/11/2026 e só valem se nada estiver salvo.
-    // -----------------------------------------------------------------------
-    const COTACOES_PADRAO = { yen: 0.0404, bunjang: 8.40, pocaUsd: 6.15 };
-
-    function getCalcRates() {
-      const s = window.state?.settings || {};
-      const pick = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : d; };
-      return {
-        yen: pick(s.calcYen, COTACOES_PADRAO.yen),             // Mercari: câmbio do iene + IOF/spread do cartão
-        bunjang: pick(s.calcBunjang, COTACOES_PADRAO.bunjang), // Bunjang: dólar + IOF/spread + taxas + margem
-        pocaUsd: pick(s.calcPocaUsd, COTACOES_PADRAO.pocaUsd), // Pocamarket: dólar + IOF/spread do cartão
-        updatedAt: s.calcRatesUpdatedAt || ''
-      };
-    }
-
-    function fmtCotacao(v, casas) {
-      return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
-    }
-
-    function cotacaoData() {
-      const d = getCalcRates().updatedAt;
-      return d ? ` <span class="text-ash">(atualizada em ${d.split('-').reverse().join('/')})</span>` : '';
-    }
-
-    const CALCS = {
-      mercari: {
-        nome: 'Mercari', badge: '¥', moeda: '¥', inteiro: true, inclui: false,
-        label: 'Valor do item no Mercari (¥)', placeholder: 'Ex.: 2000',
-        cotacao: () => `Cotação efetiva do iene (com IOF): <strong class="text-white">${fmtCotacao(getCalcRates().yen, 4)}</strong>${cotacaoData()}`,
-        calc: (v) => {
-          const taxaFixaProxy = 100;                                    // taxa fixa da proxy (¥ 100)
-          const taxaCartao = Math.round((v + taxaFixaProxy) * 0.0765);  // 7,65% do cartão sobre item + 100
-          return (v + taxaFixaProxy + taxaCartao) * getCalcRates().yen + 10;  // + taxa Dark Bloom (R$ 10,00)
-        }
-      },
-      bunjang: {
-        nome: 'Bunjang', badge: '$', moeda: 'US$', inteiro: false, inclui: false,
-        label: 'Valor do item (US$)', placeholder: 'Ex.: 10',
-        cotacao: () => `Cotação base com taxas e IOF: <strong class="text-white">${fmtCotacao(getCalcRates().bunjang, 2)}</strong>${cotacaoData()}`,
-        calc: (v) => v * getCalcRates().bunjang
-      },
-      pocamarket: {
-        nome: 'Pocamarket', badge: '$', moeda: 'US$', inteiro: false, inclui: true,
-        label: 'Valor do item (US$)', placeholder: 'Ex.: 5,50',
-        cotacao: () => `Cotação efetiva do dólar (com IOF): <strong class="text-white">${fmtCotacao(getCalcRates().pocaUsd, 2)}</strong>${cotacaoData()}`,
-        calc: (v) => v * getCalcRates().pocaUsd + 15                     // + R$ 15,00 (taxa Dark Bloom, frete e Receita)
-      }
-    };
-    let calcAtual = 'mercari';
-
-    function parseValorCalc(texto, inteiro) {
-      const s = String(texto).trim().replace(/[^\d.,]/g, '');
-      if (!s) return NaN;
-      if (inteiro) return parseInt(s.replace(/[.,]/g, ''), 10);
-      const ult = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
-      if (ult === -1) return parseFloat(s);
-      return parseFloat(s.slice(0, ult).replace(/[.,]/g, '') + '.' + s.slice(ult + 1));
-    }
-
-    function updateCalcResult() {
-      const c = CALCS[calcAtual];
-      const inp = document.getElementById('calcInput');
-      const out = document.getElementById('calcResult');
-      const sub = document.getElementById('calcSub');
-      if (!inp || !out || !sub) return;
-      const v = parseValorCalc(inp.value, c.inteiro);
-      if (!(v > 0)) {
-        out.textContent = 'R$ 0,00';
-        out.classList.remove('has');
-        sub.textContent = 'Digite o valor do item para calcular.';
-        return;
-      }
-      out.textContent = formatBRL(Number(c.calc(v).toFixed(2)));
-      out.classList.add('has');
-      sub.textContent = c.inclui ? 'Já com frete internacional e taxa da Receita Federal.' : 'Sem frete internacional e sem a taxa da Receita Federal.';
-    }
-
-    function renderCalc() {
-      const c = CALCS[calcAtual];
-      const el = (id) => document.getElementById(id);
-      if (!el('calcTitle')) return;
-      el('calcTitle').textContent = 'Calculadora ' + c.nome;
-      el('calcBadge').textContent = c.badge;
-      el('calcLabel').textContent = c.label;
-      el('calcPrefix').textContent = c.moeda;
-      el('calcInput').placeholder = c.placeholder;
-      el('calcRate').innerHTML = c.cotacao();
-      const note = el('calcNote');
-      note.className = 'calc-note ' + (c.inclui ? 'yes' : 'no');
-      note.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>' +
-        (c.inclui ? 'Os valores já incluem frete internacional e a taxa da Receita Federal.' : 'Os valores não incluem frete internacional nem a taxa da Receita Federal.') + '</span>';
-      document.querySelectorAll('[data-calc]').forEach(b => {
-        const on = b.dataset.calc === calcAtual;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-pressed', String(on));
-      });
-      updateCalcResult();
-    }
-
-    function selectCalc(key) {
-      if (!CALCS[key]) return;
-      calcAtual = key;
-      const inp = document.getElementById('calcInput');
-      if (inp) inp.value = '';
-      renderCalc();
-      inp?.focus();
-    }
-
-    function openCalcModal() {
-      renderCalc();
-      document.getElementById('calcModal').classList.remove('hidden');
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      const m = document.getElementById('calcModal');
-      if (m && !m.classList.contains('hidden')) closeModal('calcModal');
-    });
 
     // -----------------------------------------------------------------------
     // FAIXA CORRIDA: repete os nomes até cobrir a tela e roda sem emenda
@@ -3866,17 +3403,6 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildTicker);
       else buildTicker();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(buildTicker);
-    })();
-
-    // Menu do topo no celular: tira o esmaecido da direita quando chega ao último botão
-    (function () {
-      const strip = document.querySelector('.nav-strip');
-      if (!strip) return;
-      const update = () => strip.classList.toggle('at-end', strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4);
-      strip.addEventListener('scroll', update, { passive: true });
-      window.addEventListener('resize', update);
-      update();
-      setTimeout(update, 600);
     })();
 
     if (typeof window.bootFirebase === 'function') {
