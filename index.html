@@ -329,6 +329,9 @@
         <button id="navHomeBtn" type="button" onclick="navigateTo('home')" class="hidden px-3.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-white/25 transition">
           ← Portal
         </button>
+        <button id="navRulesBtn" type="button" onclick="openPublicRulesModal()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-pink-200 hover:text-white bg-pink-500/10 border border-pink-400/30 hover:border-pink-400/60 transition">
+          📖 Regras &amp; Tutoriais
+        </button>
         <button id="navAdminBtn" type="button" onclick="handleAdminNavClick()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-pink-400/40 transition">
           Admin
         </button>
@@ -445,7 +448,6 @@
         <div>
           <label class="block text-xs font-semibold uppercase tracking-wider text-ash mb-1.5">Senha do Administrador</label>
           <input type="password" id="adminPasswordInput" placeholder="••••••••" required class="input-gothic w-full px-4 py-3 text-sm rounded-xl" />
-          <p class="text-[11px] text-ash mt-1.5">Senha padrão inicial: <code class="text-amber-300">darkbloom2025</code> (pode ser alterada nas configurações).</p>
         </div>
         <button type="submit" class="btn-crimson w-full py-3 rounded-xl text-sm font-bold text-white">Entrar no Painel Admin</button>
         <button type="button" onclick="navigateTo('home')" class="w-full py-2.5 rounded-xl text-xs text-ash hover:text-white border border-white/10">Voltar ao Portal Público</button>
@@ -478,8 +480,10 @@
     <!-- Abas do Admin -->
     <div class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
       <button type="button" onclick="switchAdminTab('orders')" id="tabBtn-orders" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold bg-crimson text-white">🃏 Itens &amp; Hierarquia</button>
+      <button type="button" onclick="switchAdminTab('joiners')" id="tabBtn-joiners" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">👥 Joiners <span id="joinersCountBadge" class="ml-1 px-1.5 py-0.5 rounded-full bg-pink-500/20 text-pink-200 text-[10px]">0</span></button>
       <button type="button" onclick="switchAdminTab('proofs')" id="tabBtn-proofs" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🧾 Comprovantes <span id="pendingProofsBadge" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px]">0</span></button>
       <button type="button" onclick="switchAdminTab('catalog')" id="tabBtn-catalog" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📦 Caixas &amp; Sets (Fotos/Status)</button>
+      <button type="button" onclick="switchAdminTab('rules')" id="tabBtn-rules" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📖 Regras &amp; Tutoriais</button>
       <button type="button" onclick="switchAdminTab('settings')" id="tabBtn-settings" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">⚙️ Regras de Multa &amp; Senha</button>
     </div>
 
@@ -527,6 +531,21 @@
 
       <!-- Lista Hierárquica no Admin -->
       <div id="adminHierarchyList" class="space-y-4"></div>
+    </section>
+
+    <!-- ABA EXTRA: GESTÃO E EDIÇÃO DE JOINERS -->
+    <section id="adminTab-joiners" class="hidden space-y-4">
+      <div class="gothic-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">👥 Cadastro e Edição de Joiners (Participantes)</h3>
+          <p class="text-xs text-ash">Gerencie @, apelido, contato e renomeie participantes em todos os pedidos automaticamente.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="adminJoinerSearch" oninput="renderAdminJoinersTab()" placeholder="Buscar @ ou nome..." class="input-gothic px-3 py-2 rounded-xl text-xs" />
+          <button type="button" onclick="openJoinerModal()" class="btn-crimson px-4 py-2 rounded-xl text-xs font-bold text-white">+ Novo Joiner</button>
+        </div>
+      </div>
+      <div id="adminJoinersList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
     <!-- ABA 2: COMPROVANTES ENVIADOS -->
@@ -602,67 +621,68 @@
         </div>
       </form>
     </section>
+
+    <!-- ABA 5: REGRAS & TUTORIAIS (ADMIN) -->
+    <section id="adminTab-rules" class="hidden max-w-4xl">
+      <form onsubmit="saveAdminRulesContent(event)" class="gothic-card rounded-3xl p-6 space-y-5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div>
+            <h3 class="text-lg font-bold text-white">📖 Editor de Regras da CEG &amp; Tutoriais</h3>
+            <p class="text-ash">O conteúdo salvo aqui fica visível para todas as participantes no botão <strong>Regras &amp; Tutoriais</strong> do topo.</p>
+          </div>
+          <button type="button" onclick="openPublicRulesModal()" class="btn-amethyst px-3.5 py-2 rounded-xl font-semibold text-white">👁️ Pré-visualizar como Joiner</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <label class="block font-bold text-pink-300">📜 Regras Gerais da CEG (Prazos, Desistência, Taxas)</label>
+            <textarea id="adminRulesTextInput" rows="10" placeholder="Escreva aqui as regras de pagamento, prazos, multas, envio nacional..." class="input-gothic w-full p-3 rounded-xl leading-relaxed"></textarea>
+          </div>
+          <div class="space-y-1.5">
+            <label class="block font-bold text-purple-300">🎓 Tutorial de Como Usar o Portal &amp; Pagar</label>
+            <textarea id="adminTutorialTextInput" rows="10" placeholder="Explique passo a passo como consultar o @, filtrar caixas e anexar o comprovante PIX..." class="input-gothic w-full p-3 rounded-xl leading-relaxed"></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="btn-crimson px-6 py-2.5 rounded-xl font-bold text-white">Salvar Regras &amp; Tutoriais</button>
+        </div>
+      </form>
+    </section>
   </main>
 
   <!-- ===================================================================== -->
-  <!-- MODAL: ENVIAR COMPROVANTE DE PAGAMENTO (JOINER)                       -->
+  <!-- MODAL: CADASTRAR / EDITAR JOINER (ADMIN)                              -->
   <!-- ===================================================================== -->
-  <div id="proofModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="gothic-card rounded-3xl max-w-xl w-full p-6 space-y-4 my-8 animate-in">
+  <div id="joinerModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="saveAdminJoiner(event)" class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <div>
-          <h3 class="text-lg font-bold text-white">🧾 Enviar Comprovante de Pagamento</h3>
-          <p class="text-xs text-ash">Selecione os cards/parcelas pagos e anexe o comprovante PIX ou transferência.</p>
-        </div>
-        <button type="button" onclick="closeModal('proofModal')" class="text-ash hover:text-white text-lg">✕</button>
+        <h3 id="joinerModalHeading" class="text-base font-bold text-white">👥 Cadastrar / Editar Joiner</h3>
+        <button type="button" onclick="closeModal('joinerModal')" class="text-ash hover:text-white">✕</button>
       </div>
-
-      <!-- Dados PIX da CEG -->
-      <div class="p-3.5 rounded-2xl bg-wine/80 border border-amber-400/30 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div>
-          <span class="text-amber-300 font-semibold block">Chave PIX da CEG:</span>
-          <span id="modalPixKeyDisplay" class="font-mono text-white text-sm select-all">darkbloom.ceg@pix.com.br</span>
-          <span id="modalPixHolderDisplay" class="block text-[11px] text-ash">Dark Bloom Store</span>
-        </div>
-        <button type="button" onclick="copyPixKey()" class="btn-amethyst px-3 py-1.5 rounded-xl text-xs font-semibold text-white">📋 Copiar Chave</button>
+      <input type="hidden" id="editJoinerId" />
+      <input type="hidden" id="editJoinerOriginalHandle" />
+      <div>
+        <label class="text-ash block mb-1">@ da Participante (Handle) *</label>
+        <input type="text" id="joinerHandleInput" required placeholder="@luna_twice" class="input-gothic w-full px-3 py-2 rounded-xl" />
       </div>
-
-      <form onsubmit="submitJoinerProof(event)" class="space-y-4 text-xs">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-ash mb-1">Participante (@)</label>
-            <input type="text" id="proofJoinerName" readonly class="input-gothic w-full px-3 py-2 rounded-xl opacity-80" />
-          </div>
-          <div>
-            <label class="block text-ash mb-1">Valor Pago (R$) *</label>
-            <input type="number" step="0.01" min="0.01" id="proofAmountInput" required class="input-gothic w-full px-3 py-2 rounded-xl font-bold text-emerald-300" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-ash mb-1">O que está sendo pago? (marque os itens referentes)</label>
-          <div id="proofSelectableItems" class="max-h-40 overflow-y-auto space-y-1.5 p-2.5 rounded-xl bg-black/30 border border-white/10"></div>
-        </div>
-
-        <div>
-          <label class="block text-ash mb-1">Anexar Imagem ou PDF do Comprovante *</label>
-          <input type="file" id="proofFileInput" accept="image/*,.pdf" required onchange="previewProofFile(event)" class="input-gothic w-full px-3 py-2 rounded-xl" />
-          <div id="proofPreviewBox" class="hidden mt-2 text-center">
-            <img id="proofPreviewImg" src="" alt="Prévia do comprovante" class="max-h-40 mx-auto rounded-xl border border-white/15" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-ash mb-1">Observação (opcional)</label>
-          <input type="text" id="proofNotesInput" placeholder="Ex.: Pago via Nubank referente à Caixa 01 + Frete" class="input-gothic w-full px-3 py-2 rounded-xl" />
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('proofModal')" class="px-4 py-2.5 rounded-xl border border-white/10 text-ash hover:text-white">Cancelar</button>
-          <button type="submit" id="submitProofBtn" class="btn-crimson px-5 py-2.5 rounded-xl font-bold text-white">Enviar Comprovante</button>
-        </div>
-      </form>
-    </div>
+      <div>
+        <label class="text-ash block mb-1">Nome / Apelido</label>
+        <input type="text" id="joinerDisplayNameInput" placeholder="Luna" class="input-gothic w-full px-3 py-2 rounded-xl" />
+      </div>
+      <div>
+        <label class="text-ash block mb-1">WhatsApp / Instagram / Contato</label>
+        <input type="text" id="joinerContactInput" placeholder="(11) 99999-9999 ou @insta" class="input-gothic w-full px-3 py-2 rounded-xl" />
+      </div>
+      <div>
+        <label class="text-ash block mb-1">Observações / Endereço de Envio</label>
+        <textarea id="joinerNotesInput" rows="2" placeholder="Preferência de envio, CEP, observações..." class="input-gothic w-full px-3 py-2 rounded-xl"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('joinerModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
+        <button type="submit" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Salvar Joiner</button>
+      </div>
+    </form>
   </div>
 
   <!-- ===================================================================== -->
@@ -838,17 +858,105 @@
   <!-- ===================================================================== -->
   <!-- MODAL: IMPORTAÇÃO EM LOTE CSV/PLANILHA (ADMIN)                        -->
   <!-- ===================================================================== -->
-  <div id="bulkImportModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="gothic-card rounded-3xl max-w-2xl w-full p-6 space-y-4 text-xs">
+  <div id="bulkImportModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="gothic-card rounded-3xl max-w-2xl w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 class="text-base font-bold text-white">📥 Importar Planilha (CSV / Colar Linhas)</h3>
+        <h3 class="text-base font-bold text-white">📥 Importar Planilha (CSV, Excel/Sheets ou Colar Linhas)</h3>
         <button type="button" onclick="closeModal('bulkImportModal')" class="text-ash hover:text-white">✕</button>
       </div>
-      <p class="text-ash">Formato por linha: <code class="text-amber-300">Joiner;Card;Descricao;Caixa;Era;Set;ValorItem;Frete;Taxa;VencimentoItem;VencimentoFrete;VencimentoTaxa</code> (as datas são opcionais)</p>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-black/35 border border-white/10">
+        <div>
+          <strong class="text-white block">Selecionar arquivo .CSV ou .TXT</strong>
+          <span class="text-ash">Aceita separador por ponto e vírgula (;), vírgula (,) ou TAB (cópia direta do Excel/Google Sheets).</span>
+        </div>
+        <label class="btn-amethyst cursor-pointer px-3.5 py-2 rounded-xl font-semibold text-white">
+          📂 Escolher Arquivo CSV
+          <input type="file" id="bulkCsvFileInput" accept=".csv,.txt,text/csv,text/plain" onchange="handleCsvFileUpload(event)" class="hidden" />
+        </label>
+      </div>
+
+      <p class="text-ash">Ordem das colunas: <code class="text-amber-300">Joiner ; Card ; Descricao ; Caixa ; Era ; Set ; ValorItem ; Frete ; Taxa ; VencItem ; VencFrete ; VencTaxa</code> (datas e descrições são opcionais; cabeçalhos são ignorados automaticamente).</p>
       <textarea id="bulkCsvTextarea" rows="7" placeholder="@luna_twice;NAYEON-POB-01;Photocard Holo;Caixa 01 · Coreia;With YOU-th;Withmuu R1;65.00;22.00;12.00;2025-05-30;2025-06-15;2025-06-25" class="input-gothic w-full p-3 rounded-xl font-mono"></textarea>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal('bulkImportModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
-        <button type="button" onclick="processBulkCsvImport()" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Importar Agora</button>
+        <button type="button" id="btnRunBulkImport" onclick="processBulkCsvImport()" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Importar Agora</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ENVIO DE COMPROVANTE (JOINER)                                  -->
+  <!-- ===================================================================== -->
+  <div id="proofModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <form onsubmit="submitJoinerProof(event)" class="gothic-card rounded-3xl max-w-lg w-full p-6 space-y-4 my-8 text-xs">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 class="text-base font-bold text-white">🧾 Enviar Comprovante PIX</h3>
+        <button type="button" onclick="closeModal('proofModal')" class="text-ash hover:text-white">✕</button>
+      </div>
+      <div class="p-3 rounded-2xl bg-black/35 border border-pink-400/25 flex items-center justify-between gap-2">
+        <div>
+          <span class="text-ash block text-[11px]">Chave PIX Oficial</span>
+          <strong id="modalPixKeyDisplay" class="text-pink-300 text-sm select-all"></strong>
+          <span id="modalPixHolderDisplay" class="text-ash block text-[11px]"></span>
+        </div>
+        <button type="button" onclick="copyPixKey()" class="btn-amethyst px-3 py-1.5 rounded-xl font-semibold text-white shrink-0">Copiar Chave</button>
+      </div>
+      <div>
+        <label class="text-ash block mb-1">Participante</label>
+        <input type="text" id="proofJoinerName" readonly class="input-gothic w-full px-3 py-2 rounded-xl opacity-80" />
+      </div>
+      <div>
+        <label class="text-ash block mb-1">Selecione os itens que está pagando:</label>
+        <div id="proofSelectableItems" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="text-ash block mb-1">Valor Transferido (R$) *</label>
+          <input type="number" step="0.01" id="proofAmountInput" required class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Anexar Print do Comprovante</label>
+          <input type="file" id="proofFileInput" accept="image/*" onchange="previewProofFile(event)" class="input-gothic w-full px-2 py-1.5 rounded-xl" />
+        </div>
+      </div>
+      <div id="proofPreviewBox" class="hidden">
+        <img id="proofPreviewImg" src="" alt="Preview Comprovante" class="max-h-36 mx-auto rounded-xl border border-white/15" />
+      </div>
+      <div>
+        <label class="text-ash block mb-1">Observações (opcional)</label>
+        <input type="text" id="proofNotesInput" placeholder="Ex.: Pago via Nubank às 14h30" class="input-gothic w-full px-3 py-2 rounded-xl" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('proofModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
+        <button type="submit" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Enviar Comprovante</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: REGRAS & TUTORIAIS (PORTAL PÚBLICO)                            -->
+  <!-- ===================================================================== -->
+  <div id="publicRulesModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="gothic-card rounded-3xl max-w-3xl w-full p-6 space-y-5 my-8 text-xs">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <span class="text-[11px] uppercase tracking-widest text-pink-300 font-bold">Central de Ajuda</span>
+          <h3 class="text-lg font-bold text-white">📖 Regras da CEG &amp; Tutoriais do Portal</h3>
+        </div>
+        <button type="button" onclick="closeModal('publicRulesModal')" class="text-ash hover:text-white text-base">✕</button>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="button" id="rulesModalTabRules" onclick="switchPublicRulesTab('rules')" class="px-4 py-2 rounded-xl font-bold bg-crimson text-white">📜 Regras da CEG</button>
+        <button type="button" id="rulesModalTabTutorial" onclick="switchPublicRulesTab('tutorial')" class="px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white">🎓 Tutorial Passo a Passo</button>
+      </div>
+
+      <div id="publicRulesBody" class="p-4 rounded-2xl bg-black/35 border border-white/10 text-gray-200 whitespace-pre-line leading-relaxed max-h-[60vh] overflow-y-auto"></div>
+      <div id="publicTutorialBody" class="hidden p-4 rounded-2xl bg-black/35 border border-white/10 text-gray-200 whitespace-pre-line leading-relaxed max-h-[60vh] overflow-y-auto"></div>
+
+      <div class="flex justify-end">
+        <button type="button" onclick="closeModal('publicRulesModal')" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Entendi</button>
       </div>
     </div>
   </div>
@@ -869,16 +977,19 @@
   <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'dark-bloom-ceg-portal';
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'dark-bloom-ceg';
+    const LOCAL_BACKUP_KEY = 'dark_bloom_ceg_backup_v1';
     let db = null;
     let auth = null;
     let currentUser = null;
+    let listenersStarted = false;
 
     window.state = {
       orders: [],
+      joinersMeta: [],
       boxesMeta: [],
       setsMeta: [],
       proofs: [],
@@ -888,7 +999,9 @@
         lateFixedFee: 5.00,
         lateDailyPercent: 0.50,
         graceDays: 0,
-        adminPasswordHash: 'darkbloom2025'
+        adminPasswordHash: 'darkbloom2025',
+        rulesText: '1. Pagamentos devem ser feitos até a data de vencimento indicada em cada item, frete internacional e taxa alfandegária.\n2. Após o vencimento (e dias de tolerância), o sistema calcula multa e juros diários automaticamente.\n3. Não há devolução de valores em caso de desistência após o fechamento do pedido na Coreia/Japão, sendo permitido repasse de vaga mediante aviso prévio.\n4. Sempre anexe o comprovante PIX pelo botão "Enviar comprovante" no seu perfil para darmos baixa.',
+        tutorialText: 'Passo 1 · Busque seu @:\nNa tela inicial, digite seu @ cadastrado (ex.: @luna_twice) e clique em "Consultar".\n\nPasso 2 · Abra suas Caixas:\nClique sobre qualquer Caixa para expandir suas Eras, Sets e photocards individuais (clique na foto do card para ampliar).\n\nPasso 3 · Envie seu Comprovante PIX:\nClique em "Enviar comprovante", marque os itens que está pagando, copie a chave PIX oficial, faça a transferência e anexe o print.'
       },
       activeJoiner: '',
       isAdminAuthenticated: false,
@@ -897,6 +1010,40 @@
       selectedOrderIds: new Set(),
       pendingProofDataUrl: ''
     };
+
+    function persistLocalBackup() {
+      try {
+        localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify({
+          orders: window.state.orders,
+          joinersMeta: window.state.joinersMeta,
+          boxesMeta: window.state.boxesMeta,
+          setsMeta: window.state.setsMeta,
+          proofs: window.state.proofs,
+          settings: window.state.settings
+        }));
+      } catch (e) { /* ignore quota */ }
+    }
+
+    function restoreAnyLocalBackup() {
+      try {
+        const candidateKeys = [LOCAL_BACKUP_KEY, 'darkBloomData', 'dark_bloom_state', 'ceg_portal_data'];
+        for (const k of candidateKeys) {
+          const raw = localStorage.getItem(k);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.orders) && parsed.orders.length > 0) {
+            window.state.orders = parsed.orders;
+            window.state.joinersMeta = parsed.joinersMeta || parsed.joiners || [];
+            window.state.boxesMeta = parsed.boxesMeta || parsed.boxes || [];
+            window.state.setsMeta = parsed.setsMeta || parsed.sets || [];
+            window.state.proofs = parsed.proofs || [];
+            if (parsed.settings) window.state.settings = { ...window.state.settings, ...parsed.settings };
+            return true;
+          }
+        }
+      } catch (e) { /* ignore parse errors */ }
+      return false;
+    }
 
     const SEED_ORDERS = [
       {
@@ -986,12 +1133,20 @@
     ];
 
     // Helpers Firestore CRUD
+    function getStateListKey(colName) {
+      if (colName === 'boxes') return 'boxesMeta';
+      if (colName === 'sets') return 'setsMeta';
+      if (colName === 'joiners') return 'joinersMeta';
+      return colName;
+    }
+
     window.fb = {
       async add(colName, data) {
         const clean = { ...data, createdAt: Date.now() };
         if (!db || !currentUser) {
           clean.id = 'mem_' + crypto.randomUUID();
-          window.state[colName === 'boxes' ? 'boxesMeta' : colName === 'sets' ? 'setsMeta' : colName].push(clean);
+          window.state[getStateListKey(colName)].push(clean);
+          persistLocalBackup();
           window.refreshAllViews();
           return clean.id;
         }
@@ -1000,9 +1155,10 @@
       },
       async update(colName, id, data) {
         if (!db || !currentUser || id.startsWith('mem_')) {
-          const listKey = colName === 'boxes' ? 'boxesMeta' : colName === 'sets' ? 'setsMeta' : colName;
+          const listKey = getStateListKey(colName);
           const idx = window.state[listKey].findIndex(x => x.id === id);
           if (idx >= 0) window.state[listKey][idx] = { ...window.state[listKey][idx], ...data };
+          persistLocalBackup();
           window.refreshAllViews();
           return;
         }
@@ -1010,8 +1166,9 @@
       },
       async del(colName, id) {
         if (!db || !currentUser || id.startsWith('mem_')) {
-          const listKey = colName === 'boxes' ? 'boxesMeta' : colName === 'sets' ? 'setsMeta' : colName;
+          const listKey = getStateListKey(colName);
           window.state[listKey] = window.state[listKey].filter(x => x.id !== id);
+          persistLocalBackup();
           window.refreshAllViews();
           return;
         }
@@ -1019,6 +1176,7 @@
       },
       async saveSettings(newSettings) {
         window.state.settings = { ...window.state.settings, ...newSettings };
+        persistLocalBackup();
         if (db && currentUser) {
           await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), window.state.settings, { merge: true });
         }
@@ -1027,9 +1185,11 @@
     };
 
     async function bootFirebase() {
+      restoreAnyLocalBackup();
+      window.refreshAllViews();
       try {
         if (typeof __firebase_config === 'undefined') {
-          loadMemoryFallback();
+          if (window.state.orders.length === 0) loadMemoryFallback();
           return;
         }
         const firebaseConfig = JSON.parse(__firebase_config);
@@ -1037,83 +1197,95 @@
         db = getFirestore(app);
         auth = getAuth(app);
 
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          if (!user || listenersStarted) return;
+          listenersStarted = true;
+          attachFirestoreListeners();
+        });
+
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          currentUser = cred.user;
+          await signInWithCustomToken(auth, __initial_auth_token);
         } else {
-          const cred = await signInAnonymously(auth);
-          currentUser = cred.user;
+          await signInAnonymously(auth);
         }
-
-        if (!currentUser) {
-          loadMemoryFallback();
-          return;
-        }
-
-        let initialSeedChecked = false;
-
-        onSnapshot(
-          collection(db, 'artifacts', appId, 'public', 'data', 'orders'),
-          async (snap) => {
-            window.state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            if (!initialSeedChecked && window.state.orders.length === 0) {
-              initialSeedChecked = true;
-              for (const o of SEED_ORDERS) await window.fb.add('orders', o);
-              for (const b of SEED_BOXES) await window.fb.add('boxes', b);
-              for (const s of SEED_SETS) await window.fb.add('sets', s);
-            }
-            window.refreshAllViews();
-          },
-          (err) => console.error('Erro orders:', err)
-        );
-
-        onSnapshot(
-          collection(db, 'artifacts', appId, 'public', 'data', 'boxes'),
-          (snap) => {
-            window.state.boxesMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            window.refreshAllViews();
-          },
-          (err) => console.error('Erro boxes:', err)
-        );
-
-        onSnapshot(
-          collection(db, 'artifacts', appId, 'public', 'data', 'sets'),
-          (snap) => {
-            window.state.setsMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            window.refreshAllViews();
-          },
-          (err) => console.error('Erro sets:', err)
-        );
-
-        onSnapshot(
-          collection(db, 'artifacts', appId, 'public', 'data', 'proofs'),
-          (snap) => {
-            window.state.proofs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            window.refreshAllViews();
-          },
-          (err) => console.error('Erro proofs:', err)
-        );
-
-        onSnapshot(
-          doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'),
-          (snap) => {
-            if (snap.exists()) {
-              window.state.settings = { ...window.state.settings, ...snap.data() };
-              window.refreshAllViews();
-            }
-          },
-          (err) => console.error('Erro config:', err)
-        );
       } catch (e) {
         console.warn('Usando modo local em memória:', e);
-        loadMemoryFallback();
+        if (window.state.orders.length === 0) loadMemoryFallback();
       }
+    }
+
+    function attachFirestoreListeners() {
+      const basePath = ['artifacts', appId, 'public', 'data'];
+
+      onSnapshot(
+        collection(db, ...basePath, 'orders'),
+        (snap) => {
+          window.state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          persistLocalBackup();
+          window.refreshAllViews();
+        },
+        (err) => console.warn('Aviso orders (fallback local ativo):', err.message)
+      );
+
+      onSnapshot(
+        collection(db, ...basePath, 'joiners'),
+        (snap) => {
+          window.state.joinersMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          persistLocalBackup();
+          window.refreshAllViews();
+        },
+        (err) => console.warn('Aviso joiners:', err.message)
+      );
+
+      onSnapshot(
+        collection(db, ...basePath, 'boxes'),
+        (snap) => {
+          window.state.boxesMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          persistLocalBackup();
+          window.refreshAllViews();
+        },
+        (err) => console.warn('Aviso boxes:', err.message)
+      );
+
+      onSnapshot(
+        collection(db, ...basePath, 'sets'),
+        (snap) => {
+          window.state.setsMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          persistLocalBackup();
+          window.refreshAllViews();
+        },
+        (err) => console.warn('Aviso sets:', err.message)
+      );
+
+      onSnapshot(
+        collection(db, ...basePath, 'proofs'),
+        (snap) => {
+          window.state.proofs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          persistLocalBackup();
+          window.refreshAllViews();
+        },
+        (err) => console.warn('Aviso proofs:', err.message)
+      );
+
+      onSnapshot(
+        doc(db, ...basePath, 'config', 'main'),
+        (snap) => {
+          if (snap.exists()) {
+            window.state.settings = { ...window.state.settings, ...snap.data() };
+            persistLocalBackup();
+            window.refreshAllViews();
+          }
+        },
+        (err) => console.warn('Aviso config:', err.message)
+      );
     }
 
     function loadMemoryFallback() {
       window.state.orders = SEED_ORDERS.map((o, i) => ({ id: 'mem_o_' + i, ...o }));
       window.state.boxesMeta = SEED_BOXES.map((b, i) => ({ id: 'mem_b_' + i, ...b }));
       window.state.setsMeta = SEED_SETS.map((s, i) => ({ id: 'mem_s_' + i, ...s }));
+      persistLocalBackup();
       window.refreshAllViews();
     }
 
@@ -1252,16 +1424,22 @@
       if (!raw) return;
 
       const norm = raw.toLowerCase().replace(/^@/, '');
-      const matched = window.state.orders.find(o => (o.joiner || '').toLowerCase().replace(/^@/, '') === norm)
+      const matchedOrder = window.state.orders.find(o => (o.joiner || '').toLowerCase().replace(/^@/, '') === norm)
         || window.state.orders.find(o => (o.joiner || '').toLowerCase().includes(norm));
+      const matchedJoinerMeta = window.state.joinersMeta.find(j =>
+        (j.handle || '').toLowerCase().replace(/^@/, '') === norm ||
+        (j.displayName || '').toLowerCase() === norm ||
+        (j.handle || '').toLowerCase().includes(norm) ||
+        (j.displayName || '').toLowerCase().includes(norm)
+      );
 
-      if (!matched) {
-        showToast(`Nenhum pedido encontrado para "${raw}". Verifique seu @.`, 'error');
+      if (!matchedOrder && !matchedJoinerMeta) {
+        showToast(`Nenhum cadastro encontrado para "${raw}". Verifique seu @.`, 'error');
         return;
       }
 
-      window.state.activeJoiner = matched.joiner;
-      document.getElementById('homeJoinerInput').value = matched.joiner;
+      window.state.activeJoiner = matchedOrder ? matchedOrder.joiner : matchedJoinerMeta.handle;
+      document.getElementById('homeJoinerInput').value = window.state.activeJoiner;
       document.getElementById('homeWelcomeCards').classList.add('hidden');
       document.getElementById('homeJoinerContent').classList.remove('hidden');
       populateHomeCascadeFilters();
@@ -1696,7 +1874,7 @@
     // ---- Painel Administrativo ----
     function switchAdminTab(tab) {
       window.state.currentAdminTab = tab;
-      ['orders', 'proofs', 'catalog', 'settings'].forEach(t => {
+      ['orders', 'joiners', 'proofs', 'catalog', 'rules', 'settings'].forEach(t => {
         document.getElementById('adminTab-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tabBtn-' + t);
         btn.className = t === tab
@@ -1723,6 +1901,9 @@
       });
       const pendingProofs = window.state.proofs.filter(p => p.status === 'pending').length;
       document.getElementById('pendingProofsBadge').textContent = pendingProofs;
+      const allHandles = getAllUnifiedJoiners();
+      const jBadge = document.getElementById('joinersCountBadge');
+      if (jBadge) jBadge.textContent = allHandles.length;
 
       document.getElementById('adminMetricsRow').innerHTML = `
         <div class="gothic-card rounded-2xl p-4"><span class="text-[11px] text-ash uppercase">Total Geral CEG</span><div class="text-lg font-bold text-white mt-0.5">${formatBRL(totalExpected)}</div></div>
@@ -1738,9 +1919,173 @@
       syncSelectOptions('adminFilterSet', [...new Set(window.state.orders.map(o => o.set).filter(Boolean))], 'Todos os Sets');
 
       renderAdminOrdersTab();
+      renderAdminJoinersTab();
       renderAdminProofsTab();
       renderAdminCatalogTab();
+      loadAdminRulesForm();
       loadAdminSettingsForm();
+    }
+
+    // ---- Regras & Tutoriais (Público e Admin) ----
+    function openPublicRulesModal(defaultTab = 'rules') {
+      document.getElementById('publicRulesBody').textContent = window.state.settings.rulesText || 'Nenhuma regra cadastrada ainda.';
+      document.getElementById('publicTutorialBody').textContent = window.state.settings.tutorialText || 'Nenhum tutorial cadastrado ainda.';
+      switchPublicRulesTab(defaultTab);
+      document.getElementById('publicRulesModal').classList.remove('hidden');
+    }
+
+    function switchPublicRulesTab(tab) {
+      const isRules = tab === 'rules';
+      document.getElementById('publicRulesBody').classList.toggle('hidden', !isRules);
+      document.getElementById('publicTutorialBody').classList.toggle('hidden', isRules);
+      document.getElementById('rulesModalTabRules').className = isRules
+        ? 'px-4 py-2 rounded-xl font-bold bg-crimson text-white'
+        : 'px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
+      document.getElementById('rulesModalTabTutorial').className = !isRules
+        ? 'px-4 py-2 rounded-xl font-bold bg-crimson text-white'
+        : 'px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
+    }
+
+    function loadAdminRulesForm() {
+      const rEl = document.getElementById('adminRulesTextInput');
+      const tEl = document.getElementById('adminTutorialTextInput');
+      if (rEl && document.activeElement !== rEl) rEl.value = window.state.settings.rulesText || '';
+      if (tEl && document.activeElement !== tEl) tEl.value = window.state.settings.tutorialText || '';
+    }
+
+    async function saveAdminRulesContent(e) {
+      e.preventDefault();
+      await window.fb.saveSettings({
+        rulesText: document.getElementById('adminRulesTextInput').value.trim(),
+        tutorialText: document.getElementById('adminTutorialTextInput').value.trim()
+      });
+      showToast('Regras e Tutoriais atualizados com sucesso!', 'success');
+    }
+
+    // ---- Gestão e Edição de Joiners (Aba Admin) ----
+    function getAllUnifiedJoiners() {
+      const map = new Map();
+      window.state.joinersMeta.forEach(j => {
+        if (!j.handle) return;
+        map.set(j.handle.toLowerCase(), {
+          id: j.id,
+          handle: j.handle,
+          displayName: j.displayName || '',
+          contact: j.contact || '',
+          notes: j.notes || ''
+        });
+      });
+      window.state.orders.forEach(o => {
+        if (!o.joiner) return;
+        const key = o.joiner.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, { id: '', handle: o.joiner, displayName: '', contact: '', notes: '' });
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => a.handle.localeCompare(b.handle));
+    }
+
+    function renderAdminJoinersTab() {
+      const container = document.getElementById('adminJoinersList');
+      if (!container) return;
+      const q = (document.getElementById('adminJoinerSearch')?.value || '').trim().toLowerCase();
+      const list = getAllUnifiedJoiners().filter(j =>
+        !q || [j.handle, j.displayName, j.contact, j.notes].some(v => (v || '').toLowerCase().includes(q))
+      );
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="gothic-card rounded-2xl p-8 text-center text-xs text-ash md:col-span-3">Nenhum joiner encontrado.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(j => {
+        const orders = window.state.orders.filter(o => (o.joiner || '').toLowerCase() === j.handle.toLowerCase());
+        const pending = orders.reduce((acc, o) => acc + getOrderPendingBreakdown(o).pending, 0);
+        return `
+          <div class="gothic-card rounded-2xl p-4 space-y-3 text-xs flex flex-col justify-between">
+            <div class="space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <strong class="text-pink-300 text-sm block">${escapeHtml(j.handle)}</strong>
+                  ${j.displayName ? `<span class="text-white font-semibold">${escapeHtml(j.displayName)}</span>` : ''}
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${pending > 0.01 ? 'bg-rose-950/80 text-rose-300 border border-rose-500/35' : 'bg-emerald-950/70 text-emerald-300 border border-emerald-500/30'}">
+                  ${pending > 0.01 ? formatBRL(pending) : 'Quitado ✓'}
+                </span>
+              </div>
+              <div class="text-ash">${orders.length} ${orders.length === 1 ? 'card' : 'cards'} vinculados</div>
+              ${j.contact ? `<div class="text-purple-200">📱 ${escapeHtml(j.contact)}</div>` : ''}
+              ${j.notes ? `<div class="text-ash italic line-clamp-2">${escapeHtml(j.notes)}</div>` : ''}
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+              <button type="button" onclick="inspectJoinerInPortal('${escapeHtml(j.handle)}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white">Ver no Portal</button>
+              <div class="flex gap-1.5">
+                <button type="button" onclick='openJoinerModal(${JSON.stringify(j).replace(/'/g, "&#39;")})' class="btn-amethyst px-3 py-1 rounded-lg font-semibold text-white">✏️ Editar</button>
+                ${j.id ? `<button type="button" onclick="window.fb.del('joiners', '${j.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300" title="Excluir ficha do joiner">✕</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function inspectJoinerInPortal(handle) {
+      navigateTo('home');
+      document.getElementById('homeJoinerInput').value = handle;
+      window.state.activeJoiner = handle;
+      document.getElementById('homeWelcomeCards').classList.add('hidden');
+      document.getElementById('homeJoinerContent').classList.remove('hidden');
+      populateHomeCascadeFilters();
+      renderHomeJoinerView();
+    }
+
+    function openJoinerModal(j = null) {
+      document.getElementById('joinerModalHeading').textContent = j ? `Editar Joiner · ${j.handle}` : 'Cadastrar Novo Joiner';
+      document.getElementById('editJoinerId').value = j?.id || '';
+      document.getElementById('editJoinerOriginalHandle').value = j?.handle || '';
+      document.getElementById('joinerHandleInput').value = j?.handle || '';
+      document.getElementById('joinerDisplayNameInput').value = j?.displayName || '';
+      document.getElementById('joinerContactInput').value = j?.contact || '';
+      document.getElementById('joinerNotesInput').value = j?.notes || '';
+      document.getElementById('joinerModal').classList.remove('hidden');
+    }
+
+    async function saveAdminJoiner(e) {
+      e.preventDefault();
+      const id = document.getElementById('editJoinerId').value;
+      const oldHandle = document.getElementById('editJoinerOriginalHandle').value.trim();
+      let handle = document.getElementById('joinerHandleInput').value.trim();
+      if (handle && !handle.startsWith('@')) handle = '@' + handle;
+
+      const payload = {
+        handle,
+        displayName: document.getElementById('joinerDisplayNameInput').value.trim(),
+        contact: document.getElementById('joinerContactInput').value.trim(),
+        notes: document.getElementById('joinerNotesInput').value.trim()
+      };
+
+      if (id) {
+        await window.fb.update('joiners', id, payload);
+      } else {
+        const existing = window.state.joinersMeta.find(x => (x.handle || '').toLowerCase() === handle.toLowerCase());
+        if (existing) await window.fb.update('joiners', existing.id, payload);
+        else await window.fb.add('joiners', payload);
+      }
+
+      // Se o @ foi alterado, atualiza automaticamente todos os pedidos e comprovantes desse joiner
+      if (oldHandle && oldHandle !== handle) {
+        const toUpdateOrders = window.state.orders.filter(o => (o.joiner || '').toLowerCase() === oldHandle.toLowerCase());
+        for (const o of toUpdateOrders) {
+          await window.fb.update('orders', o.id, { joiner: handle });
+        }
+        const toUpdateProofs = window.state.proofs.filter(p => (p.joiner || '').toLowerCase() === oldHandle.toLowerCase());
+        for (const p of toUpdateProofs) {
+          await window.fb.update('proofs', p.id, { joiner: handle });
+        }
+      }
+
+      closeModal('joinerModal');
+      showToast('Joiner salvo e sincronizado!', 'success');
     }
 
     function syncSelectOptions(id, values, placeholder) {
@@ -2220,36 +2565,103 @@
     }
 
     function openBulkImportModal() {
+      document.getElementById('bulkCsvFileInput').value = '';
       document.getElementById('bulkImportModal').classList.remove('hidden');
     }
 
-    async function processBulkCsvImport() {
-      const lines = document.getElementById('bulkCsvTextarea').value.split('\n').map(l => l.trim()).filter(Boolean);
-      let imported = 0;
-      for (const line of lines) {
-        const [joiner, itemCode, cardDesc, box, era, set, itemPrice, intlShipping, customsFee, dueItem, dueShipping, dueCustoms] = line.split(';').map(s => (s || '').trim());
-        if (!joiner || !itemCode) continue;
-        await window.fb.add('orders', {
-          joiner,
-          itemCode,
-          cardDesc: cardDesc || '',
-          box: box || 'Caixa Geral',
-          era: era || 'Era Geral',
-          set: set || 'Set Geral',
-          itemPrice: parseFloat(itemPrice) || 0,
-          intlShipping: parseFloat(intlShipping) || 0,
-          customsFee: parseFloat(customsFee) || 0,
-          dueItem: dueItem || '',
-          dueShipping: dueShipping || dueItem || '',
-          dueCustoms: dueCustoms || dueItem || '',
-          itemPaid: false,
-          intlShippingPaid: false,
-          customsPaid: false
-        });
-        imported++;
+    function handleCsvFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('bulkCsvTextarea').value = String(ev.target?.result || '');
+        showToast(`Arquivo "${file.name}" carregado! Clique em "Importar Agora".`, 'info');
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function parseDelimitedLine(line) {
+      const sep = line.includes('\t') ? '\t' : (line.includes(';') ? ';' : ',');
+      const cols = [];
+      let cur = '', inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === sep && !inQuotes) {
+          cols.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
       }
-      closeModal('bulkImportModal');
-      showToast(`${imported} item(ns) importados com sucesso!`, 'success');
+      cols.push(cur.trim());
+      return cols;
+    }
+
+    function parseMoneyValue(raw) {
+      if (!raw) return 0;
+      const cleaned = String(raw).replace(/R\$/gi, '').replace(/\s+/g, '').replace(',', '.');
+      return parseFloat(cleaned) || 0;
+    }
+
+    async function processBulkCsvImport() {
+      const rawText = document.getElementById('bulkCsvTextarea').value.trim();
+      if (!rawText) {
+        showToast('Cole as linhas da planilha ou escolha um arquivo CSV primeiro.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnRunBulkImport');
+      btn.disabled = true;
+      btn.textContent = 'Importando...';
+
+      try {
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let imported = 0;
+        for (let idx = 0; idx < lines.length; idx++) {
+          const cols = parseDelimitedLine(lines[idx]);
+          let [joiner, itemCode, cardDesc, box, era, set, itemPrice, intlShipping, customsFee, dueItem, dueShipping, dueCustoms] = cols;
+
+          // Ignora linha de cabeçalho se houver
+          if (idx === 0 && /^(joiner|participante|@)$/i.test((joiner || '').replace(/^@/, ''))) continue;
+          if (!joiner || !itemCode) continue;
+          if (!joiner.startsWith('@')) joiner = '@' + joiner;
+
+          await window.fb.add('orders', {
+            joiner,
+            itemCode,
+            cardDesc: cardDesc || '',
+            box: box || 'Caixa Geral',
+            era: era || 'Era Geral',
+            set: set || 'Set Geral',
+            itemPrice: parseMoneyValue(itemPrice),
+            intlShipping: parseMoneyValue(intlShipping),
+            customsFee: parseMoneyValue(customsFee),
+            dueItem: dueItem || '',
+            dueShipping: dueShipping || dueItem || '',
+            dueCustoms: dueCustoms || dueItem || '',
+            itemPaid: false,
+            intlShippingPaid: false,
+            customsPaid: false
+          });
+          imported++;
+        }
+
+        if (imported === 0) {
+          showToast('Nenhuma linha válida encontrada. Verifique se cada linha tem ao menos Joiner e Card.', 'error');
+        } else {
+          document.getElementById('bulkCsvTextarea').value = '';
+          closeModal('bulkImportModal');
+          showToast(`${imported} item(ns) importados com sucesso!`, 'success');
+        }
+      } catch (err) {
+        console.error('Erro na importação CSV:', err);
+        showToast('Erro ao importar planilha: ' + (err.message || 'verifique o formato.'), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Importar Agora';
+      }
     }
 
     function exportAllOrdersCsv() {
@@ -2269,7 +2681,9 @@
 
     // ---- Atualização Reativa Global ----
     window.refreshAllViews = function () {
-      const uniqueJoiners = [...new Set(window.state.orders.map(o => o.joiner).filter(Boolean))].sort();
+      const fromOrders = window.state.orders.map(o => o.joiner).filter(Boolean);
+      const fromMeta = window.state.joinersMeta.map(j => j.handle).filter(Boolean);
+      const uniqueJoiners = [...new Set([...fromOrders, ...fromMeta])].sort();
       const uniqueBoxes = [...new Set(window.state.orders.map(o => o.box).filter(Boolean))];
       document.getElementById('publicDbStats').textContent = `${window.state.orders.length} cards · ${uniqueBoxes.length} caixas · ${uniqueJoiners.length} participantes`;
       document.getElementById('joinersDatalist').innerHTML = uniqueJoiners.map(j => `<option value="${escapeHtml(j)}"></option>`).join('');
