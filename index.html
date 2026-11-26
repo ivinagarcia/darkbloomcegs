@@ -6,6 +6,7 @@
   <title>Dark Bloom Cegs · Portal da Participante</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -297,10 +298,9 @@
     /* Menu do topo: no celular os botões deslizam para o lado, sem barra de rolagem */
     .nav-strip { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .nav-strip::-webkit-scrollbar { display: none; }
-    @media (max-width: 1023px) {
-      .nav-strip { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
-      .nav-strip.at-end { -webkit-mask-image: none; mask-image: none; }
-    }
+    .nav-strip { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+    .nav-strip.at-end { -webkit-mask-image: none; mask-image: none; }
+    .nav-strip .is-current { color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
 
     /* Calculadoras (Mercari, Bunjang e Pocamarket), dentro do site */
     .calc-options { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
@@ -352,6 +352,8 @@
     .pc-thumb { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; flex: none; }
     .pc-thumb img { display: block; width: 100%; }
     .pc-count { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); white-space: nowrap; font-size: 9px; font-weight: 800; line-height: 1; padding: 3px 6px; border-radius: 999px; background: var(--pink); color: #160711; box-shadow: 0 2px 6px rgba(0,0,0,.55); pointer-events: none; }
+    .pc-loading { display: grid; place-items: center; width: 100%; font-size: 14px; color: var(--pink-soft); animation: pcPulse 1.2s ease-in-out infinite; }
+    @keyframes pcPulse { 50% { opacity: .45; } }
     .pc-cover { position: absolute; left: 4px; top: 4px; font-size: 8.5px; font-weight: 800; padding: 2px 5px; border-radius: 999px; background: rgba(0,0,0,.7); color: #fff; letter-spacing: .04em; pointer-events: none; }
     .lb-nav { flex: none; width: 42px; height: 42px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 26px; line-height: 1; display: grid; place-items: center; }
     .lb-nav:hover { background: rgba(255,79,135,.35); }
@@ -381,7 +383,7 @@
   <header class="glass-nav sticky top-0 z-40">
     <!-- Celular e tablet: marca + Admin em cima, botões numa faixa que desliza para o lado.
          Computador (lg): tudo numa linha só, como antes. -->
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <button type="button" onclick="navigateTo('home')" class="brand-mark text-left group shrink-0 order-1">
         <span class="brand-gem" aria-hidden="true"><span><svg viewBox="0 0 100 100"><use href="#bloom"/></svg></span></span>
         <span>
@@ -390,14 +392,19 @@
         </span>
       </button>
 
-      <nav class="nav-strip order-3 lg:order-2 w-full lg:w-auto lg:flex-1 min-w-0 flex items-center gap-2 lg:gap-1.5 overflow-x-auto" aria-label="Menu">
-        <span class="hidden lg:block flex-1" aria-hidden="true"></span>
+      <nav class="nav-strip order-3 w-full min-w-0 flex items-center gap-2 lg:gap-1.5 overflow-x-auto" aria-label="Menu">
         <button id="navHomeBtn" type="button" onclick="navigateTo('home')" class="hidden shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-white/25 transition">
           ← Portal
         </button>
         <a id="navCommunityBtn" href="#" target="_blank" rel="noopener noreferrer" onclick="handleCommunityClick(event)" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-emerald-200 hover:text-white bg-emerald-500/10 border border-emerald-400/35 hover:border-emerald-400/70 transition flex items-center gap-1.5">
           <span>💬 <span class="lg:hidden">Entrar na </span>Comunidade</span>
         </a>
+        <button id="navOrderBtn" type="button" onclick="navigateTo('order')" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-fuchsia-200 hover:text-white bg-fuchsia-500/10 border border-fuchsia-400/35 hover:border-fuchsia-400/70 transition">
+          🛍️ Fazer pedido
+        </button>
+        <button id="navShippingBtn" type="button" onclick="navigateTo('shipping')" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-orange-200 hover:text-white bg-orange-500/10 border border-orange-400/35 hover:border-orange-400/70 transition">
+          📦 Envio nacional
+        </button>
         <button id="navCalcBtn" type="button" onclick="openCalcModal()" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-sky-200 hover:text-white bg-sky-500/10 border border-sky-400/35 hover:border-sky-400/70 transition">
           🧮 Calculadoras
         </button>
@@ -414,7 +421,7 @@
         </button>
       </nav>
 
-      <button id="navAdminBtn" type="button" onclick="handleAdminNavClick()" class="order-2 lg:order-3 shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-pink-400/40 transition">
+      <button id="navAdminBtn" type="button" onclick="handleAdminNavClick()" class="order-2 shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-pink-400/40 transition">
         Admin
       </button>
     </div>
@@ -512,6 +519,192 @@
   </main>
 
   <!-- ===================================================================== -->
+  <!-- ABA: ENVIO NACIONAL (voltou do site antigo)                           -->
+  <!-- ===================================================================== -->
+  <main id="view-shipping" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-6">
+    <section class="gothic-card rounded-3xl p-5 sm:p-7 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <span class="hero-kicker">Envio nacional</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Pedido de envio nacional</h1>
+          <p class="text-sm text-ash mt-1">Peça o cálculo do frete pelo seu CEP ou preencha o envio pela <strong class="text-white">SuperFrete</strong> ou por <strong class="text-emerald-300">Carta Registrada (R$ 18,00)</strong>.</p>
+        </div>
+        <form onsubmit="pickJoinerForView(event, 'shipNameInput')" class="w-full lg:w-80">
+          <label class="text-[11px] uppercase tracking-wider text-pink-300 font-bold block mb-1" for="shipNameInput">Seu nome</label>
+          <div class="flex gap-2">
+            <input type="text" id="shipNameInput" list="homeNamesDatalist" autocomplete="off" placeholder="Ex.: Luna" class="input-gothic flex-1 min-w-0 px-3.5 py-2.5 rounded-xl text-sm" />
+            <button type="submit" class="btn-crimson px-4 py-2.5 text-xs shrink-0">Usar</button>
+          </div>
+          <p id="shipWhoLabel" class="text-[11px] text-ash mt-1"></p>
+        </form>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <button type="button" id="shipOptBtn-1" onclick="setShippingMode(1)" class="calc-option is-active" aria-pressed="true">
+          <span class="calc-option-icon">📐</span>
+          <span><small>Opção 1 · Orçamento</small><strong>Cálculo do CEP</strong><span class="block text-xs text-ash mt-1">Envie seu CEP e marque os itens. A loja calcula o frete e devolve as opções aqui.</span></span>
+        </button>
+        <button type="button" id="shipOptBtn-2" onclick="setShippingMode(2)" class="calc-option" aria-pressed="false">
+          <span class="calc-option-icon">🏷️</span>
+          <span><small>Opção 2 · Etiqueta</small><strong>SuperFrete ou Carta Registrada</strong><span class="block text-xs text-ash mt-1">Preencha seus dados, com CPF, para a etiqueta. A Carta Registrada custa R$ 18,00 fixo.</span></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Opção 1: cálculo do CEP -->
+    <div id="shippingMode1Panel" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <section class="lg:col-span-7 gothic-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <h2 class="text-lg font-bold text-white border-b border-white/10 pb-2.5">1. Pedir o cálculo do frete</h2>
+        <form onsubmit="submitCepQuoteRequest(event)" class="space-y-4">
+          <div>
+            <label class="text-xs text-ash block mb-1" for="quoteCep">CEP de destino *</label>
+            <input type="text" id="quoteCep" required maxlength="9" inputmode="numeric" oninput="maskCepInput(this)" class="input-gothic w-full px-3.5 py-2.5 rounded-xl text-sm font-mono" placeholder="00000-000" />
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-pink-200">Itens que já estão com a loja</span>
+              <button type="button" onclick="toggleAllCheckboxes('.quote-item-cb')" class="text-[11px] text-pink-300 hover:underline">Marcar / desmarcar todos</button>
+            </div>
+            <div id="quoteItemsChecklist" class="max-h-52 overflow-y-auto rounded-2xl bg-black/40 border border-white/10 p-3 space-y-1"></div>
+          </div>
+          <div>
+            <label class="text-xs text-ash block mb-1" for="quoteExtraNotes">Informações sobre os itens ou a embalagem</label>
+            <textarea id="quoteExtraNotes" rows="3" class="input-gothic w-full px-3.5 py-2 rounded-xl text-xs" placeholder="Ex.: quantidade de photocards e álbuns, caixa ou envelope bolha, seguro..."></textarea>
+          </div>
+          <button type="submit" class="btn-crimson w-full py-3 text-sm">📐 Pedir cálculo do frete</button>
+        </form>
+      </section>
+      <section class="lg:col-span-5 gothic-card rounded-3xl p-5 sm:p-6 space-y-3">
+        <h2 class="text-lg font-bold text-white">Orçamentos recebidos</h2>
+        <p class="text-xs text-ash">Quando o cálculo ficar pronto, escolha a opção e siga direto para o envio.</p>
+        <div id="joinerQuotesList" class="space-y-3 pt-1"></div>
+      </section>
+    </div>
+
+    <!-- Opção 2: envio (SuperFrete ou Carta Registrada) -->
+    <div id="shippingMode2Panel" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+      <section class="lg:col-span-8 gothic-card rounded-3xl p-5 sm:p-6 space-y-5">
+        <div class="border-b border-white/10 pb-3">
+          <h2 class="text-lg font-bold text-white">2. Dados do envio</h2>
+          <p class="text-xs text-ash">Preencha tudo, com CPF, para a emissão da etiqueta. Esses dados só a administração vê.</p>
+        </div>
+        <form onsubmit="submitNationalShipment(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="cursor-pointer rounded-2xl p-3.5 border border-emerald-500/40 bg-emerald-950/20 flex items-start gap-3">
+              <input type="radio" name="shipMethodType" value="carta_registrada" checked onchange="onShipMethodTypeChange()" class="mt-1 accent-emerald-500" />
+              <span>
+                <span class="block text-sm font-bold text-emerald-300">Carta Registrada · R$ 18,00</span>
+                <span class="block text-[11px] text-emerald-100/80 mt-0.5">Frete fixo. Não precisa pedir o cálculo do CEP.</span>
+              </span>
+            </label>
+            <label class="cursor-pointer rounded-2xl p-3.5 border border-purple-500/40 bg-purple-950/20 flex items-start gap-3">
+              <input type="radio" name="shipMethodType" value="superfrete_orcado" onchange="onShipMethodTypeChange()" class="mt-1 accent-purple-500" />
+              <span>
+                <span class="block text-sm font-bold text-purple-200">SuperFrete (depois do orçamento)</span>
+                <span class="block text-[11px] text-purple-200/80 mt-0.5">PAC, SEDEX, Mini Envios ou transportadora, pelo valor calculado.</span>
+              </span>
+            </label>
+          </div>
+
+          <div id="superfreteQuoteBox" class="hidden rounded-2xl p-3.5 bg-purple-950/25 border border-purple-500/30 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label class="text-purple-200 block mb-1" for="shipLinkedQuoteSelect">Orçamento</label>
+              <select id="shipLinkedQuoteSelect" onchange="onLinkedQuoteSelect(this.value)" class="input-gothic w-full px-3 py-2 rounded-xl"></select>
+            </div>
+            <div>
+              <label class="text-purple-200 block mb-1" for="shipServiceName">Modalidade *</label>
+              <input type="text" id="shipServiceName" class="input-gothic w-full px-3 py-2 rounded-xl" placeholder="Ex.: PAC, SEDEX, Mini Envios..." />
+            </div>
+            <div>
+              <label class="text-purple-200 block mb-1" for="shipFreightValue">Valor do frete (R$) *</label>
+              <input type="number" step="0.01" min="0" id="shipFreightValue" value="18.00" oninput="updateShipSummaryAmount()" class="input-gothic w-full px-3 py-2 rounded-xl" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="sm:col-span-2">
+              <label class="text-ash block mb-1" for="shipFullName">Nome completo de quem recebe *</label>
+              <input type="text" id="shipFullName" required autocomplete="name" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="text-ash block mb-1" for="shipCpf">CPF (obrigatório na SuperFrete) *</label>
+              <input type="text" id="shipCpf" required maxlength="14" inputmode="numeric" oninput="maskCpfInput(this)" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm font-mono" placeholder="000.000.000-00" />
+            </div>
+            <div>
+              <label class="text-ash block mb-1" for="shipPhone">WhatsApp / celular *</label>
+              <input type="tel" id="shipPhone" required autocomplete="tel" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" placeholder="(11) 99999-9999" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-ash block mb-1" for="shipEmail">E-mail (para avisos do rastreio) *</label>
+              <input type="email" id="shipEmail" required autocomplete="email" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" placeholder="email@exemplo.com" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
+            <div class="col-span-2 sm:col-span-2">
+              <label class="text-ash block mb-1" for="shipCep">CEP *</label>
+              <input type="text" id="shipCep" required maxlength="9" inputmode="numeric" oninput="maskCepInput(this)" autocomplete="postal-code" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm font-mono" placeholder="00000-000" />
+            </div>
+            <div class="col-span-2 sm:col-span-3">
+              <label class="text-ash block mb-1" for="shipStreet">Rua *</label>
+              <input type="text" id="shipStreet" required autocomplete="address-line1" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+            </div>
+            <div class="sm:col-span-1">
+              <label class="text-ash block mb-1" for="shipNumber">Número *</label>
+              <input type="text" id="shipNumber" required class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="text-ash block mb-1" for="shipComplement">Complemento</label>
+              <input type="text" id="shipComplement" autocomplete="address-line2" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+            </div>
+            <div class="col-span-2 sm:col-span-2">
+              <label class="text-ash block mb-1" for="shipNeighborhood">Bairro *</label>
+              <input type="text" id="shipNeighborhood" required class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+            </div>
+            <div class="sm:col-span-1">
+              <label class="text-ash block mb-1" for="shipCity">Cidade *</label>
+              <input type="text" id="shipCity" required autocomplete="address-level2" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+            </div>
+            <div class="sm:col-span-1">
+              <label class="text-ash block mb-1" for="shipState">UF *</label>
+              <input type="text" id="shipState" required maxlength="2" autocomplete="address-level1" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm uppercase" placeholder="SP" />
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-pink-200">Itens que vão neste envio *</span>
+              <button type="button" onclick="toggleAllCheckboxes('.ship-item-cb')" class="text-[11px] text-pink-300 hover:underline">Marcar / desmarcar todos</button>
+            </div>
+            <div id="shipItemsChecklist" class="max-h-44 overflow-y-auto rounded-2xl bg-black/40 border border-white/10 p-3 space-y-1"></div>
+            <textarea id="shipItemsManual" rows="2" class="input-gothic w-full px-3 py-2 rounded-xl text-xs" placeholder="Outros itens ou observações do envio..."></textarea>
+          </div>
+
+          <div class="rounded-2xl p-4 bg-pink-950/30 border border-pink-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-xs text-pink-100 font-semibold">Valor do frete nacional: <span id="shipSummaryAmount" class="text-base text-white font-bold">R$ 18,00</span></p>
+            <button type="submit" class="btn-crimson px-6 py-3 text-sm shrink-0">🏷️ Confirmar envio nacional</button>
+          </div>
+        </form>
+      </section>
+      <section class="lg:col-span-4 gothic-card rounded-3xl p-5 sm:p-6 space-y-3">
+        <h2 class="text-lg font-bold text-white">Meus envios</h2>
+        <div id="joinerShipmentsList" class="space-y-3"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- ABA: FAZER PEDIDO (voltou do site antigo)                             -->
+  <!-- ===================================================================== -->
+  <main id="view-order" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-6">
+    <section class="gothic-card rounded-3xl p-5 sm:p-7">
+      <span class="hero-kicker">Fazer pedido</span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Reservar vaga nos pedidos abertos</h1>
+      <p class="text-sm text-ash mt-1">Escolha um formulário aberto, digite seu nome e a opção que você quer. A vaga entra direto na lista da CEG.</p>
+    </section>
+    <div id="publicFormsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+  </main>
+
+  <!-- ===================================================================== -->
   <!-- VIEW 2: LOGIN DO ADMINISTRADOR                                        -->
   <!-- ===================================================================== -->
   <section id="view-admin-login" class="hidden max-w-md mx-auto px-4 py-14 animate-in">
@@ -519,13 +712,15 @@
       <div class="w-12 h-12 mx-auto rounded-2xl bg-pink-500/15 border border-pink-400/30 grid place-items-center text-pink-300 text-xl">🔐</div>
       <div>
         <h2 class="text-xl font-extrabold text-white">Acesso Administrativo</h2>
-        <p class="text-xs text-ash mt-1">Digite a senha da administração para gerenciar caixas, sets, joiners e pagamentos.</p>
+        <p class="text-xs text-ash mt-1">Entre com o e-mail e a senha do Admin cadastrados no Firebase.</p>
       </div>
-      <input type="password" id="adminPasswordInput" required placeholder="Senha do administrador" class="input-gothic w-full px-4 py-3 text-sm text-center" />
+      <input type="email" id="adminEmailInput" required autocomplete="username" placeholder="E-mail do administrador" class="input-gothic w-full px-4 py-3 text-sm text-center" />
+      <input type="password" id="adminPasswordInput" required autocomplete="current-password" placeholder="Senha" class="input-gothic w-full px-4 py-3 text-sm text-center" />
       <div class="flex gap-2">
         <button type="button" onclick="navigateTo('home')" class="flex-1 py-2.5 rounded-full border border-white/15 text-xs font-semibold text-ash hover:text-white">Voltar</button>
-        <button type="submit" class="flex-1 btn-crimson py-2.5 text-xs">Entrar no Painel</button>
+        <button type="submit" id="adminLoginBtn" class="flex-1 btn-crimson py-2.5 text-xs">Entrar no Painel</button>
       </div>
+      <button type="button" onclick="handleAdminPasswordReset()" class="text-[11px] text-pink-300 hover:underline">Esqueci a senha</button>
     </form>
   </section>
 
@@ -555,6 +750,8 @@
       <button type="button" id="tabBtn-leftovers" onclick="switchAdminTab('leftovers')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">✨ Sobras (<span id="adminLeftoversBadge">0</span>)</button>
       <button type="button" id="tabBtn-joiners" onclick="switchAdminTab('joiners')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">👥 Joiners (<span id="joinersCountBadge">0</span>)</button>
       <button type="button" id="tabBtn-proofs" onclick="switchAdminTab('proofs')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🧾 Comprovantes (<span id="pendingProofsBadge">0</span>)</button>
+      <button type="button" id="tabBtn-shipping" onclick="switchAdminTab('shipping')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📦 Envios (<span id="adminShipBadge">0</span>)</button>
+      <button type="button" id="tabBtn-forms" onclick="switchAdminTab('forms')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🛍️ Formulários</button>
       <button type="button" id="tabBtn-catalog" onclick="switchAdminTab('catalog')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📦 Caixas &amp; Sets</button>
       <button type="button" id="tabBtn-feedbacks" onclick="switchAdminTab('feedbacks')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">💌 Feedbacks (<span id="adminFeedbacksBadge">0</span>)</button>
       <button type="button" id="tabBtn-rules" onclick="switchAdminTab('rules')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📖 Regras &amp; Tutoriais</button>
@@ -612,6 +809,47 @@
         </div>
       </div>
       <div id="adminLeftoversList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ABA: ENVIOS NACIONAIS (voltou do site antigo) -->
+    <section id="adminTab-shipping" class="hidden space-y-4">
+      <div class="gothic-card rounded-3xl p-5 space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div>
+            <h3 class="text-base font-bold text-white">📦 Envios nacionais</h3>
+            <p class="text-ash">Responda os pedidos de cálculo do CEP e acompanhe as etiquetas da SuperFrete e da Carta Registrada.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="admShipBtn-quotes" onclick="switchAdminShipSub('quotes')" class="px-3 py-1.5 rounded-xl font-semibold bg-crimson text-white">📐 Cálculo do CEP</button>
+            <button type="button" id="admShipBtn-orders" onclick="switchAdminShipSub('orders')" class="px-3 py-1.5 rounded-xl font-semibold bg-white/5 text-ash hover:text-white">🏷️ Etiquetas</button>
+          </div>
+        </div>
+        <div id="admShipPanel-quotes" class="space-y-3"></div>
+        <div id="admShipPanel-orders" class="hidden space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ABA: FORMULÁRIOS DE PEDIDO (voltou do site antigo) -->
+    <section id="adminTab-forms" class="hidden space-y-4">
+      <div class="gothic-card rounded-3xl p-5 space-y-4 text-xs">
+        <div>
+          <h3 class="text-base font-bold text-white">🛍️ Formulários da aba "Fazer pedido"</h3>
+          <p class="text-ash">Cada formulário aparece para as participantes. Quem reservar vaga vira um card na lista da CEG, com o valor e o vencimento escolhidos aqui.</p>
+        </div>
+        <form onsubmit="createPublicForm(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input type="text" id="formTitle" required placeholder="Título (ex.: Drop Withmuu R2)" class="input-gothic px-3 py-2 rounded-xl" />
+          <input type="text" id="formBox" required list="boxesDatalist" placeholder="Caixa" class="input-gothic px-3 py-2 rounded-xl" />
+          <input type="text" id="formEra" required list="erasDatalist" placeholder="Era" class="input-gothic px-3 py-2 rounded-xl" />
+          <input type="text" id="formSet" required list="setsDatalist" placeholder="Set" class="input-gothic px-3 py-2 rounded-xl" />
+          <input type="number" step="0.01" min="0" id="formUnitPrice" required placeholder="Valor por unidade (R$)" class="input-gothic px-3 py-2 rounded-xl" />
+          <label class="flex items-center gap-2 text-ash">Vencimento
+            <input type="date" id="formDueDate" class="input-gothic flex-1 px-3 py-2 rounded-xl" />
+          </label>
+          <input type="text" id="formOptions" required placeholder="Opções separadas por vírgula (ex.: Shownu, Minhyuk, Kihyun)" class="input-gothic sm:col-span-2 px-3 py-2 rounded-xl" />
+          <button type="submit" class="btn-crimson px-4 py-2 text-xs">+ Publicar formulário</button>
+        </form>
+        <div id="adminFormsList" class="space-y-2.5 pt-2"></div>
+      </div>
     </section>
 
     <!-- ABA 3: JOINERS (PARTICIPANTES) -->
@@ -694,7 +932,8 @@
           </div>
           <div>
             <label class="block text-ash mb-1">Nova Senha do Admin (opcional)</label>
-            <input type="password" id="setNewAdminPass" placeholder="Deixe vazio para manter" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
+            <input type="password" id="setNewAdminPass" autocomplete="new-password" placeholder="Deixe vazio para manter" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
+            <span class="block text-[10.5px] text-ash/80 mt-1">Troca a senha do seu login no Firebase. Mínimo de 6 caracteres.</span>
           </div>
         </div>
         <div class="rounded-2xl bg-black/30 border border-sky-400/25 p-4 space-y-3 text-xs">
@@ -745,7 +984,11 @@
           </div>
           <div class="space-y-1.5">
             <label class="block font-bold text-purple-300">🎓 Tutorial Passo a Passo para Participantes</label>
-            <textarea id="adminTutorialTextInput" rows="10" placeholder="Explique como buscar o @, conferir valores e enviar comprovantes..." class="input-gothic w-full p-3 rounded-xl leading-relaxed"></textarea>
+            <textarea id="adminTutorialTextInput" rows="10" placeholder="Explique como buscar o nome, conferir valores e enviar comprovantes..." class="input-gothic w-full p-3 rounded-xl leading-relaxed"></textarea>
+          </div>
+          <div class="space-y-1.5 md:col-span-2">
+            <label class="block font-bold text-amber-200">🥀 Sobre a CEG</label>
+            <textarea id="adminAboutTextInput" rows="4" placeholder="Conte o que é a Dark Bloom Cegs, como funcionam as compras em grupo..." class="input-gothic w-full p-3 rounded-xl leading-relaxed"></textarea>
           </div>
         </div>
 
@@ -1094,12 +1337,12 @@
       <div>
         <label class="text-ash block mb-1">Status Logístico *</label>
         <select id="boxStatusInput" class="input-gothic w-full px-3 py-2 rounded-xl">
+          <option value="abertas">Abertas</option>
           <option value="em andamento">Em andamento</option>
-          <option value="fechada">Fechada</option>
-          <option value="enviada">Enviada</option>
-          <option value="chegou ao Brasil">Chegou ao Brasil</option>
-          <option value="em triagem">Em triagem</option>
-          <option value="entregue">Entregue</option>
+          <option value="na warehouse">Na warehouse</option>
+          <option value="a caminho">A caminho</option>
+          <option value="em mãos">Em mãos</option>
+          <option value="concluídas">Concluídas</option>
         </select>
       </div>
       <div>
@@ -1185,6 +1428,32 @@
         <button type="button" onclick="closeModal('bulkImportModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
         <button type="button" id="btnRunBulkImport" onclick="processBulkCsvImport()" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Importar Agora</button>
       </div>
+
+      <!-- Importar backup do Notion (voltou do site antigo) -->
+      <div class="rounded-2xl bg-black/35 border border-amber-400/25 p-4 space-y-3">
+        <div>
+          <strong class="text-amber-200 block">📥 Importar backup do Notion (.ZIP)</strong>
+          <span class="text-ash">Lê a exportação do Notion na ordem Caixa → Era → Set → itens. Tira os códigos que o Notion põe nos nomes, ignora os arquivos "_all.csv" e as linhas de SOBRAS, e pega a data de vencimento quando o nome do arquivo tiver "vencimento 30/11".</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block">
+            <span class="text-ash block mb-1">Situação inicial das caixas novas</span>
+            <select id="notionDefaultStatus" class="input-gothic w-full px-3 py-2 rounded-xl">
+              <option value="abertas">Abertas</option>
+              <option value="em andamento" selected>Em andamento</option>
+              <option value="na warehouse">Na warehouse</option>
+              <option value="a caminho">A caminho</option>
+              <option value="em mãos">Em mãos</option>
+              <option value="concluídas">Concluídas</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="text-ash block mb-1">Arquivo exportado do Notion (.zip ou .csv)</span>
+            <input type="file" id="notionZipInput" accept=".zip,.csv" onchange="parseNotionArchive(event)" class="input-gothic w-full px-3 py-1.5 rounded-xl" />
+          </label>
+        </div>
+        <div id="notionPreviewArea" class="hidden space-y-3"></div>
+      </div>
     </div>
   </div>
 
@@ -1253,10 +1522,12 @@
       <div class="flex gap-2">
         <button type="button" id="rulesModalTabRules" onclick="switchPublicRulesTab('rules')" class="px-4 py-2 rounded-xl font-bold bg-crimson text-white">📜 Regras da CEG</button>
         <button type="button" id="rulesModalTabTutorial" onclick="switchPublicRulesTab('tutorial')" class="px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white">🎓 Tutorial Passo a Passo</button>
+        <button type="button" id="rulesModalTabAbout" onclick="switchPublicRulesTab('about')" class="px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white">🥀 Sobre a CEG</button>
       </div>
 
       <div id="publicRulesBody" class="p-4 rounded-2xl bg-black/35 border border-white/10 text-gray-200 whitespace-pre-line leading-relaxed max-h-[60vh] overflow-y-auto"></div>
       <div id="publicTutorialBody" class="hidden p-4 rounded-2xl bg-black/35 border border-white/10 text-gray-200 whitespace-pre-line leading-relaxed max-h-[60vh] overflow-y-auto"></div>
+      <div id="publicAboutBody" class="hidden p-4 rounded-2xl bg-black/35 border border-white/10 text-gray-200 whitespace-pre-line leading-relaxed max-h-[60vh] overflow-y-auto"></div>
 
       <div class="flex justify-end">
         <button type="button" onclick="closeModal('publicRulesModal')" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Entendi</button>
@@ -1342,35 +1613,65 @@
   <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'dark-bloom-ceg';
-    const LOCAL_BACKUP_KEY = 'dark_bloom_ceg_backup_v1';
+    // ---- Projeto Firebase da Dark Bloom (o mesmo do site antigo) ----
+    // Estes dados não são senha: todo site com Firebase mostra isso no código.
+    // Quem protege os dados são as regras do Firestore (veja o arquivo de regras).
+    const DARK_BLOOM_FIREBASE = {
+      apiKey: "AIzaSyAQ6svKYoCaQ0jycsG4i3D3U8Lm5X3b9W8",
+      authDomain: "darkbloomcegs-b96f4.firebaseapp.com",
+      projectId: "darkbloomcegs-b96f4",
+      storageBucket: "darkbloomcegs-b96f4.firebasestorage.app",
+      messagingSenderId: "618635696344",
+      appId: "1:618635696344:web:7f30a9b5e85e038f9d5fad",
+      measurementId: "G-SQEV18WPG4"
+    };
+
+    // "Pasta" dos dados no Firestore: a mesma do site antigo, para mostrar tudo o que já foi cadastrado.
+    const appId = 'darkbloomcegs-b96f4';
+    // O site novo chama as gavetas de "boxes" e "sets"; no Firestore elas se chamam como no site antigo.
+    const REMOTE_COL = { boxes: 'boxesMeta', sets: 'setsMeta' };
+    const remoteCol = (c) => REMOTE_COL[c] || c;
+    const BASE = ['artifacts', appId, 'public', 'data'];
+    // Modo de teste: abrir o site com ?modo=teste usa dados de exemplo e não toca no Firebase.
+    const TEST_MODE = new URLSearchParams(location.search).get('modo') === 'teste';
+    const LOCAL_BACKUP_KEY = TEST_MODE ? 'dark_bloom_teste_v1' : 'dark_bloom_firebase_cache_v2';
     let db = null;
     let auth = null;
     let currentUser = null;
     let listenersStarted = false;
+    let adminUnsubs = [];
 
     window.state = {
       orders: [],
       joinersMeta: [],
       boxesMeta: [],
       setsMeta: [],
-      proofs: [],
+      proofs: [],            // só o Admin carrega (tem a imagem do comprovante)
+      proofStatus: [],       // público: valor, itens e situação de cada comprovante
       feedbacks: [],
+      cepQuotes: [],         // pedidos de cálculo de frete pelo CEP
+      shipmentTracking: [],  // público: situação e rastreio dos envios nacionais
+      nationalShipments: [], // só o Admin carrega (tem CPF e endereço)
+      publicForms: [],       // formulários da aba "Fazer pedido"
+      cardPhotos: {},        // fotos dos cards, carregadas só quando alguém abre o card
+      isFirebase: false,
+      adminEmail: '',
       settings: {
-        pixKey: 'darkbloom.ceg@pix.com.br',
-        pixHolder: 'Dark Bloom Store · CEG Oficial',
-        communityUrl: '',
+        pixKey: '67.039.191/0001-76',
+        pixHolder: 'Dark Bloom Cegs',
+        communityUrl: 'https://chat.whatsapp.com/LjRS4xCTIuWEEcEN0hVDnU',
+        contactEmail: 'darkbloomcegs@gmail.com',
         lateFeePerDay: 1.00,
         graceDays: 0,
         calcYen: 0.0404,
         calcBunjang: 8.40,
         calcPocaUsd: 6.15,
         calcRatesUpdatedAt: '',
-        adminPasswordHash: 'darkbloom2025',
-        rulesText: '1. Pagamentos devem ser feitos até a data de vencimento indicada em cada item, frete internacional e taxa alfandegária.\n2. Após o vencimento, cada cobrança em aberto recebe multa de R$ 1,00 por dia de atraso, calculada automaticamente.\n3. Não há devolução de valores em caso de desistência após o fechamento do pedido na Coreia/Japão, sendo permitido repasse de vaga mediante aviso prévio.\n4. Sempre anexe o comprovante PIX pelo botão "Enviar comprovante" no seu perfil para darmos baixa.',
+        aboutText: 'Dark Bloom Cegs é uma central dedicada a compras em grupo (CEG) de álbuns, photocards, POBs e Lucky Draws da Coreia do Sul e Japão com total transparência e acompanhamento por etapas.',
+        rulesText:'1. Pagamentos devem ser feitos até a data de vencimento indicada em cada item, frete internacional e taxa alfandegária.\n2. Após o vencimento, cada cobrança em aberto recebe multa de R$ 1,00 por dia de atraso, calculada automaticamente.\n3. Não há devolução de valores em caso de desistência após o fechamento do pedido na Coreia/Japão, sendo permitido repasse de vaga mediante aviso prévio.\n4. Sempre anexe o comprovante PIX pelo botão "Enviar comprovante" no seu perfil para darmos baixa.',
         tutorialText: 'Passo 1 · Busque seu nome:\nNa tela inicial, digite seu nome (ex.: Luna) e clique em "Consultar".\n\nPasso 2 · Abra suas Caixas:\nClique sobre qualquer Caixa para expandir suas Eras, Sets e photocards individuais (clique na foto do card para ampliar).\n\nPasso 3 · Envie seu Comprovante PIX:\nClique em "Enviar comprovante", marque os itens que está pagando, copie a chave PIX oficial, faça a transferência e anexe o print.'
       },
       activeJoiner: '',
@@ -1381,40 +1682,31 @@
       pendingProofDataUrl: ''
     };
 
+    // Cópia rápida no navegador, só do que é público, para o site abrir rápido na próxima visita.
+    // Comprovantes, CPF e endereços nunca ficam guardados no navegador.
+    const PUBLIC_KEYS = ['orders', 'joinersMeta', 'boxesMeta', 'setsMeta', 'proofStatus', 'feedbacks', 'cepQuotes', 'shipmentTracking', 'publicForms'];
+    let backupTimer = null;
     function persistLocalBackup() {
-      try {
-        localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify({
-          orders: window.state.orders,
-          joinersMeta: window.state.joinersMeta,
-          boxesMeta: window.state.boxesMeta,
-          setsMeta: window.state.setsMeta,
-          proofs: window.state.proofs,
-          feedbacks: window.state.feedbacks,
-          settings: window.state.settings
-        }));
-      } catch (e) { /* ignore quota */ }
+      clearTimeout(backupTimer);
+      backupTimer = setTimeout(() => {
+        try {
+          const data = { settings: window.state.settings };
+          PUBLIC_KEYS.forEach(k => { data[k] = window.state[k]; });
+          localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(data));
+        } catch (e) { /* sem espaço no navegador: tudo bem, os dados continuam no Firebase */ }
+      }, 400);
     }
 
     function restoreAnyLocalBackup() {
       try {
-        const candidateKeys = [LOCAL_BACKUP_KEY, 'darkBloomData', 'dark_bloom_state', 'ceg_portal_data'];
-        for (const k of candidateKeys) {
-          const raw = localStorage.getItem(k);
-          if (!raw) continue;
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.orders) && parsed.orders.length > 0) {
-            window.state.orders = parsed.orders;
-            window.state.joinersMeta = parsed.joinersMeta || parsed.joiners || [];
-            window.state.boxesMeta = parsed.boxesMeta || parsed.boxes || [];
-            window.state.setsMeta = parsed.setsMeta || parsed.sets || [];
-            window.state.proofs = parsed.proofs || [];
-            window.state.feedbacks = parsed.feedbacks || [];
-            if (parsed.settings) window.state.settings = { ...window.state.settings, ...parsed.settings };
-            return true;
-          }
-        }
-      } catch (e) { /* ignore parse errors */ }
-      return false;
+        const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.orders)) return false;
+        PUBLIC_KEYS.forEach(k => { if (Array.isArray(parsed[k])) window.state[k] = parsed[k]; });
+        if (parsed.settings) window.state.settings = { ...window.state.settings, ...parsed.settings };
+        return true;
+      } catch (e) { return false; }
     }
 
     const SEED_ORDERS = [
@@ -1489,7 +1781,7 @@
     ];
 
     const SEED_BOXES = [
-      { name: 'Caixa 01 · Coreia', status: 'chegou ao Brasil', notes: 'Em triagem aduaneira em Curitiba' },
+      { name: 'Caixa 01 · Coreia', status: 'em mãos', notes: 'Em triagem aduaneira em Curitiba' },
       { name: 'Caixa 02 · Japão', status: 'em andamento', notes: 'Aguardando fechamento dos últimos slots' }
     ];
 
@@ -1504,163 +1796,202 @@
       }
     ];
 
-    // Helpers Firestore CRUD
+    // ---- Leitura e gravação (Firestore ou, no modo de teste, só na memória) ----
     function getStateListKey(colName) {
       if (colName === 'boxes') return 'boxesMeta';
       if (colName === 'sets') return 'setsMeta';
       if (colName === 'joiners') return 'joinersMeta';
       return colName;
     }
+    const refresh = () => { if (typeof window.refreshAllViews === 'function') window.refreshAllViews(); };
+    const isLocal = (id) => !db || !currentUser || (id && String(id).startsWith('mem_'));
+    const colRef = (c) => collection(db, ...BASE, remoteCol(c));
+    const docRef = (c, id) => doc(db, ...BASE, remoteCol(c), id);
+
+    function localUpsert(colName, id, data, merge) {
+      const key = getStateListKey(colName);
+      if (!Array.isArray(window.state[key])) window.state[key] = [];
+      const idx = window.state[key].findIndex(x => x.id === id);
+      if (idx >= 0) window.state[key][idx] = merge ? { ...window.state[key][idx], ...data } : { id, ...data };
+      else window.state[key].push({ id, ...data });
+      persistLocalBackup();
+      refresh();
+    }
 
     window.fb = {
+      // Gera um código novo para um documento (usado quando duas gavetas guardam o mesmo item)
+      newId(colName) {
+        return isLocal() ? 'mem_' + crypto.randomUUID() : doc(colRef(colName)).id;
+      },
       async add(colName, data) {
-        const clean = { ...data, createdAt: Date.now() };
-        if (!db || !currentUser) {
-          clean.id = 'mem_' + crypto.randomUUID();
-          window.state[getStateListKey(colName)].push(clean);
-          persistLocalBackup();
-          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
-          return clean.id;
+        const clean = { ...data, createdAt: data.createdAt || Date.now() };
+        if (isLocal()) {
+          const id = 'mem_' + crypto.randomUUID();
+          localUpsert(colName, id, clean, false);
+          return id;
         }
-        const ref = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', colName), clean);
+        const ref = await addDoc(colRef(colName), clean);
         return ref.id;
       },
+      async set(colName, id, data) {
+        if (isLocal(id)) { localUpsert(colName, id, data, true); return; }
+        await setDoc(docRef(colName, id), data, { merge: true });
+      },
       async update(colName, id, data) {
-        if (!db || !currentUser || id.startsWith('mem_')) {
-          const listKey = getStateListKey(colName);
-          const idx = window.state[listKey].findIndex(x => x.id === id);
-          if (idx >= 0) window.state[listKey][idx] = { ...window.state[listKey][idx], ...data };
-          persistLocalBackup();
-          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
-          return;
-        }
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id), data);
+        if (isLocal(id)) { localUpsert(colName, id, data, true); return; }
+        await updateDoc(docRef(colName, id), data);
       },
       async del(colName, id) {
-        if (!db || !currentUser || id.startsWith('mem_')) {
-          const listKey = getStateListKey(colName);
-          window.state[listKey] = window.state[listKey].filter(x => x.id !== id);
+        if (isLocal(id)) {
+          const key = getStateListKey(colName);
+          window.state[key] = (window.state[key] || []).filter(x => x.id !== id);
           persistLocalBackup();
-          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
+          refresh();
           return;
         }
-        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id));
+        await deleteDoc(docRef(colName, id));
       },
       async saveSettings(newSettings) {
         window.state.settings = { ...window.state.settings, ...newSettings };
         persistLocalBackup();
-        if (db && currentUser) {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), window.state.settings, { merge: true });
-        }
-        if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
-      }
-    };
-
-    window.bootFirebase = async function bootFirebase() {
-      restoreAnyLocalBackup();
-      if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
-      try {
-        if (typeof __firebase_config === 'undefined') {
-          if (window.state.orders.length === 0) loadMemoryFallback();
+        if (!isLocal()) await setDoc(doc(db, ...BASE, 'config', 'main'), newSettings, { merge: true });
+        refresh();
+      },
+      // Fotos dos cards: ficam numa gaveta à parte ("cardPhotos") e só são baixadas quando alguém abre o card.
+      async getPhotos(orderId) {
+        if (isLocal(orderId)) return window.state.cardPhotos[orderId] || [];
+        const snap = await getDoc(doc(db, ...BASE, 'cardPhotos', orderId));
+        return snap.exists() ? (snap.data().images || []) : [];
+      },
+      async setPhotos(orderId, images) {
+        const list = (images || []).filter(Boolean);
+        window.state.cardPhotos[orderId] = list;
+        if (isLocal(orderId)) {
+          localUpsert('orders', orderId, { photoCount: list.length, itemImages: [], itemImageUrl: '' }, true);
           return;
         }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
-
-        onAuthStateChanged(auth, (user) => {
-          currentUser = user;
-          if (!user || listenersStarted) return;
-          listenersStarted = true;
-          attachFirestoreListeners();
-        });
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-      } catch (e) {
-        console.warn('Usando modo local em memória:', e);
-        if (window.state.orders.length === 0) loadMemoryFallback();
+        const ref = doc(db, ...BASE, 'cardPhotos', orderId);
+        if (list.length) await setDoc(ref, { images: list, updatedAt: Date.now() });
+        else await deleteDoc(ref);
+        await updateDoc(docRef('orders', orderId), { photoCount: list.length, itemImages: [], itemImageUrl: '' });
       }
     };
 
-    function attachFirestoreListeners() {
-      const basePath = ['artifacts', appId, 'public', 'data'];
+    // ---- Login do Admin (e-mail e senha do Firebase) ----
+    window.fbAuth = {
+      async login(email, password) {
+        if (TEST_MODE) { applyAuthState({ isAnonymous: false, email: email || 'teste@teste' }); return; }
+        if (!auth) throw Object.assign(new Error('offline'), { code: 'offline' });
+        await signInWithEmailAndPassword(auth, email, password);
+      },
+      async logout() {
+        if (TEST_MODE || !auth) { applyAuthState({ isAnonymous: true }); return; }
+        await signOut(auth);
+        location.reload(); // volta como visitante, com a leitura pública ligada de novo
+      },
+      async changePassword(newPassword) {
+        if (!auth?.currentUser || auth.currentUser.isAnonymous) throw Object.assign(new Error('not-admin'), { code: 'not-admin' });
+        await updatePassword(auth.currentUser, newPassword);
+      },
+      async resetPassword(email) {
+        if (!auth) throw Object.assign(new Error('offline'), { code: 'offline' });
+        await sendPasswordResetEmail(auth, email);
+      }
+    };
 
-      onSnapshot(
-        collection(db, ...basePath, 'orders'),
+    function applyAuthState(user) {
+      const isAdmin = !!user && !user.isAnonymous;
+      const wasAdmin = window.state.isAdminAuthenticated;
+      window.state.isAdminAuthenticated = isAdmin;
+      window.state.adminEmail = isAdmin ? (user.email || '') : '';
+      if (isAdmin && !TEST_MODE) attachAdminListeners();
+      if (!isAdmin) detachAdminListeners();
+      if (isAdmin && !wasAdmin && window.state.currentView === 'admin-login' && typeof window.navigateTo === 'function') {
+        window.navigateTo('admin');
+      } else {
+        refresh();
+      }
+    }
+
+    window.bootFirebase = async function bootFirebase() {
+      if (window.__bootStarted) return;
+      window.__bootStarted = true;
+      if (TEST_MODE) {
+        loadMemoryFallback();
+        if (typeof showToast === 'function') showToast('Modo de teste: dados de exemplo, nada é gravado no Firebase.', 'info');
+        return;
+      }
+      restoreAnyLocalBackup();
+      refresh();
+      try {
+        if (!DARK_BLOOM_FIREBASE) throw new Error('Configuração do Firebase ausente');
+        const app = initializeApp(DARK_BLOOM_FIREBASE);
+        db = getFirestore(app);
+        auth = getAuth(app);
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          if (!user) return;
+          window.state.isFirebase = true;
+          if (!listenersStarted) { listenersStarted = true; attachPublicListeners(); }
+          applyAuthState(user);
+        });
+        await auth.authStateReady();
+        if (!auth.currentUser) await signInAnonymously(auth);
+      } catch (e) {
+        console.error('Firebase indisponível:', e);
+        if (typeof showToast === 'function') showToast('Não foi possível conectar à base de dados. Confira a internet e recarregue a página.', 'error');
+      }
+    };
+
+    const byNewest = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
+    function listen(colName, stateKey, sort) {
+      return onSnapshot(
+        colRef(colName),
         (snap) => {
-          window.state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          window.state[stateKey] = sort ? list.sort(byNewest) : list;
           persistLocalBackup();
-          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
+          refresh();
         },
-        (err) => console.warn('Aviso orders (fallback local ativo):', err.message)
+        (err) => console.warn(`Aviso ${colName}:`, err.code || err.message)
       );
+    }
 
+    // O que todo mundo vê
+    function attachPublicListeners() {
+      listen('orders', 'orders');
+      listen('joiners', 'joinersMeta');
+      listen('boxes', 'boxesMeta');
+      listen('sets', 'setsMeta');
+      listen('feedbacks', 'feedbacks', true);
+      listen('proofStatus', 'proofStatus', true);
+      listen('cepQuotes', 'cepQuotes', true);
+      listen('shipmentTracking', 'shipmentTracking', true);
+      listen('publicForms', 'publicForms', true);
       onSnapshot(
-        collection(db, ...basePath, 'joiners'),
-        (snap) => {
-          window.state.joinersMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          persistLocalBackup();
-          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
-        },
-        (err) => console.warn('Aviso joiners:', err.message)
-      );
-
-      onSnapshot(
-        collection(db, ...basePath, 'boxes'),
-        (snap) => {
-          window.state.boxesMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          persistLocalBackup();
-          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
-        },
-        (err) => console.warn('Aviso boxes:', err.message)
-      );
-
-      onSnapshot(
-        collection(db, ...basePath, 'sets'),
-        (snap) => {
-          window.state.setsMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          persistLocalBackup();
-          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
-        },
-        (err) => console.warn('Aviso sets:', err.message)
-      );
-
-      onSnapshot(
-        collection(db, ...basePath, 'proofs'),
-        (snap) => {
-          window.state.proofs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          persistLocalBackup();
-          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
-        },
-        (err) => console.warn('Aviso proofs:', err.message)
-      );
-
-      onSnapshot(
-        collection(db, ...basePath, 'feedbacks'),
-        (snap) => {
-          window.state.feedbacks = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          persistLocalBackup();
-          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
-        },
-        (err) => console.warn('Aviso feedbacks:', err.message)
-      );
-
-      onSnapshot(
-        doc(db, ...basePath, 'config', 'main'),
+        doc(db, ...BASE, 'config', 'main'),
         (snap) => {
           if (snap.exists()) {
             window.state.settings = { ...window.state.settings, ...snap.data() };
             persistLocalBackup();
-            if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
+            refresh();
           }
         },
-        (err) => console.warn('Aviso config:', err.message)
+        (err) => console.warn('Aviso config:', err.code || err.message)
       );
+    }
+
+    // O que só o Admin vê (comprovantes com imagem; envios com CPF e endereço)
+    function attachAdminListeners() {
+      if (adminUnsubs.length || !db) return;
+      adminUnsubs.push(listen('proofs', 'proofs', true));
+      adminUnsubs.push(listen('nationalShipments', 'nationalShipments', true));
+    }
+    function detachAdminListeners() {
+      adminUnsubs.forEach(u => { try { u(); } catch (e) { /* ok */ } });
+      adminUnsubs = [];
+      window.state.proofs = [];
+      window.state.nationalShipments = [];
     }
 
     function loadMemoryFallback() {
@@ -1668,7 +1999,7 @@
       window.state.boxesMeta = SEED_BOXES.map((b, i) => ({ id: 'mem_b_' + i, ...b }));
       window.state.setsMeta = SEED_SETS.map((s, i) => ({ id: 'mem_s_' + i, ...s }));
       persistLocalBackup();
-      if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
+      refresh();
     }
   </script>
 
@@ -1683,18 +2014,25 @@
       boxesMeta: [],
       setsMeta: [],
       proofs: [],
+      proofStatus: [],
       feedbacks: [],
+      cepQuotes: [],
+      shipmentTracking: [],
+      nationalShipments: [],
+      publicForms: [],
+      cardPhotos: {},
       settings: {
-        pixKey: 'darkbloom.ceg@pix.com.br',
-        pixHolder: 'Dark Bloom Store · CEG Oficial',
-        communityUrl: '',
+        pixKey: '67.039.191/0001-76',
+        pixHolder: 'Dark Bloom Cegs',
+        communityUrl: 'https://chat.whatsapp.com/LjRS4xCTIuWEEcEN0hVDnU',
+        contactEmail: 'darkbloomcegs@gmail.com',
         lateFeePerDay: 1.00,
         graceDays: 0,
         calcYen: 0.0404,
         calcBunjang: 8.40,
         calcPocaUsd: 6.15,
         calcRatesUpdatedAt: '',
-        adminPasswordHash: 'darkbloom2025',
+        aboutText: '',
         rulesText: '',
         tutorialText: ''
       },
@@ -1759,28 +2097,80 @@
     }
 
     // ---- Várias fotos por card (cada membro do set pode ter até 10 fotos) ----
-    // As fotos ficam em itemImages (lista). itemImageUrl guarda a primeira (capa),
-    // para os cards antigos, que só tinham uma foto, continuarem funcionando.
+    // As fotos ficam numa gaveta à parte do Firestore ("cardPhotos") e só são baixadas
+    // quando o card aparece na tela. No card fica só a quantidade (photoCount).
+    // Cards antigos, com a foto guardada dentro do próprio card, continuam funcionando.
     const MAX_FOTOS_POR_CARD = 10;
 
     function getOrderImages(o) {
       if (!o) return [];
+      const count = parseInt(o.photoCount) || 0;
+      const cached = window.state.cardPhotos?.[o.id];
+      if (count > 0 && Array.isArray(cached) && cached.length) return cached;
       if (Array.isArray(o.itemImages) && o.itemImages.length) return o.itemImages.filter(Boolean);
       return o.itemImageUrl ? [o.itemImageUrl] : [];
     }
 
-    function imagesPatch(list) {
+    function getOrderPhotoCount(o) {
+      if (!o) return 0;
+      return Math.max(getOrderImages(o).length, parseInt(o.photoCount) || 0);
+    }
+
+    // Pede ao Firebase as fotos que faltam, só dos cards que estão aparecendo
+    const photoWanted = new Set();
+    const photoLoading = new Set();
+    let photoTimer = null;
+    function requestOrderPhotos(o) {
+      const count = parseInt(o?.photoCount) || 0;
+      if (!o || !o.id || !count || photoLoading.has(o.id)) return;
+      const cached = window.state.cardPhotos?.[o.id];
+      if (Array.isArray(cached) && cached.length === count) return;
+      photoWanted.add(o.id);
+      clearTimeout(photoTimer);
+      photoTimer = setTimeout(flushPhotoRequests, 30);
+    }
+    async function flushPhotoRequests() {
+      const ids = [...photoWanted];
+      photoWanted.clear();
+      if (!ids.length || !window.fb?.getPhotos) return;
+      ids.forEach(id => photoLoading.add(id));
+      await Promise.all(ids.map(async (id) => {
+        try { window.state.cardPhotos[id] = await window.fb.getPhotos(id); }
+        catch (e) { console.warn('Foto não carregou:', id, e?.code || e); }
+        finally { photoLoading.delete(id); }
+      }));
+      if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
+    }
+
+    // Garante que as fotos do card estejam carregadas (antes de mexer nelas)
+    async function loadOrderPhotos(o) {
+      if (!o) return [];
+      const count = parseInt(o.photoCount) || 0;
+      let imgs = getOrderImages(o);
+      if (count > 0 && imgs.length !== count) {
+        imgs = await window.fb.getPhotos(o.id);
+        window.state.cardPhotos[o.id] = imgs;
+      }
+      return imgs.slice();
+    }
+
+    async function setOrderPhotos(orderId, list) {
       const arr = (list || []).filter(Boolean).slice(0, MAX_FOTOS_POR_CARD);
-      return { itemImages: arr, itemImageUrl: arr[0] || '' };
+      await window.fb.setPhotos(orderId, arr);
     }
 
     // Miniatura do card: mostra a capa e, se houver mais de uma, quantas fotos são
     function orderThumbHtml(o, sizeClass, emptyHtml, admin = false) {
       const imgs = getOrderImages(o);
-      if (!imgs.length) return emptyHtml;
-      return `<button type="button" onclick="openOrderGallery('${escapeHtml(o.id)}', 0, ${admin ? 'true' : 'false'})" class="pc-thumb ${sizeClass}" title="${imgs.length > 1 ? `Ver as ${imgs.length} fotos` : 'Ampliar foto'}">
-        <img src="${escapeHtml(imgs[0])}" class="photocard-635x85" alt="${escapeHtml(o.itemCode)}" />
-        ${imgs.length > 1 ? `<span class="pc-count">${imgs.length} fotos</span>` : ''}
+      const count = getOrderPhotoCount(o);
+      if (!count) return emptyHtml;
+      if ((parseInt(o.photoCount) || 0) !== imgs.length) requestOrderPhotos(o);
+      const label = count > 1 ? `Ver as ${count} fotos` : 'Ampliar foto';
+      return `<button type="button" onclick="openOrderGallery('${escapeHtml(o.id)}', 0, ${admin ? 'true' : 'false'})" class="pc-thumb ${sizeClass}" title="${label}">
+        ${imgs.length
+          ? `<img src="${escapeHtml(imgs[0])}" class="photocard-635x85" alt="${escapeHtml(o.itemCode)}" loading="lazy" />`
+          : `<span class="photocard-635x85 pc-loading" aria-label="Carregando foto">📷</span>`}
+        ${count > 1 ? `<span class="pc-count">${count} fotos</span>` : ''}
       </button>`;
     }
 
@@ -1799,9 +2189,13 @@
       document.getElementById('imageLightboxModal').classList.remove('hidden');
     }
 
-    function openOrderGallery(orderId, index = 0, admin = false) {
+    async function openOrderGallery(orderId, index = 0, admin = false) {
       const o = window.state.orders.find(x => x.id === orderId);
-      showOrderGallery(o, getOrderImages(o), index, admin);
+      let imgs = getOrderImages(o);
+      if (o && (parseInt(o.photoCount) || 0) !== imgs.length) {
+        try { imgs = await loadOrderPhotos(o); } catch (e) { showToast('Não deu para carregar as fotos. Tente de novo.', 'error'); return; }
+      }
+      showOrderGallery(o, imgs, index, admin);
     }
 
     function stepOrderGallery(delta) {
@@ -1817,11 +2211,12 @@
       const g = window.galleryState;
       if (!g || !g.admin) return;
       const o = window.state.orders.find(x => x.id === g.orderId);
-      const imgs = getOrderImages(o).slice();
+      let imgs;
+      try { imgs = await loadOrderPhotos(o); } catch (e) { showToast('Não deu para carregar as fotos. Tente de novo.', 'error'); return; }
       if (!imgs.length) return;
       imgs.splice(g.index, 1);
       try {
-        await window.fb.update('orders', g.orderId, imagesPatch(imgs));
+        await setOrderPhotos(g.orderId, imgs);
       } catch (err) {
         console.error(err);
         showToast('Não deu para remover a foto. Tente de novo.', 'error');
@@ -1834,9 +2229,8 @@
     // Botão ✕ da lista do Admin: com 1 foto, remove; com várias, abre a galeria para escolher qual
     function removeOrderPhotoClick(orderId) {
       const o = window.state.orders.find(x => x.id === orderId);
-      const imgs = getOrderImages(o);
-      if (imgs.length <= 1) {
-        window.fb.update('orders', orderId, imagesPatch([]));
+      if (getOrderPhotoCount(o) <= 1) {
+        setOrderPhotos(orderId, []).catch(() => showToast('Não deu para remover a foto. Tente de novo.', 'error'));
         return;
       }
       openOrderGallery(orderId, 0, true);
@@ -1950,10 +2344,20 @@
       if (homeEl) homeEl.classList.toggle('hidden', view !== 'home');
       if (loginEl) loginEl.classList.toggle('hidden', view !== 'admin-login');
       if (adminEl) adminEl.classList.toggle('hidden', view !== 'admin');
+      document.getElementById('view-shipping')?.classList.toggle('hidden', view !== 'shipping');
+      document.getElementById('view-order')?.classList.toggle('hidden', view !== 'order');
       if (navHome) navHome.classList.toggle('hidden', view === 'home');
+      // Marca no menu a aba aberta
+      [['navShippingBtn', 'shipping'], ['navOrderBtn', 'order']].forEach(([id, v]) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.classList.toggle('is-current', view === v);
+        if (view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+      if (view === 'shipping' || view === 'order') window.scrollTo({ top: 0 });
 
       if (view === 'admin-login') {
-        setTimeout(() => document.getElementById('adminPasswordInput')?.focus(), 50);
+        setTimeout(() => document.getElementById('adminEmailInput')?.focus(), 50);
       }
       if (typeof window.refreshAllViews === 'function') {
         window.refreshAllViews();
@@ -1965,25 +2369,54 @@
       else window.navigateTo('admin-login');
     };
 
-    window.handleAdminLogin = function handleAdminLogin(e) {
+    // Login do Admin pelo Firebase (e-mail e senha). A senha não fica guardada no site.
+    function authErrorText(err) {
+      const code = err?.code || '';
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email') return 'E-mail ou senha incorretos.';
+      if (code === 'auth/operation-not-allowed') return 'O login por e-mail ainda não está ligado no Firebase (Authentication › E-mail/senha).';
+      if (code === 'auth/too-many-requests') return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
+      if (code === 'auth/requires-recent-login') return 'Por segurança, saia e entre de novo antes de trocar a senha.';
+      if (code === 'auth/weak-password') return 'A senha nova precisa ter pelo menos 6 caracteres.';
+      if (code === 'auth/network-request-failed' || code === 'offline') return 'Sem conexão com o Firebase. Confira a internet.';
+      return 'Não deu certo (' + (code || 'erro') + ').';
+    }
+
+    window.handleAdminLogin = async function handleAdminLogin(e) {
       if (e) e.preventDefault();
-      const inputEl = document.getElementById('adminPasswordInput');
-      const typed = (inputEl?.value || '').trim();
-      const expected = (window.state?.settings?.adminPasswordHash || 'darkbloom2025').trim();
-      if (typed === expected) {
-        window.state.isAdminAuthenticated = true;
-        if (inputEl) inputEl.value = '';
+      const emailEl = document.getElementById('adminEmailInput');
+      const passEl = document.getElementById('adminPasswordInput');
+      const btn = document.getElementById('adminLoginBtn');
+      const email = (emailEl?.value || '').trim();
+      const pass = passEl?.value || '';
+      if (!email || !pass) return;
+      if (btn) { btn.disabled = true; btn.textContent = 'Entrando...'; }
+      try {
+        await window.fbAuth.login(email, pass);
+        if (passEl) passEl.value = '';
         showToast('Bem-vinda ao Painel Administrativo!', 'success');
         window.navigateTo('admin');
-      } else {
-        showToast('Senha incorreta. Tente novamente.', 'error');
+      } catch (err) {
+        showToast(authErrorText(err), 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Entrar no Painel'; }
       }
     };
 
-    window.logoutAdmin = function logoutAdmin() {
-      window.state.isAdminAuthenticated = false;
+    window.handleAdminPasswordReset = async function handleAdminPasswordReset() {
+      const email = (document.getElementById('adminEmailInput')?.value || '').trim();
+      if (!email) { showToast('Digite o e-mail do Admin no campo acima e toque de novo em "Esqueci a senha".', 'info'); return; }
+      try {
+        await window.fbAuth.resetPassword(email);
+        showToast('Se esse e-mail for do Admin, chega uma mensagem para criar uma senha nova.', 'success');
+      } catch (err) {
+        showToast(authErrorText(err), 'error');
+      }
+    };
+
+    window.logoutAdmin = async function logoutAdmin() {
+      showToast('Saindo da administração...', 'info');
       window.navigateTo('home');
-      showToast('Sessão administrativa encerrada.', 'info');
+      try { await window.fbAuth.logout(); } catch (e) { location.reload(); }
     };
 
     // ---- Compressão e Redimensionamento de Imagens (Photocard 63,5x85 mm ou Geral) ----
@@ -2061,7 +2494,14 @@
     };
 
     // ---- Portal Público / Visão do Joiner ----
-    const BOX_STEPS = ['em andamento', 'fechada', 'enviada', 'chegou ao Brasil', 'em triagem', 'entregue'];
+    // Etapas das caixas: as mesmas do site antigo (são as que estão gravadas no Firebase)
+    const BOX_STEPS = ['abertas', 'em andamento', 'na warehouse', 'a caminho', 'em mãos', 'concluídas'];
+    const BOX_STEP_ALIASES = { 'fechada': 'na warehouse', 'enviada': 'a caminho', 'chegou ao brasil': 'em mãos', 'em triagem': 'em mãos', 'entregue': 'concluídas', 'em maos': 'em mãos', 'concluidas': 'concluídas' };
+    function normalizeBoxStatus(status) {
+      const s = String(status || '').trim().toLowerCase();
+      if (!s) return 'em andamento';
+      return BOX_STEPS.includes(s) ? s : (BOX_STEP_ALIASES[s] || s);
+    }
 
     function getJoinerOrders(handle) {
       const q = (handle || '').trim().toLowerCase();
@@ -2207,7 +2647,7 @@
 
         container.innerHTML = Object.entries(tree).map(([boxName, eras]) => {
           const bMeta = window.state.boxesMeta.find(b => b.name === boxName);
-          const status = bMeta?.status || 'em andamento';
+          const status = normalizeBoxStatus(bMeta?.status);
           const stepIdx = Math.max(0, BOX_STEPS.indexOf(status));
           const boxItems = Object.values(eras).flatMap(s => Object.values(s).flat());
           const boxPending = boxItems.reduce((acc, o) => acc + getOrderPendingBreakdown(o).pending, 0);
@@ -2302,7 +2742,7 @@
       }
 
       // Histórico de Comprovantes do Joiner
-      const myProofs = window.state.proofs.filter(p => (p.joiner || '').toLowerCase() === handle.toLowerCase());
+      const myProofs = (window.state.proofStatus || []).filter(p => (p.joiner || '').toLowerCase() === handle.toLowerCase());
       document.getElementById('homeProofsCount').textContent = `${myProofs.length} ${myProofs.length === 1 ? 'registro' : 'registros'}`;
       document.getElementById('homeJoinerProofsList').innerHTML = myProofs.length === 0
         ? '<p class="text-xs text-ash">Você ainda não enviou comprovantes por aqui.</p>'
@@ -2394,15 +2834,27 @@
       const orderIds = checked.map(c => c.dataset.orderId);
       const targetSummary = checked.map(c => c.dataset.label).join(', ') || 'Pagamento avulso';
 
-      await window.fb.add('proofs', {
-        joiner,
-        amount,
-        notes,
-        orderIds,
-        targetSummary,
-        proofDataUrl: window.state.pendingProofDataUrl || '',
-        status: 'pending'
-      });
+      // O comprovante (com a imagem) vai para uma gaveta que só o Admin lê.
+      // Uma cópia sem a imagem, com o mesmo código, mostra a situação para a participante.
+      const createdAt = Date.now();
+      const proofId = window.fb.newId('proofs');
+      try {
+        await window.fb.set('proofs', proofId, {
+          joiner,
+          amount,
+          notes,
+          orderIds,
+          targetSummary,
+          proofDataUrl: window.state.pendingProofDataUrl || '',
+          status: 'pending',
+          createdAt
+        });
+        await window.fb.set('proofStatus', proofId, { joiner, amount, targetSummary, status: 'pending', createdAt });
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para enviar o comprovante. Confira a internet e tente de novo.', 'error');
+        return;
+      }
 
       closeModal('proofModal');
       showToast('Comprovante enviado com sucesso! Aguarde a conferência do Admin.', 'success');
@@ -2411,7 +2863,7 @@
     // ---- Painel Administrativo ----
     function switchAdminTab(tab) {
       window.state.currentAdminTab = tab;
-      ['orders', 'leftovers', 'joiners', 'proofs', 'catalog', 'feedbacks', 'rules', 'settings'].forEach(t => {
+      ['orders', 'leftovers', 'joiners', 'proofs', 'shipping', 'forms', 'catalog', 'feedbacks', 'rules', 'settings'].forEach(t => {
         const panel = document.getElementById('adminTab-' + t);
         if (panel) panel.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tabBtn-' + t);
@@ -2468,6 +2920,8 @@
       renderAdminLeftoversTab();
       renderAdminJoinersTab();
       renderAdminProofsTab();
+      renderAdminShippingTab();
+      renderAdminFormsTab();
       renderAdminCatalogTab();
       renderAdminFeedbacksTab();
       loadAdminRulesForm();
@@ -2809,9 +3263,12 @@
         for (const o of toUpdateOrders) {
           await window.fb.update('orders', o.id, { joiner: handle });
         }
-        const toUpdateProofs = window.state.proofs.filter(p => (p.joiner || '').toLowerCase() === oldHandle.toLowerCase());
-        for (const p of toUpdateProofs) {
-          await window.fb.update('proofs', p.id, { joiner: handle });
+        // Comprovantes, pedidos de frete e envios nacionais também passam para o @ novo
+        const sameHandle = (x) => (x.joiner || '').toLowerCase() === oldHandle.toLowerCase();
+        for (const [col, key] of [['proofs', 'proofs'], ['proofStatus', 'proofStatus'], ['cepQuotes', 'cepQuotes'], ['nationalShipments', 'nationalShipments'], ['shipmentTracking', 'shipmentTracking']]) {
+          for (const p of (window.state[key] || []).filter(sameHandle)) {
+            await window.fb.update(col, p.id, { joiner: handle });
+          }
         }
       }
 
@@ -2896,7 +3353,7 @@
                 <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-white text-xs font-bold">${itemsLabel(boxTotal)}</span>
                 ${boxShown !== boxTotal ? `<span class="text-[11px] text-ash">(${boxShown} no filtro)</span>` : ''}
                 <select onchange="quickUpdateBoxStatus('${escapeHtml(boxName)}', this.value)" class="input-gothic px-2.5 py-1 rounded-lg text-xs">
-                  ${['em andamento', 'fechada', 'enviada', 'chegou ao Brasil', 'em triagem', 'entregue'].map(st => `<option value="${st}" ${(bMeta?.status || 'em andamento') === st ? 'selected' : ''}>Status: ${st}</option>`).join('')}
+                  ${BOX_STEPS.map(st => `<option value="${st}" ${normalizeBoxStatus(bMeta?.status) === st ? 'selected' : ''}>Status: ${st}</option>`).join('')}
                 </select>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -2935,12 +3392,12 @@
                                   ${orderThumbHtml(r, 'w-11 hover:scale-105 transition', `
                                     <div class="w-11 photocard-635x85-empty flex items-center justify-center text-[9px] text-ash text-center">63,5×85</div>
                                   `, true)}
-                                  <div class="flex items-center gap-1 ${getOrderImages(r).length > 1 ? 'mt-1.5' : ''}">
+                                  <div class="flex items-center gap-1 ${getOrderPhotoCount(r) > 1 ? 'mt-1.5' : ''}">
                                     <label class="cursor-pointer px-1.5 py-0.5 rounded bg-pink-950/80 hover:bg-pink-900 text-pink-200 border border-pink-400/35 text-[10px]" title="Adicionar fotos do photocard 63,5×85 mm (pode escolher várias, até ${MAX_FOTOS_POR_CARD})">
                                       📷+
                                       <input type="file" accept="image/*" multiple onchange="uploadSingleItemPhotocard(event, '${r.id}')" class="hidden" />
                                     </label>
-                                    ${getOrderImages(r).length ? `<button type="button" onclick="removeOrderPhotoClick('${r.id}')" class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 text-[10px]" title="Remover foto">✕</button>` : ''}
+                                    ${getOrderPhotoCount(r) ? `<button type="button" onclick="removeOrderPhotoClick('${r.id}')" class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 text-[10px]" title="Remover foto">✕</button>` : ''}
                                   </div>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
@@ -3092,12 +3549,13 @@
     async function uploadSingleItemPhotocard(e, orderId) {
       const input = e.target;
       const o = window.state.orders.find(x => x.id === orderId);
-      const current = getOrderImages(o);
+      let current;
+      try { current = await loadOrderPhotos(o); } catch (err) { input.value = ''; showToast('Não deu para carregar as fotos que o card já tem. Tente de novo.', 'error'); return; }
       const novas = await filesToPhotocards(input.files, current.length);
       input.value = '';
       if (!novas.length) return;
       try {
-        await window.fb.update('orders', orderId, imagesPatch([...current, ...novas]));
+        await setOrderPhotos(orderId, [...current, ...novas]);
       } catch (err) {
         console.error(err);
         showToast('Não deu para salvar as fotos. Tente com menos fotos de uma vez.', 'error');
@@ -3113,7 +3571,7 @@
       const dataUrl = await compressImageToDataUrl(file, true);
       if (!dataUrl) return;
       for (const id of ids) {
-        await window.fb.update('orders', id, imagesPatch([dataUrl]));
+        await setOrderPhotos(id, [dataUrl]);
       }
       e.target.value = '';
       showToast(`Foto de photocard aplicada em ${ids.length} card(s)!`, 'success');
@@ -3141,16 +3599,19 @@
       input.value = '';
       if (!novas.length) return;
       window.pendingOrderModalPhotos = [...window.pendingOrderModalPhotos, ...novas];
+      window.pendingOrderModalPhotosChanged = true;
       renderOrderModalPhotos();
     }
 
     function removeOrderModalPhoto(i) {
       window.pendingOrderModalPhotos.splice(i, 1);
+      window.pendingOrderModalPhotosChanged = true;
       renderOrderModalPhotos();
     }
 
     function clearOrderModalPhoto() {
       window.pendingOrderModalPhotos = [];
+      window.pendingOrderModalPhotosChanged = true;
       document.getElementById('ordPhotoFile').value = '';
       renderOrderModalPhotos();
     }
@@ -3177,9 +3638,20 @@
       document.getElementById('ordTaxPaid').checked = Boolean(ord?.customsPaid);
 
       window.pendingOrderModalPhotos = getOrderImages(ord).slice();
+      window.pendingOrderModalPhotosFor = ord ? ord.id : '';
+      window.pendingOrderModalPhotosChanged = false;
       document.getElementById('ordPhotoFile').value = '';
       renderOrderModalPhotos();
       document.getElementById('orderModal').classList.remove('hidden');
+      // Se as fotos do card ainda não foram baixadas, busca e mostra assim que chegarem
+      if (ord && (parseInt(ord.photoCount) || 0) !== window.pendingOrderModalPhotos.length) {
+        loadOrderPhotos(ord).then(imgs => {
+          if (window.pendingOrderModalPhotosFor === ord.id && !window.pendingOrderModalPhotosChanged) {
+            window.pendingOrderModalPhotos = imgs;
+            renderOrderModalPhotos();
+          }
+        }).catch(() => showToast('Não deu para carregar as fotos deste card.', 'error'));
+      }
     }
 
     async function saveAdminOrder(e) {
@@ -3196,7 +3668,6 @@
         dueShipping: document.getElementById('ordDueShip').value,
         dueCustoms: document.getElementById('ordDueTax').value,
         dueDate: '',
-        ...imagesPatch(window.pendingOrderModalPhotos),
         itemPrice: parseFloat(document.getElementById('ordItemPrice').value) || 0,
         intlShipping: parseFloat(document.getElementById('ordIntlShip').value) || 0,
         customsFee: parseFloat(document.getElementById('ordCustoms').value) || 0,
@@ -3204,8 +3675,16 @@
         intlShippingPaid: document.getElementById('ordShipPaid').checked,
         customsPaid: document.getElementById('ordTaxPaid').checked
       };
+      const fotos = window.pendingOrderModalPhotos.slice();
+      const fotosMudaram = window.pendingOrderModalPhotosChanged;
+      let savedId = id;
       if (id) await window.fb.update('orders', id, payload);
-      else await window.fb.add('orders', payload);
+      else savedId = await window.fb.add('orders', payload);
+      // As fotos vão para a gaveta "cardPhotos" (só grava se mudaram)
+      if (savedId && (fotosMudaram || (!id && fotos.length))) {
+        try { await setOrderPhotos(savedId, fotos); }
+        catch (err) { console.error(err); showToast('O item foi salvo, mas as fotos não. Tente com menos fotos.', 'error'); }
+      }
       closeModal('orderModal');
       showToast('Item salvo!', 'success');
     }
@@ -3220,7 +3699,7 @@
     function openBoxModal(box = null) {
       document.getElementById('editBoxId').value = box?.id || '';
       document.getElementById('boxNameInput').value = box?.name || '';
-      document.getElementById('boxStatusInput').value = box?.status || 'em andamento';
+      document.getElementById('boxStatusInput').value = normalizeBoxStatus(box?.status);
       document.getElementById('boxNotesInput').value = box?.notes || '';
       document.getElementById('boxModal').classList.remove('hidden');
     }
@@ -3365,6 +3844,7 @@
       const proof = window.state.proofs.find(p => p.id === proofId);
       if (!proof) return;
       await window.fb.update('proofs', proofId, { status: 'approved' });
+      await window.fb.set('proofStatus', proofId, { joiner: proof.joiner || '', amount: proof.amount || 0, targetSummary: proof.targetSummary || '', status: 'approved', createdAt: proof.createdAt || Date.now() });
       if (Array.isArray(proof.orderIds)) {
         for (const oid of proof.orderIds) {
           await window.fb.update('orders', oid, { itemPaid: true, intlShippingPaid: true, customsPaid: true });
@@ -3374,7 +3854,9 @@
     }
 
     async function rejectProof(proofId) {
+      const proof = window.state.proofs.find(p => p.id === proofId) || {};
       await window.fb.update('proofs', proofId, { status: 'rejected', adminReason: 'Comprovante ilegível ou valor divergente.' });
+      await window.fb.set('proofStatus', proofId, { joiner: proof.joiner || '', amount: proof.amount || 0, targetSummary: proof.targetSummary || '', status: 'rejected', createdAt: proof.createdAt || Date.now() });
       showToast('Comprovante marcado como recusado.', 'info');
     }
 
@@ -3417,10 +3899,18 @@
         patch.calcRatesUpdatedAt = hojeBrasilia();
       }
       const newPass = document.getElementById('setNewAdminPass').value.trim();
-      if (newPass) patch.adminPasswordHash = newPass;
       await window.fb.saveSettings(patch);
       document.getElementById('setNewAdminPass').value = '';
       showToast('Configurações salvas com sucesso!', 'success');
+      // A senha do Admin é trocada no Firebase (não fica guardada junto com os dados do site)
+      if (newPass) {
+        try {
+          await window.fbAuth.changePassword(newPass);
+          showToast('Senha do Admin trocada!', 'success');
+        } catch (err) {
+          showToast(authErrorText(err), 'error');
+        }
+      }
     }
 
     function handleCommunityClick(e) {
@@ -3556,36 +4046,159 @@
     function openPublicRulesModal() {
       document.getElementById('publicRulesBody').textContent = window.state.settings.rulesText || 'Nenhuma regra cadastrada.';
       document.getElementById('publicTutorialBody').textContent = window.state.settings.tutorialText || 'Nenhum tutorial cadastrado.';
+      document.getElementById('publicAboutBody').textContent = window.state.settings.aboutText || 'Nenhum texto cadastrado.';
       switchPublicRulesTab('rules');
       document.getElementById('publicRulesModal').classList.remove('hidden');
     }
 
     function switchPublicRulesTab(tab) {
-      const isRules = tab === 'rules';
-      document.getElementById('publicRulesBody').classList.toggle('hidden', !isRules);
-      document.getElementById('publicTutorialBody').classList.toggle('hidden', isRules);
-      document.getElementById('rulesModalTabRules').className = isRules
-        ? 'px-4 py-2 rounded-xl font-bold bg-crimson text-white'
-        : 'px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
-      document.getElementById('rulesModalTabTutorial').className = !isRules
-        ? 'px-4 py-2 rounded-xl font-bold bg-crimson text-white'
-        : 'px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
+      const tabs = { rules: ['publicRulesBody', 'rulesModalTabRules'], tutorial: ['publicTutorialBody', 'rulesModalTabTutorial'], about: ['publicAboutBody', 'rulesModalTabAbout'] };
+      Object.entries(tabs).forEach(([key, [bodyId, btnId]]) => {
+        const on = key === tab;
+        document.getElementById(bodyId)?.classList.toggle('hidden', !on);
+        const btn = document.getElementById(btnId);
+        if (btn) btn.className = on
+          ? 'px-4 py-2 rounded-xl font-bold bg-crimson text-white'
+          : 'px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
+      });
     }
 
     function loadAdminRulesForm() {
       const rEl = document.getElementById('adminRulesTextInput');
       const tEl = document.getElementById('adminTutorialTextInput');
+      const aEl = document.getElementById('adminAboutTextInput');
       if (rEl) rEl.value = window.state.settings.rulesText || '';
       if (tEl) tEl.value = window.state.settings.tutorialText || '';
+      if (aEl) aEl.value = window.state.settings.aboutText || '';
     }
 
     async function saveAdminRulesContent(e) {
       e.preventDefault();
       await window.fb.saveSettings({
         rulesText: document.getElementById('adminRulesTextInput').value,
-        tutorialText: document.getElementById('adminTutorialTextInput').value
+        tutorialText: document.getElementById('adminTutorialTextInput').value,
+        aboutText: document.getElementById('adminAboutTextInput').value
       });
       showToast('Regras e Tutoriais atualizados com sucesso!', 'success');
+    }
+
+    // ---- Importar backup do Notion (.ZIP ou .CSV) — voltou do site antigo ----
+    function stripNotionHash(segment) {
+      return String(segment || '').replace(/\s+[0-9a-f]{32}$/i, '').trim();
+    }
+    function extractDueDateFromFilename(name) {
+      const m = String(name).match(/(?:vencimento|ate|até|prazo)\s*(\d{2})[\s\/_.-](\d{2})(?:[\s\/_.-](\d{2,4}))?/i);
+      if (!m) return '';
+      const year = m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : hojeBrasilia().slice(0, 4);
+      return `${year}-${m[2]}-${m[1]}`;
+    }
+    // Lê CSV respeitando textos entre aspas (que podem ter vírgula dentro)
+    function parseCsvText(text) {
+      const rows = []; let row = [], cell = '', inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQ) {
+          if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else inQ = false; }
+          else cell += ch;
+        } else if (ch === '"') inQ = true;
+        else if (ch === ',') { row.push(cell); cell = ''; }
+        else if (ch === '\n' || ch === '\r') {
+          if (ch === '\r' && text[i + 1] === '\n') i++;
+          row.push(cell); rows.push(row); row = []; cell = '';
+        } else cell += ch;
+      }
+      if (cell || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter(r => r.some(c => String(c).trim()));
+    }
+    function notionRowsFromCsv(text, box, era, setName, dueDate) {
+      const rows = parseCsvText(String(text).replace(/^﻿/, ''));
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.trim().toLowerCase());
+      const priceIdx = headers.findIndex(h => /valor|preço|preco|price|r\$/i.test(h));
+      const paidIdx = headers.findIndex(h => /pago|paid|status/i.test(h));
+      const out = [];
+      for (let i = 1; i < rows.length; i++) {
+        const cols = rows[i].map(c => String(c).trim());
+        const joiner = cols[0] || '';
+        if (!joiner || /sem t[ií]tulo|sobras?/i.test(joiner)) continue;
+        const rawPrice = priceIdx >= 0 ? (cols[priceIdx] || '') : '';
+        const num = rawPrice.replace(/[^\d.,]/g, '');
+        const itemPrice = parseFloat(num.includes(',') ? num.replace(/\./g, '').replace(',', '.') : num) || 0;
+        const paidVal = paidIdx >= 0 ? (cols[paidIdx] || '').toLowerCase() : '';
+        out.push({
+          joiner,
+          itemCode: `#${String(i).padStart(2, '0')}`,
+          cardDesc: cols[1] && cols[1] !== rawPrice ? cols[1] : '',
+          box, era, set: setName,
+          itemPrice,
+          intlShipping: 0,
+          customsFee: 0,
+          itemPaid: /sim|yes|true|pago|✓/.test(paidVal),
+          intlShippingPaid: true,
+          customsPaid: true,
+          dueItem: dueDate || '',
+          dueDate: ''
+        });
+      }
+      return out;
+    }
+
+    async function parseNotionArchive(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const area = document.getElementById('notionPreviewArea');
+      area.classList.remove('hidden');
+      area.innerHTML = `<p class="text-amber-300">Lendo ${escapeHtml(file.name)}...</p>`;
+      const rows = [];
+      try {
+        if (file.name.toLowerCase().endsWith('.zip')) {
+          if (!window.JSZip) throw new Error('O leitor de .zip não carregou. Recarregue a página e tente de novo.');
+          const zip = await JSZip.loadAsync(file);
+          for (const [path, entry] of Object.entries(zip.files)) {
+            const lower = path.toLowerCase();
+            if (entry.dir || !lower.endsWith('.csv') || lower.endsWith('_all.csv')) continue;
+            const parts = path.split('/').map(stripNotionHash);
+            // Esperado: Raiz / Caixa / Era / Set.csv
+            const box = parts.length >= 4 ? parts[parts.length - 3] : (parts.length >= 2 ? parts[0] : 'Caixa Importada');
+            const era = parts.length >= 4 ? parts[parts.length - 2] : 'Era Geral';
+            const setName = stripNotionHash(parts[parts.length - 1].replace(/\.csv$/i, ''));
+            rows.push(...notionRowsFromCsv(await entry.async('string'), box, era, setName, extractDueDateFromFilename(setName)));
+          }
+        } else {
+          const setName = stripNotionHash(file.name.replace(/\.csv$/i, ''));
+          rows.push(...notionRowsFromCsv(await file.text(), 'Caixa Importada', 'Era Geral', setName, extractDueDateFromFilename(setName)));
+        }
+      } catch (err) {
+        area.innerHTML = `<p class="text-rose-300">Não deu para ler o arquivo: ${escapeHtml(err.message || String(err))}</p>`;
+        return;
+      }
+      window.state.parsedNotionRows = rows;
+      const boxes = [...new Set(rows.map(r => r.box))];
+      area.innerHTML = rows.length === 0
+        ? '<p class="text-amber-300">Nenhum item encontrado no arquivo.</p>'
+        : `<div class="rounded-2xl bg-emerald-950/35 border border-emerald-500/35 p-4 space-y-3">
+            <p class="text-emerald-200 font-semibold">✓ ${rows.length} itens prontos para entrar na base, em ${boxes.length} caixa(s): ${escapeHtml(boxes.join(', '))}.</p>
+            <button type="button" onclick="confirmNotionSync()" class="btn-crimson px-5 py-2.5 text-xs">Confirmar e importar</button>
+          </div>`;
+    }
+
+    async function confirmNotionSync() {
+      const rows = window.state.parsedNotionRows || [];
+      if (!rows.length) return;
+      const status = document.getElementById('notionDefaultStatus').value;
+      showToast(`Importando ${rows.length} itens...`, 'info');
+      const boxes = new Set();
+      for (const r of rows) {
+        boxes.add(r.box);
+        await window.fb.add('orders', r);
+      }
+      for (const b of boxes) {
+        if (!window.state.boxesMeta.some(x => x.name === b)) await window.fb.add('boxes', { name: b, status });
+      }
+      window.state.parsedNotionRows = [];
+      document.getElementById('notionPreviewArea').classList.add('hidden');
+      document.getElementById('notionZipInput').value = '';
+      showToast(`${rows.length} itens importados!`, 'success');
     }
 
     // ---- Importação em Lote CSV / Excel ----
@@ -3706,6 +4319,8 @@
         populateHomeCascadeFilters();
         renderHomeJoinerView();
       }
+      if (window.state.currentView === 'shipping') renderShippingView();
+      if (window.state.currentView === 'order') renderPublicForms();
       // Se a calculadora estiver aberta quando a cotação mudar, refaz a conta na hora
       const calcModalEl = document.getElementById('calcModal');
       if (calcModalEl && !calcModalEl.classList.contains('hidden') && typeof renderCalc === 'function') renderCalc();
@@ -3713,6 +4328,475 @@
         renderAdminPanel();
       }
     };
+
+    // -----------------------------------------------------------------------
+    // ENVIO NACIONAL e FAZER PEDIDO (abas que voltaram do site antigo)
+    // -----------------------------------------------------------------------
+    const CARTA_REGISTRADA_VALOR = 18;
+    const SHIP_STATUS_LABEL = {
+      awaiting_payment: 'Aguardando o pagamento do frete',
+      label_issued: 'Etiqueta emitida',
+      shipped: 'Enviado'
+    };
+
+    function maskCepInput(el) {
+      const d = el.value.replace(/\D/g, '').slice(0, 8);
+      el.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+    }
+    function maskCpfInput(el) {
+      const d = el.value.replace(/\D/g, '').slice(0, 11);
+      let v = d;
+      if (d.length > 9) v = `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+      else if (d.length > 6) v = `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+      else if (d.length > 3) v = `${d.slice(0, 3)}.${d.slice(3)}`;
+      el.value = v;
+    }
+    function toggleAllCheckboxes(selector) {
+      const boxes = Array.from(document.querySelectorAll(selector));
+      const allOn = boxes.length && boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !allOn; });
+    }
+    function copyText(text, label = 'Texto') {
+      const done = () => showToast(`${label} copiado!`, 'success');
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done).catch(() => showToast('Não deu para copiar.', 'error'));
+      else showToast('Não deu para copiar neste navegador.', 'error');
+    }
+    function formatDateBR(iso) {
+      return iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split('-').reverse().join('/') : (iso || '');
+    }
+
+    // Usa o nome digitado na aba (Envio nacional ou Fazer pedido) como a participante ativa
+    function pickJoinerForView(e, inputId) {
+      if (e) e.preventDefault();
+      const raw = (document.getElementById(inputId)?.value || '').trim();
+      if (!raw) { showToast('Digite seu nome.', 'info'); return; }
+      const found = resolvePortalSearch(raw);
+      if (found.ambiguous) { showToast('Tem mais de uma pessoa com esse nome. Escolha o seu na lista que aparece enquanto você digita.', 'error'); return; }
+      document.getElementById('homeJoinerInput').value = raw;
+      window.handleHomeJoinerSearch();
+      if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
+    }
+
+    function myOrdersForShipping() {
+      const handle = window.state.activeJoiner;
+      return handle ? getJoinerOrders(handle) : [];
+    }
+
+    // Lista de itens com caixinhas; mantém marcado o que a pessoa já tinha marcado
+    function itemsChecklistHtml(containerId, cls) {
+      const keep = new Set(Array.from(document.querySelectorAll(`#${containerId} .${cls}:checked`)).map(c => c.value));
+      const orders = myOrdersForShipping();
+      if (!window.state.activeJoiner) return '<p class="text-xs text-ash text-center py-3">Digite seu nome lá em cima e toque em "Usar" para ver seus itens.</p>';
+      if (!orders.length) return '<p class="text-xs text-ash text-center py-3">Nenhum item encontrado com esse nome.</p>';
+      return orders.map(o => {
+        const label = [o.itemCode, [o.box, o.set].filter(Boolean).join(' · ')].filter(Boolean).join(' (') + (o.box || o.set ? ')' : '');
+        return `<label class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-white/5 cursor-pointer text-xs">
+          <input type="checkbox" value="${escapeHtml(o.id)}" data-label="${escapeHtml(label)}" class="${cls} accent-pink-500" ${keep.has(o.id) ? 'checked' : ''} />
+          <span class="text-white">${escapeHtml(label)}</span>
+        </label>`;
+      }).join('');
+    }
+
+    function renderShippingView() {
+      const handle = window.state.activeJoiner || '';
+      const nameEl = document.getElementById('shipNameInput');
+      if (nameEl && document.activeElement !== nameEl && handle) nameEl.value = portalNameFor(handle);
+      const who = document.getElementById('shipWhoLabel');
+      if (who) who.innerHTML = handle
+        ? `Participante: <strong class="text-white">${escapeHtml(portalNameFor(handle))}</strong>`
+        : 'Digite seu nome e toque em "Usar".';
+
+      document.getElementById('quoteItemsChecklist').innerHTML = itemsChecklistHtml('quoteItemsChecklist', 'quote-item-cb');
+      document.getElementById('shipItemsChecklist').innerHTML = itemsChecklistHtml('shipItemsChecklist', 'ship-item-cb');
+
+      const same = (x) => handle && (x.joiner || '').toLowerCase() === handle.toLowerCase();
+      const quotes = (window.state.cepQuotes || []).filter(same);
+      document.getElementById('joinerQuotesList').innerHTML = !handle
+        ? '<p class="text-xs text-ash text-center py-4">Digite seu nome para ver seus orçamentos.</p>'
+        : quotes.length === 0
+          ? '<p class="text-xs text-ash text-center py-4">Nenhum cálculo pedido ainda.</p>'
+          : quotes.map(q => `
+            <div class="rounded-2xl bg-black/45 border border-white/10 p-3.5 space-y-2 text-xs">
+              <div class="flex justify-between gap-2">
+                <strong class="font-mono text-pink-200">CEP ${escapeHtml(q.cep)}</strong>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${q.status === 'quoted' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-200'}">${q.status === 'quoted' ? 'Calculado ✓' : 'Aguardando'}</span>
+              </div>
+              <p class="text-ash">${escapeHtml((q.itemSummaries || []).join(', ') || q.extraNotes || '')}</p>
+              ${(q.options || []).map(opt => `
+                <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-emerald-950/25 border border-emerald-500/30">
+                  <span><strong class="text-white">${escapeHtml(opt.service)}</strong> · ${formatBRL(opt.price)}</span>
+                  <button type="button" onclick="pickQuoteOption('${escapeHtml(q.id)}', ${Number(q.options.indexOf(opt))})" class="btn-crimson px-2.5 py-1 text-[11px]">Escolher →</button>
+                </div>`).join('')}
+            </div>`).join('');
+
+      const qSel = document.getElementById('shipLinkedQuoteSelect');
+      if (qSel && document.activeElement !== qSel) {
+        const cur = qSel.value;
+        qSel.innerHTML = '<option value="">Escolha</option>' + quotes.filter(q => q.options?.length).map(q => `<option value="${escapeHtml(q.id)}">CEP ${escapeHtml(q.cep)}</option>`).join('');
+        qSel.value = cur;
+      }
+
+      const ships = (window.state.shipmentTracking || []).filter(same);
+      document.getElementById('joinerShipmentsList').innerHTML = !handle
+        ? '<p class="text-xs text-ash text-center py-4">Digite seu nome para ver seus envios.</p>'
+        : ships.length === 0
+          ? '<p class="text-xs text-ash text-center py-4">Nenhum envio pedido ainda.</p>'
+          : ships.map(s => `
+            <div class="rounded-2xl bg-black/45 border border-white/10 p-3.5 space-y-1.5 text-xs">
+              <div class="flex justify-between gap-2">
+                <strong class="text-white">${escapeHtml(s.serviceName)}</strong>
+                <span class="text-pink-200 font-bold">${formatBRL(s.freightValue)}</span>
+              </div>
+              <p class="text-ash">Situação: <strong class="text-purple-200">${escapeHtml(SHIP_STATUS_LABEL[s.shipmentStatus] || s.shipmentStatus || '')}</strong></p>
+              ${s.trackingCode ? `<p class="font-mono text-emerald-300">Rastreio: ${escapeHtml(s.trackingCode)}</p>` : ''}
+            </div>`).join('');
+    }
+
+    function setShippingMode(mode) {
+      const p1 = document.getElementById('shippingMode1Panel');
+      const p2 = document.getElementById('shippingMode2Panel');
+      p1.classList.toggle('hidden', mode !== 1); p1.classList.toggle('grid', mode === 1);
+      p2.classList.toggle('hidden', mode !== 2); p2.classList.toggle('grid', mode === 2);
+      [1, 2].forEach(n => {
+        const b = document.getElementById('shipOptBtn-' + n);
+        b.classList.toggle('is-active', n === mode);
+        b.setAttribute('aria-pressed', String(n === mode));
+      });
+    }
+
+    async function submitCepQuoteRequest(e) {
+      e.preventDefault();
+      const joiner = window.state.activeJoiner;
+      if (!joiner) { showToast('Digite seu nome lá em cima e toque em "Usar".', 'error'); return; }
+      const cep = document.getElementById('quoteCep').value.trim();
+      if (cep.replace(/\D/g, '').length !== 8) { showToast('Digite um CEP com 8 números.', 'error'); return; }
+      const cbs = Array.from(document.querySelectorAll('.quote-item-cb:checked'));
+      try {
+        await window.fb.add('cepQuotes', {
+          joiner,
+          cep,
+          itemIds: cbs.map(c => c.value),
+          itemSummaries: cbs.map(c => c.dataset.label),
+          extraNotes: document.getElementById('quoteExtraNotes').value.trim(),
+          status: 'pending',
+          options: []
+        });
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para enviar o pedido. Confira a internet e tente de novo.', 'error');
+        return;
+      }
+      document.getElementById('quoteExtraNotes').value = '';
+      cbs.forEach(c => { c.checked = false; });
+      showToast('Pedido de cálculo enviado! A resposta aparece em "Orçamentos recebidos".', 'success');
+    }
+
+    function pickQuoteOption(quoteId, optIndex) {
+      const q = (window.state.cepQuotes || []).find(x => x.id === quoteId);
+      const opt = q?.options?.[optIndex];
+      if (!opt) return;
+      setShippingMode(2);
+      document.getElementsByName('shipMethodType').forEach(r => { r.checked = r.value === 'superfrete_orcado'; });
+      onShipMethodTypeChange();
+      document.getElementById('shipLinkedQuoteSelect').value = quoteId;
+      document.getElementById('shipCep').value = q.cep || '';
+      document.getElementById('shipServiceName').value = opt.service;
+      document.getElementById('shipFreightValue').value = Number(opt.price).toFixed(2);
+      updateShipSummaryAmount();
+      document.getElementById('shippingMode2Panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function onShipMethodTypeChange() {
+      const val = document.querySelector('input[name="shipMethodType"]:checked')?.value || 'carta_registrada';
+      const box = document.getElementById('superfreteQuoteBox');
+      box.classList.toggle('hidden', val === 'carta_registrada');
+      if (val === 'carta_registrada') document.getElementById('shipFreightValue').value = CARTA_REGISTRADA_VALOR.toFixed(2);
+      updateShipSummaryAmount();
+    }
+
+    function onLinkedQuoteSelect(id) {
+      const q = (window.state.cepQuotes || []).find(x => x.id === id);
+      if (!q || !q.options?.length) return;
+      document.getElementById('shipCep').value = q.cep || '';
+      document.getElementById('shipServiceName').value = q.options[0].service;
+      document.getElementById('shipFreightValue').value = Number(q.options[0].price).toFixed(2);
+      updateShipSummaryAmount();
+    }
+
+    function updateShipSummaryAmount() {
+      const val = document.querySelector('input[name="shipMethodType"]:checked')?.value || 'carta_registrada';
+      const num = val === 'carta_registrada' ? CARTA_REGISTRADA_VALOR : (parseFloat(document.getElementById('shipFreightValue').value) || 0);
+      document.getElementById('shipSummaryAmount').textContent = formatBRL(num);
+    }
+
+    async function submitNationalShipment(e) {
+      e.preventDefault();
+      const joiner = window.state.activeJoiner;
+      if (!joiner) { showToast('Digite seu nome lá em cima e toque em "Usar".', 'error'); return; }
+      const methodType = document.querySelector('input[name="shipMethodType"]:checked')?.value || 'carta_registrada';
+      const isCR = methodType === 'carta_registrada';
+      const serviceName = isCR ? 'Carta Registrada (frete fixo)' : (document.getElementById('shipServiceName').value.trim() || 'SuperFrete');
+      const freightValue = isCR ? CARTA_REGISTRADA_VALOR : (parseFloat(document.getElementById('shipFreightValue').value) || 0);
+      const cpf = document.getElementById('shipCpf').value.trim();
+      if (cpf.replace(/\D/g, '').length !== 11) { showToast('Digite um CPF com 11 números.', 'error'); return; }
+      if (!isCR && !(freightValue > 0)) { showToast('Escolha um orçamento ou digite o valor do frete.', 'error'); return; }
+      const cbs = Array.from(document.querySelectorAll('.ship-item-cb:checked'));
+      const manualItems = document.getElementById('shipItemsManual').value.trim();
+      if (!cbs.length && !manualItems) { showToast('Marque os itens que vão neste envio.', 'error'); return; }
+
+      const createdAt = Date.now();
+      const payload = {
+        joiner, methodType, serviceName, freightValue,
+        fullName: document.getElementById('shipFullName').value.trim(),
+        cpf,
+        phone: document.getElementById('shipPhone').value.trim(),
+        email: document.getElementById('shipEmail').value.trim(),
+        cep: document.getElementById('shipCep').value.trim(),
+        street: document.getElementById('shipStreet').value.trim(),
+        number: document.getElementById('shipNumber').value.trim(),
+        complement: document.getElementById('shipComplement').value.trim(),
+        neighborhood: document.getElementById('shipNeighborhood').value.trim(),
+        city: document.getElementById('shipCity').value.trim(),
+        state: document.getElementById('shipState').value.trim().toUpperCase(),
+        itemIds: cbs.map(c => c.value),
+        itemSummaries: cbs.map(c => c.dataset.label),
+        manualItems,
+        paymentStatus: 'pending',
+        shipmentStatus: 'awaiting_payment',
+        trackingCode: '',
+        createdAt
+      };
+      // Dados completos (CPF e endereço) vão para a gaveta só do Admin.
+      // A participante acompanha a situação por uma cópia sem dados pessoais, com o mesmo código.
+      const shipId = window.fb.newId('nationalShipments');
+      try {
+        await window.fb.set('nationalShipments', shipId, payload);
+        await window.fb.set('shipmentTracking', shipId, { joiner, serviceName, freightValue, shipmentStatus: 'awaiting_payment', trackingCode: '', createdAt });
+        await window.fb.add('orders', {
+          joiner,
+          itemCode: `Frete Nacional (${serviceName})`,
+          cardDesc: `CEP ${payload.cep}`,
+          box: 'Envios Nacionais',
+          era: isCR ? 'Carta Registrada' : 'SuperFrete',
+          set: new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
+          itemPrice: freightValue,
+          intlShipping: 0,
+          customsFee: 0,
+          itemPaid: false,
+          intlShippingPaid: true,
+          customsPaid: true,
+          dueDate: '',
+          linkedShipmentId: shipId
+        });
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para registrar o envio. Confira a internet e tente de novo.', 'error');
+        return;
+      }
+      e.target.reset();
+      onShipMethodTypeChange();
+      showToast('Envio registrado! Agora envie o comprovante do frete.', 'success');
+      if (typeof window.openProofModal === 'function') window.openProofModal();
+    }
+
+    // ---- Fazer pedido ----
+    function renderPublicForms() {
+      const box = document.getElementById('publicFormsContainer');
+      if (!box) return;
+      const forms = window.state.publicForms || [];
+      if (!forms.length) {
+        box.innerHTML = '<div class="gothic-card rounded-2xl p-8 text-center text-sm text-ash md:col-span-2">Nenhum formulário aberto no momento.</div>';
+        return;
+      }
+      // Não redesenha o formulário que a pessoa está preenchendo
+      if (box.contains(document.activeElement) && document.activeElement.tagName !== 'BUTTON') return;
+      const myName = window.state.activeJoiner ? portalNameFor(window.state.activeJoiner) : '';
+      box.innerHTML = forms.map(f => {
+        const opts = String(f.options || '').split(',').map(s => s.trim()).filter(Boolean);
+        const fid = escapeHtml(f.id);
+        return `
+          <article class="gothic-card rounded-3xl p-5 space-y-3">
+            <div class="flex justify-between items-start gap-3">
+              <div class="min-w-0">
+                <span class="tag tag-butter">Vaga aberta</span>
+                <h3 class="text-lg font-bold text-white mt-2">${escapeHtml(f.title)}</h3>
+                <p class="text-sm text-ash mt-0.5">${[f.box, f.era, f.set].filter(Boolean).map(escapeHtml).join(' · ')}</p>
+                ${f.dueDate ? `<p class="text-xs text-amber-200 mt-1">Vencimento do pagamento: ${escapeHtml(formatDateBR(f.dueDate))}</p>` : ''}
+              </div>
+              <span class="text-lg font-extrabold text-pink-200 whitespace-nowrap">${formatBRL(f.unitPrice)}<small class="text-xs text-ash font-semibold">/un</small></span>
+            </div>
+            <form onsubmit="submitPublicOrderForm(event, '${fid}')" class="space-y-2.5">
+              <input type="text" id="fJoiner-${fid}" required list="homeNamesDatalist" autocomplete="off" placeholder="Seu nome" value="${escapeHtml(myName)}" class="input-gothic w-full px-3.5 py-2.5 rounded-xl text-sm" />
+              <select id="fChoice-${fid}" class="input-gothic w-full px-3.5 py-2.5 rounded-xl text-sm">
+                ${opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}
+              </select>
+              <button type="submit" class="btn-crimson w-full py-3 text-sm">Reservar vaga</button>
+            </form>
+          </article>`;
+      }).join('');
+    }
+
+    async function submitPublicOrderForm(e, formId) {
+      e.preventDefault();
+      const f = (window.state.publicForms || []).find(x => x.id === formId);
+      if (!f) return;
+      const raw = document.getElementById(`fJoiner-${formId}`).value.trim();
+      const choice = document.getElementById(`fChoice-${formId}`).value;
+      if (!raw || !choice) return;
+      const found = resolvePortalSearch(raw);
+      if (found.ambiguous) { showToast('Tem mais de uma pessoa com esse nome. Escolha o seu na lista que aparece enquanto você digita.', 'error'); return; }
+      const joiner = found.handle;
+      try {
+        await window.fb.add('orders', {
+          joiner,
+          itemCode: choice,
+          cardDesc: f.title,
+          box: f.box,
+          era: f.era,
+          set: f.set,
+          itemPrice: parseFloat(f.unitPrice) || 0,
+          intlShipping: 0,
+          customsFee: 0,
+          itemPaid: false,
+          intlShippingPaid: true,
+          customsPaid: true,
+          dueItem: f.dueDate || '',
+          dueDate: ''
+        });
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para reservar. Confira a internet e tente de novo.', 'error');
+        return;
+      }
+      showToast(`Vaga reservada: ${choice}!`, 'success');
+    }
+
+    // ---- Admin: envios nacionais ----
+    function switchAdminShipSub(sub) {
+      document.getElementById('admShipPanel-quotes').classList.toggle('hidden', sub !== 'quotes');
+      document.getElementById('admShipPanel-orders').classList.toggle('hidden', sub === 'quotes');
+      const on = 'px-3 py-1.5 rounded-xl font-semibold bg-crimson text-white';
+      const off = 'px-3 py-1.5 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
+      document.getElementById('admShipBtn-quotes').className = sub === 'quotes' ? on : off;
+      document.getElementById('admShipBtn-orders').className = sub !== 'quotes' ? on : off;
+    }
+
+    function renderAdminShippingTab() {
+      const quotes = window.state.cepQuotes || [];
+      const ships = window.state.nationalShipments || [];
+      const badge = document.getElementById('adminShipBadge');
+      if (badge) badge.textContent = quotes.filter(q => q.status !== 'quoted').length + ships.filter(s => !s.trackingCode).length;
+      const panel = document.getElementById('adminTab-shipping');
+      // Não apaga o que a administração está digitando
+      if (!panel || panel.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+
+      document.getElementById('admShipPanel-quotes').innerHTML = quotes.length === 0
+        ? '<p class="text-ash text-center py-4">Nenhum pedido de cálculo do CEP.</p>'
+        : quotes.map(q => {
+            const old = (srv) => (q.options || []).find(o => o.service === srv)?.price ?? '';
+            return `
+            <div class="rounded-2xl bg-black/45 border border-white/10 p-4 space-y-2.5">
+              <div class="flex flex-wrap justify-between gap-2">
+                <strong class="text-white">${escapeHtml(portalNameFor(q.joiner))} · CEP <span class="font-mono text-pink-200">${escapeHtml(q.cep)}</span></strong>
+                <span class="flex items-center gap-3">
+                  <span class="text-[10px] font-bold ${q.status === 'quoted' ? 'text-emerald-300' : 'text-amber-200'}">${q.status === 'quoted' ? 'Respondido' : 'Aguardando'}</span>
+                  <button type="button" onclick="copyText('${escapeHtml(String(q.cep || '').replace(/\D/g, ''))}', 'CEP')" class="text-pink-300 hover:underline">Copiar CEP</button>
+                  <button type="button" onclick="deleteCepQuote('${escapeHtml(q.id)}')" class="text-rose-300 hover:underline">Apagar</button>
+                </span>
+              </div>
+              <p class="text-ash">Itens: ${escapeHtml((q.itemSummaries || []).join(', ') || '—')}${q.extraNotes ? ` · Obs.: ${escapeHtml(q.extraNotes)}` : ''}</p>
+              <form onsubmit="replyCepQuote(event, '${escapeHtml(q.id)}')" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <input type="number" step="0.01" min="0" id="qm-${escapeHtml(q.id)}" value="${old('Mini Envios')}" placeholder="Mini Envios" class="input-gothic px-2.5 py-1.5 rounded-lg" />
+                <input type="number" step="0.01" min="0" id="qp-${escapeHtml(q.id)}" value="${old('PAC')}" placeholder="PAC" class="input-gothic px-2.5 py-1.5 rounded-lg" />
+                <input type="number" step="0.01" min="0" id="qs-${escapeHtml(q.id)}" value="${old('SEDEX')}" placeholder="SEDEX" class="input-gothic px-2.5 py-1.5 rounded-lg" />
+                <input type="number" step="0.01" min="0" id="qt-${escapeHtml(q.id)}" value="${old('Jadlog / Loggi')}" placeholder="Jadlog/Loggi" class="input-gothic px-2.5 py-1.5 rounded-lg" />
+                <button type="submit" class="btn-crimson px-3 py-1.5 text-xs">Enviar valores</button>
+              </form>
+            </div>`;
+          }).join('');
+
+      document.getElementById('admShipPanel-orders').innerHTML = ships.length === 0
+        ? '<p class="text-ash text-center py-4">Nenhum envio pedido.</p>'
+        : ships.map(s => {
+            const labelTxt = `Nome: ${s.fullName}\nCPF: ${s.cpf}\nTel: ${s.phone}\nE-mail: ${s.email}\nCEP: ${s.cep}\nEndereço: ${s.street}, ${s.number}${s.complement ? ' ' + s.complement : ''} - ${s.neighborhood}, ${s.city}/${s.state}\nServiço: ${s.serviceName} (${formatBRL(s.freightValue)})\nItens: ${(s.itemSummaries || []).join(', ')}${s.manualItems ? ' · ' + s.manualItems : ''}`;
+            return `
+              <div class="rounded-2xl bg-black/45 border border-purple-500/30 p-4 space-y-2.5">
+                <div class="flex flex-wrap justify-between gap-2">
+                  <strong class="text-white">${escapeHtml(portalNameFor(s.joiner))} · ${escapeHtml(s.serviceName)} (${formatBRL(s.freightValue)})</strong>
+                  <button type="button" onclick="copyText(decodeURIComponent('${encodeURIComponent(labelTxt)}'), 'Dados do envio')" class="btn-amethyst px-3 py-1 rounded-lg font-semibold">📋 Copiar para a SuperFrete</button>
+                </div>
+                <p class="text-ash">${escapeHtml(s.fullName)} · CPF ${escapeHtml(s.cpf)} · CEP ${escapeHtml(s.cep)} · ${escapeHtml(s.street)}, ${escapeHtml(s.number)}, ${escapeHtml(s.city)}/${escapeHtml(s.state)}</p>
+                <p class="text-ash">Itens: ${escapeHtml((s.itemSummaries || []).join(', ') || '—')}${s.manualItems ? ` · ${escapeHtml(s.manualItems)}` : ''}</p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-purple-200 font-semibold">${escapeHtml(SHIP_STATUS_LABEL[s.shipmentStatus] || s.shipmentStatus || '')}</span>
+                  <input type="text" id="trk-${escapeHtml(s.id)}" value="${escapeHtml(s.trackingCode || '')}" placeholder="Código de rastreio" class="input-gothic px-3 py-1.5 rounded-lg font-mono" />
+                  <button type="button" onclick="saveTracking('${escapeHtml(s.id)}')" class="btn-crimson px-3 py-1.5 text-xs">Salvar rastreio</button>
+                </div>
+              </div>`;
+          }).join('');
+    }
+
+    async function replyCepQuote(e, id) {
+      e.preventDefault();
+      const opts = [];
+      const addOpt = (srv, val) => { const n = parseFloat(val); if (n > 0) opts.push({ service: srv, price: n }); };
+      addOpt('Mini Envios', document.getElementById(`qm-${id}`).value);
+      addOpt('PAC', document.getElementById(`qp-${id}`).value);
+      addOpt('SEDEX', document.getElementById(`qs-${id}`).value);
+      addOpt('Jadlog / Loggi', document.getElementById(`qt-${id}`).value);
+      if (!opts.length) { showToast('Digite pelo menos um valor de frete.', 'info'); return; }
+      document.activeElement?.blur();
+      await window.fb.update('cepQuotes', id, { status: 'quoted', options: opts });
+      showToast('Orçamento enviado para a participante!', 'success');
+    }
+
+    async function deleteCepQuote(id) {
+      await window.fb.del('cepQuotes', id);
+      showToast('Pedido de cálculo apagado.', 'info');
+    }
+
+    async function saveTracking(id) {
+      const code = document.getElementById(`trk-${id}`).value.trim().toUpperCase();
+      const status = code ? 'shipped' : 'label_issued';
+      document.activeElement?.blur();
+      await window.fb.update('nationalShipments', id, { trackingCode: code, shipmentStatus: status });
+      await window.fb.set('shipmentTracking', id, { trackingCode: code, shipmentStatus: status });
+      showToast('Rastreio salvo!', 'success');
+    }
+
+    // ---- Admin: formulários da aba "Fazer pedido" ----
+    function renderAdminFormsTab() {
+      const list = document.getElementById('adminFormsList');
+      if (!list) return;
+      const forms = window.state.publicForms || [];
+      list.innerHTML = forms.length === 0
+        ? '<p class="text-ash">Nenhum formulário publicado.</p>'
+        : forms.map(f => `
+          <div class="rounded-xl bg-black/40 border border-white/10 p-3 flex flex-wrap items-center justify-between gap-2">
+            <span><strong class="text-white">${escapeHtml(f.title)}</strong> · ${escapeHtml([f.box, f.era, f.set].filter(Boolean).join(' · '))} · ${formatBRL(f.unitPrice)}${f.dueDate ? ` · vence ${escapeHtml(formatDateBR(f.dueDate))}` : ''}<span class="block text-ash">Opções: ${escapeHtml(f.options || '')}</span></span>
+            <button type="button" onclick="deletePublicForm('${escapeHtml(f.id)}')" class="text-rose-300 hover:underline">Remover</button>
+          </div>`).join('');
+    }
+
+    async function createPublicForm(e) {
+      e.preventDefault();
+      await window.fb.add('publicForms', {
+        title: document.getElementById('formTitle').value.trim(),
+        box: document.getElementById('formBox').value.trim(),
+        era: document.getElementById('formEra').value.trim(),
+        set: document.getElementById('formSet').value.trim(),
+        unitPrice: parseFloat(document.getElementById('formUnitPrice').value) || 0,
+        dueDate: document.getElementById('formDueDate').value,
+        options: document.getElementById('formOptions').value.trim()
+      });
+      e.target.reset();
+      showToast('Formulário publicado!', 'success');
+    }
+
+    async function deletePublicForm(id) {
+      await window.fb.del('publicForms', id);
+      showToast('Formulário removido.', 'info');
+    }
 
     // -----------------------------------------------------------------------
     // CALCULADORAS (mesmas contas das calculadoras antigas no GitHub)
