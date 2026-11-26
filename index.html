@@ -330,6 +330,10 @@
         <button id="navHomeBtn" type="button" onclick="navigateTo('home')" class="hidden px-3.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-white/25 transition">
           ← Portal
         </button>
+        <button id="navLeftoversBtn" type="button" onclick="openPublicLeftoversModal()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-amber-200 hover:text-white bg-amber-500/10 border border-amber-400/35 hover:border-amber-400/70 transition flex items-center gap-1.5">
+          <span>✨ Sobras</span>
+          <span id="publicLeftoversBadge" class="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-200 text-[10px] font-bold">0</span>
+        </button>
         <button id="navRulesBtn" type="button" onclick="openPublicRulesModal()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-pink-200 hover:text-white bg-pink-500/10 border border-pink-400/30 hover:border-pink-400/60 transition">
           📖 Regras &amp; Tutoriais
         </button>
@@ -468,7 +472,8 @@
         <p class="text-xs text-ash">Gerencie hierarquia (Caixa → Era → Set), valores, vencimentos, multas de atraso e comprovantes.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="openNewOrderModal()" class="btn-crimson px-4 py-2.5 rounded-xl text-xs font-bold text-white">+ Novo Item / Card</button>
+        <button type="button" onclick="openSetGridModal()" class="btn-crimson px-4 py-2.5 rounded-xl text-xs font-bold text-white">🃏 Novo Set (Grade de Membros)</button>
+        <button type="button" onclick="openNewOrderModal()" class="btn-amethyst px-4 py-2.5 rounded-xl text-xs font-bold text-white">+ Card Avulso</button>
         <button type="button" onclick="openBulkImportModal()" class="btn-amethyst px-4 py-2.5 rounded-xl text-xs font-semibold text-white">📥 Importar Planilha / CSV</button>
         <button type="button" onclick="exportAllOrdersCsv()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200">📤 Exportar CSV</button>
         <button type="button" onclick="logoutAdmin()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-200">Sair</button>
@@ -481,6 +486,7 @@
     <!-- Abas do Admin -->
     <div class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
       <button type="button" onclick="switchAdminTab('orders')" id="tabBtn-orders" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold bg-crimson text-white">🃏 Itens &amp; Hierarquia</button>
+      <button type="button" onclick="switchAdminTab('leftovers')" id="tabBtn-leftovers" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">✨ Sobras <span id="adminLeftoversBadge" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px]">0</span></button>
       <button type="button" onclick="switchAdminTab('joiners')" id="tabBtn-joiners" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">👥 Joiners <span id="joinersCountBadge" class="ml-1 px-1.5 py-0.5 rounded-full bg-pink-500/20 text-pink-200 text-[10px]">0</span></button>
       <button type="button" onclick="switchAdminTab('proofs')" id="tabBtn-proofs" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🧾 Comprovantes <span id="pendingProofsBadge" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px]">0</span></button>
       <button type="button" onclick="switchAdminTab('catalog')" id="tabBtn-catalog" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📦 Caixas &amp; Sets (Fotos/Status)</button>
@@ -532,6 +538,21 @@
 
       <!-- Lista Hierárquica no Admin -->
       <div id="adminHierarchyList" class="space-y-4"></div>
+    </section>
+
+    <!-- ABA EXTRA: SOBRAS DISPONÍVEIS (ADMIN) -->
+    <section id="adminTab-leftovers" class="hidden space-y-4">
+      <div class="gothic-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">✨ Cards em Sobra (Disponíveis para Repasse / Claim)</h3>
+          <p class="text-xs text-ash">Slots de sets que ainda estão sem participante. Assim que alguém pegar, digite o <strong class="text-white">@</strong> e clique em <strong>Atribuir</strong>.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="adminLeftoverSearch" oninput="renderAdminLeftoversTab()" placeholder="Filtrar membro, set ou caixa..." class="input-gothic px-3 py-2 rounded-xl text-xs" />
+          <button type="button" onclick="openSetGridModal()" class="btn-crimson px-4 py-2 rounded-xl text-xs font-bold text-white">+ Novo Set c/ Membros</button>
+        </div>
+      </div>
+      <div id="adminLeftoversList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
     <!-- ABA EXTRA: GESTÃO E EDIÇÃO DE JOINERS -->
@@ -653,6 +674,125 @@
   </main>
 
   <!-- ===================================================================== -->
+  <!-- MODAL: CADASTRAR SET ESTILO PLANILHA (SET -> MEMBROS -> JOINERS)      -->
+  <!-- ===================================================================== -->
+  <div id="setGridModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <form onsubmit="saveSetGridRows(event)" class="gothic-card rounded-3xl max-w-4xl w-full p-6 space-y-4 my-8 text-xs">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-pink-300 font-bold">Cadastro Estilo Planilha</span>
+          <h3 class="text-lg font-bold text-white">🃏 Criar Set &amp; Preencher Membros / Joiners</h3>
+        </div>
+        <button type="button" onclick="closeModal('setGridModal')" class="text-ash hover:text-white text-lg">✕</button>
+      </div>
+
+      <!-- Cabeçalho do Set -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-black/35 border border-white/10">
+        <div>
+          <label class="text-ash block mb-1">Caixa *</label>
+          <input type="text" id="gridBoxInput" list="boxesDatalist" required placeholder="Selecione ou digite a Caixa..." class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Era *</label>
+          <input type="text" id="gridEraInput" list="erasDatalist" required placeholder="Selecione ou digite a Era..." class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Nome do Set *</label>
+          <input type="text" id="gridSetInput" list="setsDatalist" required placeholder="Withmuu Lucky Draw R1" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Valor Padrão por Card (R$)</label>
+          <input type="number" step="0.01" id="gridDefaultPrice" value="0" oninput="syncGridDefaultValues()" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Frete Intl Padrão (R$)</label>
+          <input type="number" step="0.01" id="gridDefaultShip" value="0" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Taxa Padrão (R$)</label>
+          <input type="number" step="0.01" id="gridDefaultTax" value="0" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Vencimento do Item</label>
+          <input type="date" id="gridDueItem" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Vencimento do Frete</label>
+          <input type="date" id="gridDueShip" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Vencimento da Taxa</label>
+          <input type="date" id="gridDueTax" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+      </div>
+
+      <!-- Atalhos rápidos de grupos -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-ash font-semibold">Preencher membros rápido:</span>
+          <button type="button" onclick="fillPresetMembers(['Nayeon','Jeongyeon','Momo','Sana','Jihyo','Mina','Dahyun','Chaeyoung','Tzuyu'])" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-pink-200">TWICE (9)</button>
+          <button type="button" onclick="fillPresetMembers(['Karina','Giselle','Winter','Ningning'])" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-purple-200">aespa (4)</button>
+          <button type="button" onclick="fillPresetMembers(['Bang Chan','Lee Know','Changbin','Hyunjin','Han','Felix','Seungmin','I.N'])" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-amber-200">Stray Kids (8)</button>
+          <button type="button" onclick="fillPresetMembers(['Yeonjun','Soobin','Beomgyu','Taehyun','Hueningkai'])" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sky-200">TXT (5)</button>
+        </div>
+        <button type="button" onclick="addSetGridMemberRow()" class="btn-amethyst px-3 py-1.5 rounded-xl font-semibold text-white">+ Adicionar Linha de Membro</button>
+      </div>
+
+      <!-- Tabela estilo Planilha -->
+      <div class="rounded-2xl border border-white/10 overflow-x-auto max-h-[45vh] overflow-y-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-black/60 text-[11px] text-ash uppercase sticky top-0">
+            <tr>
+              <th class="p-2.5">Membro / Card *</th>
+              <th class="p-2.5">Joiner (@) — deixe vazio se for Sobra</th>
+              <th class="p-2.5 w-28">Valor (R$)</th>
+              <th class="p-2.5">Obs / Versão</th>
+              <th class="p-2.5 w-10 text-center"></th>
+            </tr>
+          </thead>
+          <tbody id="setGridRowsBody" class="divide-y divide-white/5 bg-black/20"></tbody>
+        </table>
+      </div>
+
+      <p class="text-[11px] text-amber-200/90">💡 Dica: Qualquer linha deixada sem <strong>@</strong> será salva automaticamente como <strong>✨ Sobra Disponível</strong> e aparecerá na aba de Sobras para as participantes!</p>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('setGridModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
+        <button type="submit" class="btn-crimson px-6 py-2.5 rounded-xl font-bold text-white">Salvar Set e Membros</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: SOBRAS DISPONÍVEIS (PORTAL PÚBLICO)                            -->
+  <!-- ===================================================================== -->
+  <div id="publicLeftoversModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="gothic-card rounded-3xl max-w-4xl w-full p-6 space-y-4 my-8 text-xs">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <span class="text-[11px] uppercase tracking-widest text-amber-300 font-bold">Vagas &amp; Cards Disponíveis</span>
+          <h3 class="text-lg font-bold text-white">✨ Sobras Disponíveis nas CEGs</h3>
+        </div>
+        <button type="button" onclick="closeModal('publicLeftoversModal')" class="text-ash hover:text-white text-base">✕</button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input type="search" id="publicLeftoverSearch" oninput="renderPublicLeftoversModal()" placeholder="Buscar membro, set, era ou caixa..." class="input-gothic flex-1 px-3.5 py-2 rounded-xl text-xs" />
+        <select id="publicLeftoverBoxFilter" onchange="renderPublicLeftoversModal()" class="input-gothic px-3 py-2 rounded-xl text-xs">
+          <option value="">Todas as Caixas</option>
+        </select>
+      </div>
+
+      <div id="publicLeftoversGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-1"></div>
+
+      <div class="flex justify-between items-center pt-2 border-t border-white/10">
+        <span class="text-ash">Gostou de alguma sobra? Clique em <strong class="text-white">Copiar Pedido</strong> e envie para a ADM reservar no seu @!</span>
+        <button type="button" onclick="closeModal('publicLeftoversModal')" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- MODAL: CADASTRAR / EDITAR JOINER (ADMIN)                              -->
   <!-- ===================================================================== -->
   <div id="joinerModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -711,15 +851,15 @@
         </div>
         <div>
           <label class="text-ash block mb-1">Caixa *</label>
-          <input type="text" id="ordBox" required placeholder="Caixa 01 · Coreia" class="input-gothic w-full px-3 py-2 rounded-xl" />
+          <input type="text" id="ordBox" list="boxesDatalist" required placeholder="Caixa 01 · Coreia" class="input-gothic w-full px-3 py-2 rounded-xl" />
         </div>
         <div>
           <label class="text-ash block mb-1">Era *</label>
-          <input type="text" id="ordEra" required placeholder="With YOU-th" class="input-gothic w-full px-3 py-2 rounded-xl" />
+          <input type="text" id="ordEra" list="erasDatalist" required placeholder="With YOU-th" class="input-gothic w-full px-3 py-2 rounded-xl" />
         </div>
         <div>
           <label class="text-ash block mb-1">Set *</label>
-          <input type="text" id="ordSet" required placeholder="Withmuu Lucky Draw R1" class="input-gothic w-full px-3 py-2 rounded-xl" />
+          <input type="text" id="ordSet" list="setsDatalist" required placeholder="Withmuu Lucky Draw R1" class="input-gothic w-full px-3 py-2 rounded-xl" />
         </div>
         <div>
           <label class="text-ash block mb-1" for="ordDueItem">Vencimento do item</label>
@@ -824,16 +964,16 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="text-ash block mb-1">Caixa *</label>
-          <input type="text" id="setBoxInput" required placeholder="Caixa 01 · Coreia" class="input-gothic w-full px-3 py-2 rounded-xl" />
+          <input type="text" id="setBoxInput" list="boxesDatalist" required placeholder="Caixa 01 · Coreia" class="input-gothic w-full px-3 py-2 rounded-xl" />
         </div>
         <div>
           <label class="text-ash block mb-1">Era *</label>
-          <input type="text" id="setEraInput" required placeholder="With YOU-th" class="input-gothic w-full px-3 py-2 rounded-xl" />
+          <input type="text" id="setEraInput" list="erasDatalist" required placeholder="With YOU-th" class="input-gothic w-full px-3 py-2 rounded-xl" />
         </div>
       </div>
       <div>
         <label class="text-ash block mb-1">Nome do Set *</label>
-        <input type="text" id="setNameInput" required placeholder="Withmuu Lucky Draw R1" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        <input type="text" id="setNameInput" list="setsDatalist" required placeholder="Withmuu Lucky Draw R1" class="input-gothic w-full px-3 py-2 rounded-xl" />
       </div>
       <div>
         <label class="text-ash block mb-1">Descrição do Set</label>
@@ -965,6 +1105,10 @@
   <!-- ===================================================================== -->
   <!-- MODAL: IMAGEM AMPLIADA                                                -->
   <!-- ===================================================================== -->
+  <datalist id="boxesDatalist"></datalist>
+  <datalist id="erasDatalist"></datalist>
+  <datalist id="setsDatalist"></datalist>
+
   <div id="imageLightboxModal" onclick="closeModal('imageLightboxModal')" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="max-w-3xl w-full space-y-2 text-center" onclick="event.stopPropagation()">
       <img id="lightboxImg" src="" alt="Referência do Set" class="max-h-[80vh] mx-auto rounded-2xl border border-amber-400/40 shadow-2xl" />
@@ -1148,7 +1292,7 @@
           clean.id = 'mem_' + crypto.randomUUID();
           window.state[getStateListKey(colName)].push(clean);
           persistLocalBackup();
-          window.refreshAllViews();
+          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
           return clean.id;
         }
         const ref = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', colName), clean);
@@ -1160,7 +1304,7 @@
           const idx = window.state[listKey].findIndex(x => x.id === id);
           if (idx >= 0) window.state[listKey][idx] = { ...window.state[listKey][idx], ...data };
           persistLocalBackup();
-          window.refreshAllViews();
+          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
           return;
         }
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id), data);
@@ -1170,7 +1314,7 @@
           const listKey = getStateListKey(colName);
           window.state[listKey] = window.state[listKey].filter(x => x.id !== id);
           persistLocalBackup();
-          window.refreshAllViews();
+          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
           return;
         }
         await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, id));
@@ -1181,13 +1325,13 @@
         if (db && currentUser) {
           await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), window.state.settings, { merge: true });
         }
-        window.refreshAllViews();
+        if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
       }
     };
 
-    async function bootFirebase() {
+    window.bootFirebase = async function bootFirebase() {
       restoreAnyLocalBackup();
-      window.refreshAllViews();
+      if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
       try {
         if (typeof __firebase_config === 'undefined') {
           if (window.state.orders.length === 0) loadMemoryFallback();
@@ -1214,7 +1358,7 @@
         console.warn('Usando modo local em memória:', e);
         if (window.state.orders.length === 0) loadMemoryFallback();
       }
-    }
+    };
 
     function attachFirestoreListeners() {
       const basePath = ['artifacts', appId, 'public', 'data'];
@@ -1224,7 +1368,7 @@
         (snap) => {
           window.state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           persistLocalBackup();
-          window.refreshAllViews();
+          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
         },
         (err) => console.warn('Aviso orders (fallback local ativo):', err.message)
       );
@@ -1234,7 +1378,7 @@
         (snap) => {
           window.state.joinersMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           persistLocalBackup();
-          window.refreshAllViews();
+          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
         },
         (err) => console.warn('Aviso joiners:', err.message)
       );
@@ -1244,7 +1388,7 @@
         (snap) => {
           window.state.boxesMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           persistLocalBackup();
-          window.refreshAllViews();
+          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
         },
         (err) => console.warn('Aviso boxes:', err.message)
       );
@@ -1254,7 +1398,7 @@
         (snap) => {
           window.state.setsMeta = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           persistLocalBackup();
-          window.refreshAllViews();
+          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
         },
         (err) => console.warn('Aviso sets:', err.message)
       );
@@ -1264,7 +1408,7 @@
         (snap) => {
           window.state.proofs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
           persistLocalBackup();
-          window.refreshAllViews();
+          if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
         },
         (err) => console.warn('Aviso proofs:', err.message)
       );
@@ -1275,7 +1419,7 @@
           if (snap.exists()) {
             window.state.settings = { ...window.state.settings, ...snap.data() };
             persistLocalBackup();
-            window.refreshAllViews();
+            if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
           }
         },
         (err) => console.warn('Aviso config:', err.message)
@@ -1287,10 +1431,8 @@
       window.state.boxesMeta = SEED_BOXES.map((b, i) => ({ id: 'mem_b_' + i, ...b }));
       window.state.setsMeta = SEED_SETS.map((s, i) => ({ id: 'mem_s_' + i, ...s }));
       persistLocalBackup();
-      window.refreshAllViews();
+      if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
     }
-
-    bootFirebase();
   </script>
 
   <!-- ===================================================================== -->
@@ -1340,6 +1482,11 @@
     }
 
     // ---- Cálculo de Multas por Vencimento (Item, Frete e Taxa separados) ----
+    function isLeftoverOrder(order) {
+      const j = (order?.joiner || '').trim().toLowerCase();
+      return Boolean(order?.isLeftover) || !j || j === '@' || j === 'sobra' || j === '@sobra' || j === 'disponivel' || j === 'disponível';
+    }
+
     function getDues(order) {
       const legacy = order.dueDate || '';
       return {
@@ -1425,12 +1572,14 @@
       if (!raw) return;
 
       const norm = raw.toLowerCase().replace(/^@/, '');
-      const matchedOrder = window.state.orders.find(o => (o.joiner || '').toLowerCase().replace(/^@/, '') === norm)
-        || window.state.orders.find(o => (o.joiner || '').toLowerCase().includes(norm));
+      if (norm === 'sobra' || norm === 'disponivel' || norm === 'disponível') {
+        openPublicLeftoversModal();
+        return;
+      }
+      const matchedOrder = window.state.orders.find(o => !isLeftoverOrder(o) && (o.joiner || '').toLowerCase().replace(/^@/, '') === norm)
+        || window.state.orders.find(o => !isLeftoverOrder(o) && (o.joiner || '').toLowerCase().includes(norm));
       const matchedJoinerMeta = window.state.joinersMeta.find(j =>
         (j.handle || '').toLowerCase().replace(/^@/, '') === norm ||
-        (j.displayName || '').toLowerCase() === norm ||
-        (j.handle || '').toLowerCase().includes(norm) ||
         (j.displayName || '').toLowerCase().includes(norm)
       );
 
@@ -1875,7 +2024,7 @@
     // ---- Painel Administrativo ----
     function switchAdminTab(tab) {
       window.state.currentAdminTab = tab;
-      ['orders', 'joiners', 'proofs', 'catalog', 'rules', 'settings'].forEach(t => {
+      ['orders', 'leftovers', 'joiners', 'proofs', 'catalog', 'rules', 'settings'].forEach(t => {
         document.getElementById('adminTab-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tabBtn-' + t);
         btn.className = t === tab
@@ -1888,9 +2037,11 @@
     function renderAdminPanel() {
       if (!window.state.isAdminAuthenticated) return;
 
-      // Global metrics
+      // Global metrics (exclui sobras ainda não atribuídas dos valores a receber)
       let totalExpected = 0, totalReceived = 0, totalPending = 0, totalFines = 0;
+      const leftoversCount = window.state.orders.filter(isLeftoverOrder).length;
       window.state.orders.forEach(o => {
+        if (isLeftoverOrder(o)) return;
         const b = getOrderPendingBreakdown(o);
         const item = parseFloat(o.itemPrice) || 0;
         const ship = parseFloat(o.intlShipping) || 0;
@@ -1902,6 +2053,8 @@
       });
       const pendingProofs = window.state.proofs.filter(p => p.status === 'pending').length;
       document.getElementById('pendingProofsBadge').textContent = pendingProofs;
+      const aLeftBadge = document.getElementById('adminLeftoversBadge');
+      if (aLeftBadge) aLeftBadge.textContent = leftoversCount;
       const allHandles = getAllUnifiedJoiners();
       const jBadge = document.getElementById('joinersCountBadge');
       if (jBadge) jBadge.textContent = allHandles.length;
@@ -1910,7 +2063,7 @@
         <div class="gothic-card rounded-2xl p-4"><span class="text-[11px] text-ash uppercase">Total Geral CEG</span><div class="text-lg font-bold text-white mt-0.5">${formatBRL(totalExpected)}</div></div>
         <div class="gothic-card rounded-2xl p-4"><span class="text-[11px] text-emerald-300 uppercase">Já Recebido</span><div class="text-lg font-bold text-emerald-300 mt-0.5">${formatBRL(totalReceived)}</div></div>
         <div class="gothic-card rounded-2xl p-4"><span class="text-[11px] text-rose-300 uppercase">A Receber</span><div class="text-lg font-bold text-rose-300 mt-0.5">${formatBRL(totalPending)}</div></div>
-        <div class="gothic-card rounded-2xl p-4"><span class="text-[11px] text-amber-300 uppercase">Multas Geradas</span><div class="text-lg font-bold text-amber-300 mt-0.5">${formatBRL(totalFines)}</div></div>
+        <div class="gothic-card rounded-2xl p-4"><span class="text-[11px] text-amber-300 uppercase">Sobras Disponíveis</span><div class="text-lg font-bold text-amber-300 mt-0.5">${leftoversCount} card(s)</div></div>
         <div class="gothic-card rounded-2xl p-4"><span class="text-[11px] text-purple-300 uppercase">Comprovantes Pendentes</span><div class="text-lg font-bold text-purple-300 mt-0.5">${pendingProofs}</div></div>
       `;
 
@@ -1920,6 +2073,7 @@
       syncSelectOptions('adminFilterSet', [...new Set(window.state.orders.map(o => o.set).filter(Boolean))], 'Todos os Sets');
 
       renderAdminOrdersTab();
+      renderAdminLeftoversTab();
       renderAdminJoinersTab();
       renderAdminProofsTab();
       renderAdminCatalogTab();
@@ -1927,47 +2081,234 @@
       loadAdminSettingsForm();
     }
 
-    // ---- Regras & Tutoriais (Público e Admin) ----
-    function openPublicRulesModal(defaultTab = 'rules') {
-      document.getElementById('publicRulesBody').textContent = window.state.settings.rulesText || 'Nenhuma regra cadastrada ainda.';
-      document.getElementById('publicTutorialBody').textContent = window.state.settings.tutorialText || 'Nenhum tutorial cadastrado ainda.';
-      switchPublicRulesTab(defaultTab);
-      document.getElementById('publicRulesModal').classList.remove('hidden');
+    // ---- Cadastro de Set estilo Planilha & Gestão de Sobras ----
+    function openSetGridModal(prefill = null) {
+      document.getElementById('gridBoxInput').value = prefill?.box || '';
+      document.getElementById('gridEraInput').value = prefill?.era || '';
+      document.getElementById('gridSetInput').value = prefill?.name || '';
+      document.getElementById('gridDefaultPrice').value = '0';
+      document.getElementById('gridDefaultShip').value = '0';
+      document.getElementById('gridDefaultTax').value = '0';
+      document.getElementById('gridDueItem').value = '';
+      document.getElementById('gridDueShip').value = '';
+      document.getElementById('gridDueTax').value = '';
+
+      const tbody = document.getElementById('setGridRowsBody');
+      tbody.innerHTML = '';
+      for (let i = 0; i < 4; i++) addSetGridMemberRow();
+      document.getElementById('setGridModal').classList.remove('hidden');
     }
 
-    function switchPublicRulesTab(tab) {
-      const isRules = tab === 'rules';
-      document.getElementById('publicRulesBody').classList.toggle('hidden', !isRules);
-      document.getElementById('publicTutorialBody').classList.toggle('hidden', isRules);
-      document.getElementById('rulesModalTabRules').className = isRules
-        ? 'px-4 py-2 rounded-xl font-bold bg-crimson text-white'
-        : 'px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
-      document.getElementById('rulesModalTabTutorial').className = !isRules
-        ? 'px-4 py-2 rounded-xl font-bold bg-crimson text-white'
-        : 'px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
+    function addSetGridMemberRow(memberName = '', joiner = '', price = null, desc = '') {
+      const tbody = document.getElementById('setGridRowsBody');
+      const defPrice = price !== null ? price : (parseFloat(document.getElementById('gridDefaultPrice')?.value) || 0);
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-white/5';
+      tr.innerHTML = `
+        <td class="p-2"><input type="text" data-col="member" value="${escapeHtml(memberName)}" placeholder="Ex.: Nayeon" class="input-gothic w-full px-2.5 py-1.5 rounded-lg text-xs" /></td>
+        <td class="p-2"><input type="text" data-col="joiner" list="joinersDatalist" value="${escapeHtml(joiner)}" placeholder="@participante (vazio = Sobra)" class="input-gothic w-full px-2.5 py-1.5 rounded-lg text-xs" /></td>
+        <td class="p-2"><input type="number" step="0.01" data-col="price" value="${defPrice}" class="input-gothic w-full px-2.5 py-1.5 rounded-lg text-xs" /></td>
+        <td class="p-2"><input type="text" data-col="desc" value="${escapeHtml(desc)}" placeholder="Opcional" class="input-gothic w-full px-2.5 py-1.5 rounded-lg text-xs" /></td>
+        <td class="p-2 text-center"><button type="button" onclick="this.closest('tr').remove()" class="px-2 py-1 rounded bg-rose-950 text-rose-300">✕</button></td>
+      `;
+      tbody.appendChild(tr);
     }
 
-    function loadAdminRulesForm() {
-      const rEl = document.getElementById('adminRulesTextInput');
-      const tEl = document.getElementById('adminTutorialTextInput');
-      if (rEl && document.activeElement !== rEl) rEl.value = window.state.settings.rulesText || '';
-      if (tEl && document.activeElement !== tEl) tEl.value = window.state.settings.tutorialText || '';
+    function fillPresetMembers(members) {
+      const tbody = document.getElementById('setGridRowsBody');
+      tbody.innerHTML = '';
+      members.forEach(m => addSetGridMemberRow(m, '', null, ''));
     }
 
-    async function saveAdminRulesContent(e) {
-      e.preventDefault();
-      await window.fb.saveSettings({
-        rulesText: document.getElementById('adminRulesTextInput').value.trim(),
-        tutorialText: document.getElementById('adminTutorialTextInput').value.trim()
+    function syncGridDefaultValues() {
+      const val = parseFloat(document.getElementById('gridDefaultPrice')?.value) || 0;
+      document.querySelectorAll('#setGridRowsBody input[data-col="price"]').forEach(inp => {
+        if (!inp.value || parseFloat(inp.value) === 0) inp.value = val;
       });
-      showToast('Regras e Tutoriais atualizados com sucesso!', 'success');
     }
 
-    // ---- Gestão e Edição de Joiners (Aba Admin) ----
+    async function saveSetGridRows(e) {
+      e.preventDefault();
+      const box = document.getElementById('gridBoxInput').value.trim();
+      const era = document.getElementById('gridEraInput').value.trim();
+      const set = document.getElementById('gridSetInput').value.trim();
+      const defShip = parseFloat(document.getElementById('gridDefaultShip').value) || 0;
+      const defTax = parseFloat(document.getElementById('gridDefaultTax').value) || 0;
+      const dueItem = document.getElementById('gridDueItem').value;
+      const dueShipping = document.getElementById('gridDueShip').value;
+      const dueCustoms = document.getElementById('gridDueTax').value;
+
+      const rows = Array.from(document.querySelectorAll('#setGridRowsBody tr'));
+      let savedCount = 0;
+      let leftoversAdded = 0;
+
+      for (const tr of rows) {
+        const member = tr.querySelector('[data-col="member"]').value.trim();
+        if (!member) continue;
+        let joiner = tr.querySelector('[data-col="joiner"]').value.trim();
+        const price = parseFloat(tr.querySelector('[data-col="price"]').value) || 0;
+        const desc = tr.querySelector('[data-col="desc"]').value.trim();
+
+        const isLeftover = !joiner || joiner === '@' || joiner.toLowerCase() === 'sobra';
+        if (!isLeftover && !joiner.startsWith('@')) joiner = '@' + joiner;
+        if (isLeftover) {
+          joiner = 'SOBRA';
+          leftoversAdded++;
+        }
+
+        await window.fb.add('orders', {
+          joiner,
+          isLeftover,
+          itemCode: member,
+          cardDesc: desc,
+          box,
+          era,
+          set,
+          itemPrice: price,
+          intlShipping: defShip,
+          customsFee: defTax,
+          dueItem,
+          dueShipping,
+          dueCustoms,
+          itemPaid: false,
+          intlShippingPaid: false,
+          customsPaid: false
+        });
+        savedCount++;
+      }
+
+      if (savedCount === 0) {
+        showToast('Adicione pelo menos 1 membro na grade antes de salvar.', 'error');
+        return;
+      }
+
+      // Garante que o Set exista no catálogo
+      const existsSet = window.state.setsMeta.find(s => s.box === box && s.era === era && s.name === set);
+      if (!existsSet) {
+        await window.fb.add('sets', { box, era, name: set, description: '', imageUrl: '', coverUrl: '' });
+      }
+      const existsBox = window.state.boxesMeta.find(b => (b.name || '').toLowerCase() === box.toLowerCase());
+      if (!existsBox && box) {
+        await window.fb.add('boxes', { name: box, status: 'em andamento', notes: '' });
+      }
+
+      closeModal('setGridModal');
+      showToast(`Set "${set}" criado com ${savedCount} card(s) (${leftoversAdded} sobra(s))!`, 'success');
+    }
+
+    function renderAdminLeftoversTab() {
+      const container = document.getElementById('adminLeftoversList');
+      if (!container) return;
+      const q = (document.getElementById('adminLeftoverSearch')?.value || '').trim().toLowerCase();
+      const leftovers = window.state.orders.filter(o => isLeftoverOrder(o) && (
+        !q || [o.itemCode, o.cardDesc, o.box, o.era, o.set].some(v => (v || '').toLowerCase().includes(q))
+      ));
+
+      if (leftovers.length === 0) {
+        container.innerHTML = `<div class="gothic-card rounded-2xl p-8 text-center text-xs text-ash md:col-span-3">Nenhuma sobra disponível no momento! Todos os cards têm dono 🎉</div>`;
+        return;
+      }
+
+      container.innerHTML = leftovers.map(o => `
+        <div class="gothic-card rounded-2xl p-4 space-y-3 text-xs flex flex-col justify-between border border-amber-400/25">
+          <div class="flex gap-3">
+            ${o.itemImageUrl
+              ? `<img src="${escapeHtml(o.itemImageUrl)}" onclick="openImageLightbox('${escapeHtml(o.itemImageUrl)}', '${escapeHtml(o.itemCode)}', true)" class="w-14 photocard-635x85 cursor-zoom-in shrink-0" />`
+              : `<div class="w-14 photocard-635x85-empty flex items-center justify-center text-[9px] text-amber-200 text-center shrink-0">SOBRA</div>`}
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <strong class="text-white text-sm truncate">${escapeHtml(o.itemCode)}</strong>
+                <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-bold shrink-0">${formatBRL(o.itemPrice)}</span>
+              </div>
+              <div class="text-purple-200 truncate">🃏 ${escapeHtml(o.set)} · ${escapeHtml(o.era)}</div>
+              <div class="text-ash truncate">📦 ${escapeHtml(o.box)}</div>
+              ${o.cardDesc ? `<div class="text-ash italic truncate">${escapeHtml(o.cardDesc)}</div>` : ''}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 pt-2 border-t border-white/10">
+            <input type="text" id="assignInput-${o.id}" list="joinersDatalist" placeholder="@quem pegou..." class="input-gothic flex-1 px-2.5 py-1.5 rounded-lg text-xs" />
+            <button type="button" onclick="assignLeftoverToJoiner('${o.id}')" class="btn-crimson px-3 py-1.5 rounded-lg font-bold text-white shrink-0">Atribuir</button>
+            <button type="button" onclick="window.fb.del('orders', '${o.id}')" class="px-2 py-1.5 rounded-lg bg-rose-950 text-rose-300" title="Excluir sobra">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function assignLeftoverToJoiner(orderId) {
+      const inp = document.getElementById('assignInput-' + orderId);
+      let handle = (inp?.value || '').trim();
+      if (!handle) {
+        showToast('Digite o @ da participante que pegou esta sobra.', 'error');
+        return;
+      }
+      if (!handle.startsWith('@')) handle = '@' + handle;
+      await window.fb.update('orders', orderId, { joiner: handle, isLeftover: false });
+      showToast(`Sobra atribuída para ${handle}!`, 'success');
+    }
+
+    function openPublicLeftoversModal() {
+      const leftovers = window.state.orders.filter(isLeftoverOrder);
+      const boxes = [...new Set(leftovers.map(o => o.box).filter(Boolean))];
+      const sel = document.getElementById('publicLeftoverBoxFilter');
+      sel.innerHTML = '<option value="">Todas as Caixas</option>' + boxes.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      renderPublicLeftoversModal();
+      document.getElementById('publicLeftoversModal').classList.remove('hidden');
+    }
+
+    function renderPublicLeftoversModal() {
+      const q = (document.getElementById('publicLeftoverSearch')?.value || '').trim().toLowerCase();
+      const bx = document.getElementById('publicLeftoverBoxFilter')?.value || '';
+      const list = window.state.orders.filter(o => isLeftoverOrder(o) &&
+        (!bx || o.box === bx) &&
+        (!q || [o.itemCode, o.cardDesc, o.box, o.era, o.set].some(v => (v || '').toLowerCase().includes(q)))
+      );
+
+      const grid = document.getElementById('publicLeftoversGrid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="sm:col-span-3 p-8 text-center text-ash">Nenhuma sobra disponível com esse filtro no momento.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(o => {
+        const claimMsg = `Oi! Quero pegar a sobra: ${o.itemCode} (${o.set} - ${o.era} / ${o.box}) - ${formatBRL(o.itemPrice)}`;
+        return `
+          <div class="rounded-2xl bg-black/35 border border-amber-400/25 p-3.5 flex flex-col justify-between gap-3">
+            <div class="flex gap-3">
+              ${o.itemImageUrl
+                ? `<img src="${escapeHtml(o.itemImageUrl)}" onclick="openImageLightbox('${escapeHtml(o.itemImageUrl)}', '${escapeHtml(o.itemCode)}', true)" class="w-16 photocard-635x85 cursor-zoom-in shrink-0" />`
+                : `<div class="w-16 photocard-635x85-empty flex items-center justify-center text-[9px] text-amber-200 text-center shrink-0">63,5×85<br/>SOBRA</div>`}
+              <div class="min-w-0 flex-1 space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">DISPONÍVEL</span>
+                <strong class="text-white text-sm block truncate">${escapeHtml(o.itemCode)}</strong>
+                <div class="text-purple-200 truncate">${escapeHtml(o.set)} · ${escapeHtml(o.era)}</div>
+                <div class="text-ash truncate">📦 ${escapeHtml(o.box)}</div>
+                ${o.cardDesc ? `<div class="text-ash italic truncate">${escapeHtml(o.cardDesc)}</div>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-white/10">
+              <strong class="text-pink-300 text-sm">${formatBRL(o.itemPrice)}</strong>
+              <button type="button" onclick="copyLeftoverClaim('${escapeHtml(claimMsg)}')" class="btn-amethyst px-3 py-1.5 rounded-xl font-semibold text-white">📋 Copiar Pedido</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyLeftoverClaim(text) {
+      const tmp = document.createElement('textarea');
+      tmp.value = text;
+      document.body.appendChild(tmp);
+      tmp.select();
+      document.execCommand('copy');
+      tmp.remove();
+      showToast('Texto do pedido copiado! Cole no DM/WhatsApp da ADM para reservar.', 'success');
+    }
+
     function getAllUnifiedJoiners() {
       const map = new Map();
       window.state.joinersMeta.forEach(j => {
-        if (!j.handle) return;
+        if (!j.handle || isLeftoverOrder({ joiner: j.handle })) return;
         map.set(j.handle.toLowerCase(), {
           id: j.id,
           handle: j.handle,
@@ -1977,7 +2318,7 @@
         });
       });
       window.state.orders.forEach(o => {
-        if (!o.joiner) return;
+        if (!o.joiner || isLeftoverOrder(o)) return;
         const key = o.joiner.toLowerCase();
         if (!map.has(key)) {
           map.set(key, { id: '', handle: o.joiner, displayName: '', contact: '', notes: '' });
@@ -2192,9 +2533,10 @@
                                     <label class="cursor-pointer px-1.5 py-0.5 rounded bg-pink-950/80 hover:bg-pink-900 text-pink-200 border border-pink-400/35 text-[10px]" title="Foto photocard 63,5×85 mm">
                                       📷
                                       <input type="file" accept="image/*" onchange="uploadSingleItemPhotocard(event, '${r.id}')" class="hidden" />
-                                    </label>
-                                    ${r.itemImageUrl ? `<button type="button" onclick="window.fb.update('orders', '${r.id}', { itemImageUrl: '' })" class="px-1 py-0.5 rounded bg-rose-950 text-rose-300 text-[10px]" title="Remover foto">✕</button>` : ''}
-                                  </div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold ${isLeftoverOrder(r) ? 'text-amber-300' : 'text-pink-300'}">${isLeftoverOrder(r) ? '✨ SOBRA DISPONÍVEL' : escapeHtml(r.joiner)}</span>
+                          ${isLeftoverOrder(r) ? `<button type="button" onclick="switchAdminTab('leftovers')" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[10px]">Atribuir @</button>` : ''}
+                        </div>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
                                   <div>
@@ -2450,15 +2792,30 @@
     async function saveAdminBox(e) {
       e.preventDefault();
       const id = document.getElementById('editBoxId').value;
+      const prevBox = id ? window.state.boxesMeta.find(b => b.id === id) : null;
+      const newName = document.getElementById('boxNameInput').value.trim();
       const payload = {
-        name: document.getElementById('boxNameInput').value.trim(),
+        name: newName,
         status: document.getElementById('boxStatusInput').value,
         notes: document.getElementById('boxNotesInput').value.trim()
       };
-      if (id) await window.fb.update('boxes', id, payload);
-      else await window.fb.add('boxes', payload);
+      if (id) {
+        await window.fb.update('boxes', id, payload);
+        if (prevBox && prevBox.name && prevBox.name !== newName) {
+          for (const s of window.state.setsMeta.filter(x => x.box === prevBox.name)) {
+            await window.fb.update('sets', s.id, { box: newName });
+          }
+          for (const o of window.state.orders.filter(x => x.box === prevBox.name)) {
+            await window.fb.update('orders', o.id, { box: newName });
+          }
+        }
+      } else {
+        const dup = window.state.boxesMeta.find(b => (b.name || '').toLowerCase() === newName.toLowerCase());
+        if (dup) await window.fb.update('boxes', dup.id, payload);
+        else await window.fb.add('boxes', payload);
+      }
       closeModal('boxModal');
-      showToast('Caixa salva!', 'success');
+      showToast('Caixa salva e sincronizada com Sets e Cards!', 'success');
     }
 
     function openSetModal(setObj = null) {
@@ -2492,6 +2849,10 @@
       };
       if (id) await window.fb.update('sets', id, payload);
       else await window.fb.add('sets', payload);
+      const existsBox = window.state.boxesMeta.find(b => (b.name || '').toLowerCase() === payload.box.toLowerCase());
+      if (!existsBox && payload.box) {
+        await window.fb.add('boxes', { name: payload.box, status: 'em andamento', notes: '' });
+      }
       closeModal('setModal');
       showToast('Set salvo com sucesso!', 'success');
     }
@@ -2763,12 +3124,35 @@
 
     // ---- Atualização Reativa Global ----
     window.refreshAllViews = function () {
-      const fromOrders = window.state.orders.map(o => o.joiner).filter(Boolean);
+      const activeOrders = window.state.orders.filter(o => !isLeftoverOrder(o));
+      const leftoverOrders = window.state.orders.filter(isLeftoverOrder);
+      const fromOrders = activeOrders.map(o => o.joiner).filter(Boolean);
       const fromMeta = window.state.joinersMeta.map(j => j.handle).filter(Boolean);
       const uniqueJoiners = [...new Set([...fromOrders, ...fromMeta])].sort();
-      const uniqueBoxes = [...new Set(window.state.orders.map(o => o.box).filter(Boolean))];
-      document.getElementById('publicDbStats').textContent = `${window.state.orders.length} cards · ${uniqueBoxes.length} caixas · ${uniqueJoiners.length} participantes`;
+      const uniqueBoxes = [...new Set([
+        ...window.state.boxesMeta.map(b => b.name),
+        ...window.state.setsMeta.map(s => s.box),
+        ...window.state.orders.map(o => o.box)
+      ].filter(Boolean))].sort();
+      const uniqueEras = [...new Set([
+        ...window.state.setsMeta.map(s => s.era),
+        ...window.state.orders.map(o => o.era)
+      ].filter(Boolean))].sort();
+      const uniqueSets = [...new Set([
+        ...window.state.setsMeta.map(s => s.name),
+        ...window.state.orders.map(o => o.set)
+      ].filter(Boolean))].sort();
+
+      document.getElementById('publicDbStats').textContent = `${activeOrders.length} cards · ${uniqueBoxes.length} caixas · ${uniqueJoiners.length} participantes · ${leftoverOrders.length} sobra(s)`;
+      const pubLeftBadge = document.getElementById('publicLeftoversBadge');
+      if (pubLeftBadge) pubLeftBadge.textContent = leftoverOrders.length;
       document.getElementById('joinersDatalist').innerHTML = uniqueJoiners.map(j => `<option value="${escapeHtml(j)}"></option>`).join('');
+      const bList = document.getElementById('boxesDatalist');
+      if (bList) bList.innerHTML = uniqueBoxes.map(b => `<option value="${escapeHtml(b)}"></option>`).join('');
+      const eList = document.getElementById('erasDatalist');
+      if (eList) eList.innerHTML = uniqueEras.map(er => `<option value="${escapeHtml(er)}"></option>`).join('');
+      const sList = document.getElementById('setsDatalist');
+      if (sList) sList.innerHTML = uniqueSets.map(st => `<option value="${escapeHtml(st)}"></option>`).join('');
 
       if (window.state.activeJoiner) {
         populateHomeCascadeFilters();
@@ -2778,6 +3162,14 @@
         renderAdminPanel();
       }
     };
+
+    if (typeof window.bootFirebase === 'function') {
+      window.bootFirebase();
+    } else {
+      window.addEventListener('DOMContentLoaded', () => {
+        if (typeof window.bootFirebase === 'function') window.bootFirebase();
+      });
+    }
   </script>
 </body>
 </html>
