@@ -397,7 +397,199 @@
       </div>
     </section>
 
-    <!-- ABA 4: REGRAS DE MULTA & CONFIGURAÇÕES -->
+    <!-- Conteúdo completo do Joiner após a busca -->
+    <section id="homeJoinerContent" class="hidden space-y-6 animate-in">
+      <div id="homeJoinerSummary" class="summary-strip"></div>
+
+      <!-- Barra de filtros e botão de comprovante -->
+      <div class="gothic-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 toolbar">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <input type="search" id="homeSearchBoxInput" oninput="renderHomeJoinerView()" placeholder="Buscar caixa..." class="input-gothic px-3 py-2 text-xs min-w-[150px]" />
+          <select id="homeFilterBox" onchange="onHomeBoxFilterChange()" class="input-gothic"><option value="">Todas as Caixas</option></select>
+          <select id="homeFilterEra" onchange="onHomeEraFilterChange()" class="input-gothic"><option value="">Todas as Eras</option></select>
+          <select id="homeFilterSet" onchange="renderHomeJoinerView()" class="input-gothic"><option value="">Todos os Sets</option></select>
+          <select id="homeFilterPay" onchange="renderHomeJoinerView()" class="input-gothic">
+            <option value="all">Todos os Status</option>
+            <option value="pending">Pendentes</option>
+            <option value="paid">Quitados</option>
+          </select>
+        </div>
+        <button type="button" onclick="openProofModal()" class="btn-crimson px-4 py-2 text-xs shrink-0">
+          🧾 Enviar Comprovante PIX
+        </button>
+      </div>
+
+      <!-- Caixas expansíveis -> Eras -> Sets -> Photocards -->
+      <div id="homeHierarchyContainer" class="space-y-4"></div>
+
+      <!-- Histórico de Comprovantes do Joiner -->
+      <div class="gothic-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">🧾 Meus Comprovantes Enviados</h3>
+          <span id="homeProofsCount" class="text-xs text-ash">0 registros</span>
+        </div>
+        <div id="homeJoinerProofsList" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: LOGIN DO ADMINISTRADOR                                        -->
+  <!-- ===================================================================== -->
+  <section id="view-admin-login" class="hidden max-w-md mx-auto px-4 py-14 animate-in">
+    <form onsubmit="handleAdminLogin(event)" class="gothic-card rounded-3xl p-7 space-y-5 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-pink-500/15 border border-pink-400/30 grid place-items-center text-pink-300 text-xl">🔐</div>
+      <div>
+        <h2 class="text-xl font-extrabold text-white">Acesso Administrativo</h2>
+        <p class="text-xs text-ash mt-1">Digite a senha da administração para gerenciar caixas, sets, joiners e pagamentos.</p>
+      </div>
+      <input type="password" id="adminPasswordInput" required placeholder="Senha do administrador" class="input-gothic w-full px-4 py-3 text-sm text-center" />
+      <div class="flex gap-2">
+        <button type="button" onclick="navigateTo('home')" class="flex-1 py-2.5 rounded-full border border-white/15 text-xs font-semibold text-ash hover:text-white">Voltar</button>
+        <button type="submit" class="flex-1 btn-crimson py-2.5 text-xs">Entrar no Painel</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: PAINEL ADMINISTRATIVO COMPLETO                                -->
+  <!-- ===================================================================== -->
+  <main id="view-admin" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-7 space-y-6 animate-in">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-widest text-pink-300">Administração Dark Bloom</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Painel de Controle da CEG</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openSetGridModal()" class="btn-crimson px-4 py-2 text-xs">🃏 Novo Set (Grade de Membros)</button>
+        <button type="button" onclick="openNewOrderModal()" class="btn-amethyst px-3.5 py-2 rounded-full text-xs font-semibold text-white">+ Card Avulso</button>
+        <button type="button" onclick="document.getElementById('bulkImportModal').classList.remove('hidden')" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-semibold text-white">📥 Importar Planilha</button>
+        <button type="button" onclick="logoutAdmin()" class="px-3.5 py-2 rounded-full border border-rose-500/40 text-xs font-semibold text-rose-300 hover:bg-rose-950/60">Sair</button>
+      </div>
+    </div>
+
+    <!-- Métricas Globais -->
+    <div id="adminMetricsRow" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+
+    <!-- Navegação de Abas do Admin -->
+    <div class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+      <button type="button" id="tabBtn-orders" onclick="switchAdminTab('orders')" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold bg-crimson text-white">🃏 Pedidos &amp; Caixas</button>
+      <button type="button" id="tabBtn-leftovers" onclick="switchAdminTab('leftovers')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">✨ Sobras (<span id="adminLeftoversBadge">0</span>)</button>
+      <button type="button" id="tabBtn-joiners" onclick="switchAdminTab('joiners')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">👥 Joiners (<span id="joinersCountBadge">0</span>)</button>
+      <button type="button" id="tabBtn-proofs" onclick="switchAdminTab('proofs')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🧾 Comprovantes (<span id="pendingProofsBadge">0</span>)</button>
+      <button type="button" id="tabBtn-catalog" onclick="switchAdminTab('catalog')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📦 Caixas &amp; Sets</button>
+      <button type="button" id="tabBtn-feedbacks" onclick="switchAdminTab('feedbacks')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">💌 Feedbacks (<span id="adminFeedbacksBadge">0</span>)</button>
+      <button type="button" id="tabBtn-rules" onclick="switchAdminTab('rules')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📖 Regras &amp; Tutoriais</button>
+      <button type="button" id="tabBtn-settings" onclick="switchAdminTab('settings')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">⚙️ Regras de Multa &amp; Senha</button>
+    </div>
+
+    <!-- ABA 1: PEDIDOS & CAIXAS -->
+    <section id="adminTab-orders" class="space-y-4">
+      <div class="gothic-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+        <input type="search" id="adminSearchInput" oninput="renderAdminOrdersTab()" placeholder="Buscar @, card, caixa, set..." class="input-gothic px-3 py-2" />
+        <select id="adminFilterBox" onchange="renderAdminOrdersTab()" class="input-gothic px-3 py-2"><option value="">Todas as Caixas</option></select>
+        <select id="adminFilterEra" onchange="renderAdminOrdersTab()" class="input-gothic px-3 py-2"><option value="">Todas as Eras</option></select>
+        <select id="adminFilterSet" onchange="renderAdminOrdersTab()" class="input-gothic px-3 py-2"><option value="">Todos os Sets</option></select>
+        <select id="adminFilterStatus" onchange="renderAdminOrdersTab()" class="input-gothic px-3 py-2">
+          <option value="all">Todos os Pagamentos</option>
+          <option value="pending">Com Saldo Pendente</option>
+          <option value="overdue">Em Atraso (Vencidos)</option>
+          <option value="paid">100% Quitados</option>
+        </select>
+      </div>
+
+      <!-- Barra de Ações em Lote -->
+      <div id="bulkActionToolbar" class="hidden gothic-card rounded-2xl p-3.5 border border-pink-400/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-bold text-pink-300"><span id="selectedCountLabel">0</span> card(s) selecionado(s)</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="applyBulkPayment('itemPaid', true)" class="px-2.5 py-1 rounded-lg bg-emerald-600/80 text-white font-semibold">✓ Quitar Item</button>
+          <button type="button" onclick="applyBulkPayment('intlShippingPaid', true)" class="px-2.5 py-1 rounded-lg bg-emerald-600/80 text-white font-semibold">✓ Quitar Frete</button>
+          <button type="button" onclick="applyBulkPayment('customsPaid', true)" class="px-2.5 py-1 rounded-lg bg-emerald-600/80 text-white font-semibold">✓ Quitar Taxa</button>
+          <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-purple-600/80 text-white font-semibold">
+            📷 Foto 63,5×85 em Lote
+            <input type="file" accept="image/*" onchange="applyBulkPhotocardImage(event)" class="hidden" />
+          </label>
+          <input type="text" id="bulkMoveBox" list="boxesDatalist" placeholder="Mover Caixa" class="input-gothic px-2 py-1 text-xs w-28" />
+          <input type="text" id="bulkMoveEra" list="erasDatalist" placeholder="Mover Era" class="input-gothic px-2 py-1 text-xs w-24" />
+          <input type="text" id="bulkMoveSet" list="setsDatalist" placeholder="Mover Set" class="input-gothic px-2 py-1 text-xs w-24" />
+          <button type="button" onclick="applyBulkMove()" class="btn-amethyst px-2.5 py-1 rounded-lg font-semibold">Mover</button>
+          <button type="button" onclick="bulkDeleteSelectedOrders()" class="px-2.5 py-1 rounded-lg bg-rose-900 text-rose-100 font-semibold">🗑️ Excluir</button>
+          <button type="button" onclick="clearOrderSelection()" class="px-2 py-1 rounded-lg bg-white/10 text-ash">Limpar</button>
+        </div>
+      </div>
+
+      <div id="adminHierarchyList" class="space-y-4"></div>
+    </section>
+
+    <!-- ABA 2: SOBRAS DISPONÍVEIS -->
+    <section id="adminTab-leftovers" class="hidden space-y-4">
+      <div class="gothic-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div>
+          <h3 class="text-base font-bold text-white">✨ Sobras Disponíveis nas CEGs</h3>
+          <p class="text-ash">Atribua rapidamente os photocards que sobraram assim que uma participante reservar.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="search" id="adminLeftoverSearch" oninput="renderAdminLeftoversTab()" placeholder="Buscar membro, set ou caixa..." class="input-gothic px-3 py-2 text-xs" />
+          <button type="button" onclick="openSetGridModal()" class="btn-crimson px-4 py-2 text-xs">+ Criar Set / Sobras</button>
+        </div>
+      </div>
+      <div id="adminLeftoversList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ABA 3: JOINERS (PARTICIPANTES) -->
+    <section id="adminTab-joiners" class="hidden space-y-4">
+      <div class="gothic-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div>
+          <h3 class="text-base font-bold text-white">👥 Participantes (Joiners)</h3>
+          <p class="text-ash">Cadastre contatos, endereços ou edite o @ (atualizando todos os pedidos vinculados).</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="search" id="adminJoinerSearch" oninput="renderAdminJoinersTab()" placeholder="Buscar @, nome ou contato..." class="input-gothic px-3 py-2 text-xs" />
+          <button type="button" onclick="openJoinerModal()" class="btn-crimson px-4 py-2 text-xs">+ Novo Joiner</button>
+        </div>
+      </div>
+      <div id="adminJoinersList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ABA 4: COMPROVANTES PIX -->
+    <section id="adminTab-proofs" class="hidden space-y-4">
+      <div class="gothic-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div>
+          <h3 class="text-base font-bold text-white">🧾 Conferência de Comprovantes PIX</h3>
+          <p class="text-ash">Aprove comprovantes para quitar os itens automaticamente ou recuse com observação.</p>
+        </div>
+        <select id="adminProofStatusFilter" onchange="renderAdminProofsTab()" class="input-gothic px-3 py-2 text-xs">
+          <option value="pending">Pendentes de Análise</option>
+          <option value="approved">Aprovados</option>
+          <option value="rejected">Recusados</option>
+          <option value="all">Todos</option>
+        </select>
+      </div>
+      <div id="adminProofsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ABA 5: CAIXAS & SETS -->
+    <section id="adminTab-catalog" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="gothic-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">📦 Caixas Cadastradas</h3>
+          <button type="button" onclick="openBoxModal()" class="btn-crimson px-3.5 py-1.5 text-xs">+ Nova Caixa</button>
+        </div>
+        <div id="adminBoxesList" class="space-y-2"></div>
+      </div>
+      <div class="gothic-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">🃏 Sets &amp; Capas</h3>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="openSetGridModal()" class="btn-crimson px-3 py-1.5 text-xs">+ Grade Membros</button>
+            <button type="button" onclick="openSetModal()" class="btn-amethyst px-3 py-1.5 rounded-full text-xs font-semibold">+ Capa/Desc.</button>
+          </div>
+        </div>
+        <div id="adminSetsList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ABA 6: REGRAS DE MULTA & CONFIGURAÇÕES -->
     <section id="adminTab-settings" class="hidden max-w-2xl">
       <form onsubmit="saveAdminSettings(event)" class="gothic-card rounded-3xl p-6 space-y-4">
         <h3 class="text-lg font-bold text-white">⚙️ Regras de Atraso, Multas e Segurança</h3>
@@ -454,8 +646,8 @@
             <textarea id="adminRulesTextInput" rows="10" placeholder="Escreva aqui as regras de pagamento, prazos, multas, envio nacional..." class="input-gothic w-full p-3 rounded-xl leading-relaxed"></textarea>
           </div>
           <div class="space-y-1.5">
-            <label class="block font-bold text-purple-300">🎓 Tutorial de Como Usar o Portal &amp; Pagar</label>
-            <textarea id="adminTutorialTextInput" rows="10" placeholder="Explique passo a passo como consultar o @, filtrar caixas e anexar o comprovante PIX..." class="input-gothic w-full p-3 rounded-xl leading-relaxed"></textarea>
+            <label class="block font-bold text-purple-300">🎓 Tutorial Passo a Passo para Participantes</label>
+            <textarea id="adminTutorialTextInput" rows="10" placeholder="Explique como buscar o @, conferir valores e enviar comprovantes..." class="input-gothic w-full p-3 rounded-xl leading-relaxed"></textarea>
           </div>
         </div>
 
@@ -465,7 +657,7 @@
       </form>
     </section>
 
-    <!-- ABA 6: FEEDBACKS (ADMIN) -->
+    <!-- ABA 8: FEEDBACKS (ADMIN) -->
     <section id="adminTab-feedbacks" class="hidden space-y-4">
       <div class="gothic-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
@@ -489,8 +681,8 @@
     <div class="gothic-card rounded-3xl max-w-4xl w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div>
-          <span class="text-[11px] uppercase tracking-widest text-purple-300 font-bold">Experiência das Participantes</span>
-          <h3 class="text-lg font-bold text-white">💌 Feedbacks &amp; Recebidos Dark Bloom</h3>
+          <span class="text-[11px] uppercase tracking-widest text-purple-300 font-bold">Comunidade Dark Bloom</span>
+          <h3 class="text-lg font-bold text-white">💌 Feedbacks das Participantes</h3>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="openFeedbackFormModal(false)" class="btn-crimson px-4 py-2 rounded-xl font-bold text-white">✍️ Deixar meu Feedback</button>
@@ -500,58 +692,145 @@
 
       <div id="publicFeedbacksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[62vh] overflow-y-auto pr-1"></div>
 
-      <div class="flex justify-between items-center pt-2 border-t border-white/10">
-        <span class="text-ash">Já recebeu seus photocards? Compartilhe sua experiência com a gente!</span>
-        <button type="button" onclick="closeModal('publicFeedbacksModal')" class="px-5 py-2 rounded-xl border border-white/10 text-ash hover:text-white">Fechar</button>
+      <div class="flex justify-end pt-2 border-t border-white/10">
+        <button type="button" onclick="closeModal('publicFeedbacksModal')" class="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/15 font-semibold text-white">Fechar</button>
       </div>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL: CADASTRAR / ENVIAR FEEDBACK (JOINER & ADMIN)                   -->
+  <!-- MODAL: FORMULÁRIO DE FEEDBACK (JOINER & ADMIN)                        -->
   <!-- ===================================================================== -->
-  <div id="feedbackFormModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <form onsubmit="submitFeedbackForm(event)" class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 my-8 text-xs">
+  <div id="feedbackFormModal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <form onsubmit="saveFeedbackSubmit(event)" class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <h3 id="feedbackFormHeading" class="text-base font-bold text-white">💌 Enviar Feedback</h3>
-        <button type="button" onclick="closeModal('feedbackFormModal')" class="text-ash hover:text-white">✕</button>
+        <button type="button" onclick="closeModal('feedbackFormModal')" class="text-ash hover:text-white text-base">✕</button>
       </div>
       <input type="hidden" id="editFeedbackId" />
+      <input type="hidden" id="feedbackIsAdminSource" value="0" />
+
       <div>
-        <label class="text-ash block mb-1">Seu @ ou Apelido *</label>
+        <label class="text-ash block mb-1">Seu @ ou Nome *</label>
         <input type="text" id="fbAuthorInput" list="joinersDatalist" required placeholder="@luna_twice" class="input-gothic w-full px-3 py-2 rounded-xl" />
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="text-ash block mb-1">Avaliação *</label>
-          <select id="fbRatingInput" class="input-gothic w-full px-3 py-2 rounded-xl">
-            <option value="5">⭐⭐⭐⭐⭐ (5/5 · Perfeito)</option>
-            <option value="4">⭐⭐⭐⭐ (4/5 · Muito bom)</option>
-            <option value="3">⭐⭐⭐ (3/5 · Bom)</option>
-            <option value="2">⭐⭐ (2/5 · Regular)</option>
-            <option value="1">⭐ (1/5 · Ruim)</option>
-          </select>
-        </div>
+
+      <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="text-ash block mb-1">Caixa / Set (opcional)</label>
-          <input type="text" id="fbContextInput" list="boxesDatalist" placeholder="Ex.: Caixa 01 · Coreia" class="input-gothic w-full px-3 py-2 rounded-xl" />
+          <input type="text" id="fbBoxInput" list="boxesDatalist" placeholder="Ex.: Caixa 01 · Coreia" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Avaliação</label>
+          <select id="fbRatingInput" class="input-gothic w-full px-3 py-2 rounded-xl">
+            <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
+            <option value="4">⭐⭐⭐⭐ (4/5)</option>
+            <option value="3">⭐⭐⭐ (3/5)</option>
+            <option value="2">⭐⭐ (2/5)</option>
+            <option value="1">⭐ (1/5)</option>
+          </select>
         </div>
       </div>
+
       <div>
-        <label class="text-ash block mb-1">Mensagem / Depoimento *</label>
-        <textarea id="fbMessageInput" rows="4" required placeholder="Conte como foi o atendimento, embalagem, envio dos cards..." class="input-gothic w-full p-3 rounded-xl leading-relaxed"></textarea>
+        <label class="text-ash block mb-1">Mensagem de Feedback *</label>
+        <textarea id="fbMessageInput" rows="4" required placeholder="Conte como foi sua experiência na CEG, embalagem, agilidade..." class="input-gothic w-full p-3 rounded-xl"></textarea>
       </div>
+
       <div>
         <label class="text-ash block mb-1">Foto dos Photocards / Print (opcional)</label>
         <input type="file" id="fbPhotoFile" accept="image/*" onchange="previewFeedbackPhoto(event)" class="input-gothic w-full px-2.5 py-1.5 rounded-xl" />
-        <div id="fbPhotoPreviewWrap" class="hidden mt-2 relative">
-          <img id="fbPhotoPreviewImg" src="" alt="Preview Feedback" class="max-h-36 mx-auto rounded-xl border border-white/15" />
-          <button type="button" onclick="clearFeedbackPhoto()" class="mt-1 text-[11px] text-rose-300 hover:underline block mx-auto">Remover foto</button>
-        </div>
+        <img id="fbPhotoPreview" src="" alt="Preview Feedback" class="hidden mt-2 max-h-36 mx-auto rounded-xl border border-white/15" />
       </div>
+
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeModal('feedbackFormModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
         <button type="submit" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Publicar Feedback</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: NOVO SET (GRADE DE MEMBROS ESTILO PLANILHA)                    -->
+  <!-- ===================================================================== -->
+  <div id="setGridModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <form onsubmit="saveSetGridRows(event)" class="gothic-card rounded-3xl max-w-3xl w-full p-6 space-y-4 my-8 text-xs">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white">🃏 Criar Set (Grade de Membros &amp; Sobras)</h3>
+          <p class="text-ash">Adicione os membros e o @ de quem pegou. Linhas sem @ viram <strong class="text-amber-200">✨ Sobras</strong> automaticamente.</p>
+        </div>
+        <button type="button" onclick="closeModal('setGridModal')" class="text-ash hover:text-white text-base">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="text-ash block mb-1">Caixa *</label>
+          <input type="text" id="gridBoxInput" list="boxesDatalist" required placeholder="Caixa 01 · Coreia" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Era *</label>
+          <input type="text" id="gridEraInput" list="erasDatalist" required placeholder="With YOU-th" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Nome do Set *</label>
+          <input type="text" id="gridSetInput" list="setsDatalist" required placeholder="Withmuu Lucky Draw" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+        <div>
+          <label class="text-ash block mb-1">Valor Padrão (R$)</label>
+          <input type="number" step="0.01" id="gridDefaultPrice" oninput="syncGridDefaultValues()" value="0" class="input-gothic w-full px-2.5 py-1.5 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Frete Padrão (R$)</label>
+          <input type="number" step="0.01" id="gridDefaultShip" value="0" class="input-gothic w-full px-2.5 py-1.5 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Taxa Padrão (R$)</label>
+          <input type="number" step="0.01" id="gridDefaultTax" value="0" class="input-gothic w-full px-2.5 py-1.5 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Venc. Item</label>
+          <input type="date" id="gridDueItem" class="input-gothic w-full px-2 py-1.5 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Venc. Frete</label>
+          <input type="date" id="gridDueShip" class="input-gothic w-full px-2 py-1.5 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Venc. Taxa</label>
+          <input type="date" id="gridDueTax" class="input-gothic w-full px-2 py-1.5 rounded-xl" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 pt-1">
+        <span class="text-ash">Preencher rápido:</span>
+        <button type="button" onclick="fillPresetMembers(['Nayeon','Jeongyeon','Momo','Sana','Jihyo','Mina','Dahyun','Chaeyoung','Tzuyu'])" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-pink-200">TWICE (9)</button>
+        <button type="button" onclick="fillPresetMembers(['Karina','Giselle','Winter','Ningning'])" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-purple-200">aespa (4)</button>
+        <button type="button" onclick="fillPresetMembers(['Bang Chan','Lee Know','Changbin','Hyunjin','Han','Felix','Seungmin','I.N'])" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-amber-200">Stray Kids (8)</button>
+        <button type="button" onclick="addSetGridMemberRow()" class="ml-auto btn-amethyst px-3 py-1 rounded-lg font-semibold">+ Linha</button>
+      </div>
+
+      <div class="max-h-60 overflow-y-auto rounded-2xl border border-white/10 bg-black/30">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-white/5 text-[11px] text-ash uppercase">
+            <tr>
+              <th class="p-2">Membro / Card *</th>
+              <th class="p-2">Joiner (@) · Vazio = Sobra</th>
+              <th class="p-2 w-24">Valor (R$)</th>
+              <th class="p-2">Descrição</th>
+              <th class="p-2 w-10"></th>
+            </tr>
+          </thead>
+          <tbody id="setGridRowsBody" class="divide-y divide-white/5"></tbody>
+        </table>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('setGridModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
+        <button type="submit" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Salvar Set Completo</button>
       </div>
     </form>
   </div>
@@ -2346,14 +2625,16 @@
                                     <label class="cursor-pointer px-1.5 py-0.5 rounded bg-pink-950/80 hover:bg-pink-900 text-pink-200 border border-pink-400/35 text-[10px]" title="Foto photocard 63,5×85 mm">
                                       📷
                                       <input type="file" accept="image/*" onchange="uploadSingleItemPhotocard(event, '${r.id}')" class="hidden" />
-                        <div class="flex items-center gap-2">
-                          <span class="font-bold ${isLeftoverOrder(r) ? 'text-amber-300' : 'text-pink-300'}">${isLeftoverOrder(r) ? '✨ SOBRA DISPONÍVEL' : escapeHtml(r.joiner)}</span>
-                          ${isLeftoverOrder(r) ? `<button type="button" onclick="switchAdminTab('leftovers')" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[10px]">Atribuir @</button>` : ''}
-                        </div>
+                                    </label>
+                                    ${r.itemImageUrl ? `<button type="button" onclick="window.fb.update('orders', '${r.id}', { itemImageUrl: '' })" class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 text-[10px]" title="Remover foto">✕</button>` : ''}
+                                  </div>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
                                   <div>
-                                    <span class="font-bold text-amber-200 block">${escapeHtml(r.joiner)}</span>
+                                    <div class="flex items-center gap-2">
+                                      <span class="font-bold ${isLeftoverOrder(r) ? 'text-amber-300' : 'text-pink-300'}">${isLeftoverOrder(r) ? '✨ SOBRA DISPONÍVEL' : escapeHtml(r.joiner)}</span>
+                                      ${isLeftoverOrder(r) ? `<button type="button" onclick="switchAdminTab('leftovers')" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[10px]">Atribuir @</button>` : ''}
+                                    </div>
                                     <input type="text" value="${escapeHtml(r.itemCode)}" onchange="window.fb.update('orders', '${r.id}', { itemCode: this.value })" class="input-gothic w-full px-2 py-1 rounded text-xs mt-0.5" />
                                   </div>
                                   <div>
@@ -2816,10 +3097,10 @@
               <strong class="text-pink-300 text-sm truncate">${escapeHtml(f.author)}</strong>
               <span class="text-[11px] shrink-0">${renderStars(f.rating)}</span>
             </div>
-            ${f.context ? `<span class="inline-block px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 text-[10px] font-semibold">📦 ${escapeHtml(f.context)}</span>` : ''}
+            ${f.boxOrSet ? `<span class="inline-block px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 text-[10px]">📦 ${escapeHtml(f.boxOrSet)}</span>` : ''}
             <p class="text-gray-200 leading-relaxed whitespace-pre-line">${escapeHtml(f.message)}</p>
           </div>
-          ${f.imageUrl ? `<img src="${escapeHtml(f.imageUrl)}" onclick="openImageLightbox('${escapeHtml(f.imageUrl)}', 'Feedback de ${escapeHtml(f.author)}')" alt="Feedback" class="w-full max-h-40 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
+          ${f.photoUrl ? `<img src="${escapeHtml(f.photoUrl)}" onclick="openImageLightbox('${escapeHtml(f.photoUrl)}', 'Feedback de ${escapeHtml(f.author)}')" alt="Feedback" class="w-full h-36 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
         </div>
       `).join('');
     }
@@ -2829,29 +3110,26 @@
       if (!container) return;
       const q = (document.getElementById('adminFeedbackSearch')?.value || '').trim().toLowerCase();
       const list = (window.state.feedbacks || []).filter(f =>
-        !q || [f.author, f.context, f.message].some(v => (v || '').toLowerCase().includes(q))
+        !q || [f.author, f.boxOrSet, f.message].some(v => (v || '').toLowerCase().includes(q))
       );
       if (list.length === 0) {
-        container.innerHTML = `<div class="gothic-card rounded-2xl p-8 text-center text-xs text-ash md:col-span-3">Nenhum feedback encontrado.</div>`;
+        container.innerHTML = `<div class="gothic-card rounded-2xl p-8 text-center text-xs text-ash md:col-span-3">Nenhum feedback cadastrado ainda.</div>`;
         return;
       }
       container.innerHTML = list.map(f => `
         <div class="gothic-card rounded-2xl p-4 space-y-3 text-xs flex flex-col justify-between">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <div>
-                <strong class="text-pink-300 text-sm">${escapeHtml(f.author)}</strong>
-                ${f.source === 'admin' ? '<span class="ml-1.5 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 text-[10px]">Cadastrado pelo Admin</span>' : '<span class="ml-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-200 text-[10px]">Enviado pelo Joiner</span>'}
-              </div>
+              <strong class="text-pink-300 text-sm">${escapeHtml(f.author)}</strong>
               <span>${renderStars(f.rating)}</span>
             </div>
-            ${f.context ? `<div class="text-purple-200">📦 ${escapeHtml(f.context)}</div>` : ''}
-            <p class="text-gray-200 whitespace-pre-line leading-relaxed">${escapeHtml(f.message)}</p>
-            ${f.imageUrl ? `<img src="${escapeHtml(f.imageUrl)}" onclick="openImageLightbox('${escapeHtml(f.imageUrl)}', 'Feedback de ${escapeHtml(f.author)}')" class="w-full max-h-36 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
+            ${f.boxOrSet ? `<div class="text-purple-200">📦 ${escapeHtml(f.boxOrSet)}</div>` : ''}
+            <p class="text-gray-200 whitespace-pre-line">${escapeHtml(f.message)}</p>
+            ${f.photoUrl ? `<img src="${escapeHtml(f.photoUrl)}" onclick="openImageLightbox('${escapeHtml(f.photoUrl)}', 'Feedback de ${escapeHtml(f.author)}')" class="w-full h-32 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
           </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+          <div class="flex justify-end gap-1.5 pt-2 border-t border-white/10">
             <button type="button" onclick='openFeedbackFormModal(true, ${JSON.stringify(f).replace(/'/g, "&#39;")})' class="btn-amethyst px-3 py-1 rounded-lg font-semibold text-white">✏️ Editar</button>
-            <button type="button" onclick="window.fb.del('feedbacks', '${f.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300">✕ Excluir</button>
+            <button type="button" onclick="window.fb.del('feedbacks', '${f.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300">✕</button>
           </div>
         </div>
       `).join('');
@@ -2860,25 +3138,21 @@
     function openFeedbackFormModal(isAdmin = false, fbObj = null) {
       document.getElementById('feedbackFormHeading').textContent = fbObj
         ? '✏️ Editar Feedback'
-        : isAdmin
-        ? '💌 Cadastrar Feedback (Admin)'
-        : '💌 Deixar meu Feedback';
+        : isAdmin ? '💌 Cadastrar Feedback (Admin)' : '✍️ Deixar meu Feedback';
       document.getElementById('editFeedbackId').value = fbObj?.id || '';
+      document.getElementById('feedbackIsAdminSource').value = isAdmin ? '1' : '0';
       document.getElementById('fbAuthorInput').value = fbObj?.author || (!isAdmin && window.state.activeJoiner ? window.state.activeJoiner : '');
+      document.getElementById('fbBoxInput').value = fbObj?.boxOrSet || '';
       document.getElementById('fbRatingInput').value = String(fbObj?.rating || 5);
-      document.getElementById('fbContextInput').value = fbObj?.context || '';
       document.getElementById('fbMessageInput').value = fbObj?.message || '';
       document.getElementById('fbPhotoFile').value = '';
-      window.pendingFeedbackPhoto = fbObj?.imageUrl || '';
-      document.getElementById('feedbackFormModal').dataset.source = fbObj?.source || (isAdmin ? 'admin' : 'joiner');
-
-      const wrap = document.getElementById('fbPhotoPreviewWrap');
-      const img = document.getElementById('fbPhotoPreviewImg');
+      window.pendingFeedbackPhoto = fbObj?.photoUrl || '';
+      const prev = document.getElementById('fbPhotoPreview');
       if (window.pendingFeedbackPhoto) {
-        img.src = window.pendingFeedbackPhoto;
-        wrap.classList.remove('hidden');
+        prev.src = window.pendingFeedbackPhoto;
+        prev.classList.remove('hidden');
       } else {
-        wrap.classList.add('hidden');
+        prev.classList.add('hidden');
       }
       document.getElementById('feedbackFormModal').classList.remove('hidden');
     }
@@ -2888,36 +3162,137 @@
       if (!file) return;
       const dataUrl = await compressImageToDataUrl(file, false);
       window.pendingFeedbackPhoto = dataUrl;
+      const prev = document.getElementById('fbPhotoPreview');
       if (dataUrl) {
-        document.getElementById('fbPhotoPreviewImg').src = dataUrl;
-        document.getElementById('fbPhotoPreviewWrap').classList.remove('hidden');
+        prev.src = dataUrl;
+        prev.classList.remove('hidden');
       }
     }
 
-    function clearFeedbackPhoto() {
-      window.pendingFeedbackPhoto = '';
-      document.getElementById('fbPhotoFile').value = '';
-      document.getElementById('fbPhotoPreviewWrap').classList.add('hidden');
-    }
-
-    async function submitFeedbackForm(e) {
+    async function saveFeedbackSubmit(e) {
       e.preventDefault();
       const id = document.getElementById('editFeedbackId').value;
+      const isAdmin = document.getElementById('feedbackIsAdminSource').value === '1';
       let author = document.getElementById('fbAuthorInput').value.trim();
       if (author && !author.startsWith('@') && !author.includes(' ')) author = '@' + author;
       const payload = {
         author,
+        boxOrSet: document.getElementById('fbBoxInput').value.trim(),
         rating: parseInt(document.getElementById('fbRatingInput').value) || 5,
-        context: document.getElementById('fbContextInput').value.trim(),
         message: document.getElementById('fbMessageInput').value.trim(),
-        imageUrl: window.pendingFeedbackPhoto || '',
-        source: document.getElementById('feedbackFormModal').dataset.source || 'joiner'
+        photoUrl: window.pendingFeedbackPhoto || '',
+        addedByAdmin: isAdmin
       };
       if (id) await window.fb.update('feedbacks', id, payload);
       else await window.fb.add('feedbacks', payload);
       closeModal('feedbackFormModal');
       renderPublicFeedbacksModal();
       showToast('Feedback publicado com sucesso! Obrigada 💌', 'success');
+    }
+
+    // ---- Regras & Tutoriais (Joiner & Admin) ----
+    function openPublicRulesModal() {
+      document.getElementById('publicRulesBody').textContent = window.state.settings.rulesText || 'Nenhuma regra cadastrada.';
+      document.getElementById('publicTutorialBody').textContent = window.state.settings.tutorialText || 'Nenhum tutorial cadastrado.';
+      switchPublicRulesTab('rules');
+      document.getElementById('publicRulesModal').classList.remove('hidden');
+    }
+
+    function switchPublicRulesTab(tab) {
+      const isRules = tab === 'rules';
+      document.getElementById('publicRulesBody').classList.toggle('hidden', !isRules);
+      document.getElementById('publicTutorialBody').classList.toggle('hidden', isRules);
+      document.getElementById('rulesModalTabRules').className = isRules
+        ? 'px-4 py-2 rounded-xl font-bold bg-crimson text-white'
+        : 'px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
+      document.getElementById('rulesModalTabTutorial').className = !isRules
+        ? 'px-4 py-2 rounded-xl font-bold bg-crimson text-white'
+        : 'px-4 py-2 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
+    }
+
+    function loadAdminRulesForm() {
+      const rEl = document.getElementById('adminRulesTextInput');
+      const tEl = document.getElementById('adminTutorialTextInput');
+      if (rEl) rEl.value = window.state.settings.rulesText || '';
+      if (tEl) tEl.value = window.state.settings.tutorialText || '';
+    }
+
+    async function saveAdminRulesContent(e) {
+      e.preventDefault();
+      await window.fb.saveSettings({
+        rulesText: document.getElementById('adminRulesTextInput').value,
+        tutorialText: document.getElementById('adminTutorialTextInput').value
+      });
+      showToast('Regras e Tutoriais atualizados com sucesso!', 'success');
+    }
+
+    // ---- Importação em Lote CSV / Excel ----
+    function handleCsvFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX !== 'undefined') {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const csv = XLSX.utils.sheet_to_csv(sheet, { FS: ';' });
+          document.getElementById('bulkCsvTextarea').value = csv;
+          showToast('Planilha Excel carregada! Confira as linhas e clique em Importar Agora.', 'success');
+        };
+        reader.readAsArrayBuffer(file);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        let text = String(ev.target.result || '');
+        if (text.startsWith('PK\u0003\u0004')) {
+          showToast('Arquivo binário detectado. Selecione um arquivo .xlsx, .xls ou .csv válido.', 'error');
+          return;
+        }
+        document.getElementById('bulkCsvTextarea').value = text;
+        showToast('Arquivo carregado! Confira as linhas e clique em Importar Agora.', 'success');
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    async function processBulkCsvImport() {
+      const raw = document.getElementById('bulkCsvTextarea').value.trim();
+      if (!raw) { showToast('Cole ou carregue os dados da planilha primeiro.', 'error'); return; }
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let count = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const sep = lines[i].includes(';') ? ';' : lines[i].includes('\t') ? '\t' : ',';
+        const cols = lines[i].split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+        if (i === 0 && /joiner|participante|card|caixa/i.test(cols[0] + cols[1])) continue;
+        if (cols.length < 2) continue;
+        let joiner = cols[0] || 'SOBRA';
+        const isLeftover = isLeftoverOrder({ joiner });
+        if (!isLeftover && !joiner.startsWith('@')) joiner = '@' + joiner;
+        const parseMoney = (v) => parseFloat(String(v || '0').replace(/R\$|\s/g, '').replace(',', '.')) || 0;
+        await window.fb.add('orders', {
+          joiner: isLeftover ? 'SOBRA' : joiner,
+          isLeftover,
+          itemCode: cols[1] || 'CARD',
+          cardDesc: cols[2] || '',
+          box: cols[3] || 'Caixa Geral',
+          era: cols[4] || 'Era Geral',
+          set: cols[5] || 'Set Geral',
+          itemPrice: parseMoney(cols[6]),
+          intlShipping: parseMoney(cols[7]),
+          customsFee: parseMoney(cols[8]),
+          dueItem: cols[9] || '',
+          dueShipping: cols[10] || '',
+          dueCustoms: cols[11] || '',
+          itemPaid: false,
+          intlShippingPaid: false,
+          customsPaid: false
+        });
+        count++;
+      }
+      document.getElementById('bulkCsvTextarea').value = '';
+      closeModal('bulkImportModal');
+      showToast(`${count} item(ns) importado(s) com sucesso!`, 'success');
     }
 
     // ---- Atualização Reativa Global ----
