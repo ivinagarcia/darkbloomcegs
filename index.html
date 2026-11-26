@@ -293,6 +293,19 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-in { animation: fadeSlide 0.25s ease-out forwards; }
+
+    /* Faixa corrida do cabeçalho */
+    .ticker { overflow: hidden; border-top: 1px solid var(--line); background: linear-gradient(90deg, rgba(255,79,135,.10), rgba(185,155,255,.10), rgba(134,230,255,.08)); }
+    .ticker-track { display: flex; width: max-content; animation: marquee 45s linear infinite; }
+    .ticker-track span { font-family: var(--display); font-size: 10.5px; font-weight: 600; letter-spacing: .22em; color: var(--ink-dim); padding: 7px 14px; white-space: nowrap; }
+    .ticker-track b { color: var(--pink); font-weight: 400; padding: 7px 0; font-size: 11px; }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+    @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
+
+    /* Aviso da multa por atraso (tela da participante) */
+    .fine-note { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; padding: 9px 11px; border-radius: 14px; background: rgba(255,79,135,.10); border: 1px solid rgba(255,79,135,.35); font-size: 12.5px; line-height: 1.45; color: #ffd6e5; }
+    .fine-note svg { width: 17px; height: 17px; flex: none; margin-top: 1px; color: var(--pink); }
+    .fine-note strong { color: #fff; }
   </style>
 </head>
 <body class="antialiased selection:bg-crimson selection:text-white">
@@ -348,6 +361,9 @@
           Admin
         </button>
       </div>
+    </div>
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track" id="tickerTrack"><span>ÁLBUNS</span><b>✦</b><span>PHOTOCARDS</span><b>✦</b><span>POBs</span><b>✦</b><span>LUCKY DRAWS</span><b>✦</b><span>COREIA DO SUL</span><b>✦</b><span>JAPÃO</span><b>✦</b><span>COLECIONÁVEIS</span><b>✦</b></div>
     </div>
   </header>
 
@@ -607,12 +623,8 @@
             <input type="url" id="setCommunityUrl" placeholder="https://chat.whatsapp.com/..." class="input-gothic w-full px-3 py-2.5 rounded-xl" />
           </div>
           <div>
-            <label class="block text-ash mb-1">Multa Fixa após Vencimento (R$)</label>
-            <input type="number" step="0.01" id="setLateFixedFee" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
-          </div>
-          <div>
-            <label class="block text-ash mb-1">Juros Diário por Dia de Atraso (%)</label>
-            <input type="number" step="0.01" id="setLateDailyPercent" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
+            <label class="block text-ash mb-1">Multa por Dia de Atraso (R$)</label>
+            <input type="number" step="0.01" min="0" id="setLateFeePerDay" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
           </div>
           <div>
             <label class="block text-ash mb-1">Dias de Tolerância antes da Multa</label>
@@ -1215,11 +1227,10 @@
         pixKey: 'darkbloom.ceg@pix.com.br',
         pixHolder: 'Dark Bloom Store · CEG Oficial',
         communityUrl: '',
-        lateFixedFee: 5.00,
-        lateDailyPercent: 0.50,
+        lateFeePerDay: 1.00,
         graceDays: 0,
         adminPasswordHash: 'darkbloom2025',
-        rulesText: '1. Pagamentos devem ser feitos até a data de vencimento indicada em cada item, frete internacional e taxa alfandegária.\n2. Após o vencimento (e dias de tolerância), o sistema calcula multa e juros diários automaticamente.\n3. Não há devolução de valores em caso de desistência após o fechamento do pedido na Coreia/Japão, sendo permitido repasse de vaga mediante aviso prévio.\n4. Sempre anexe o comprovante PIX pelo botão "Enviar comprovante" no seu perfil para darmos baixa.',
+        rulesText: '1. Pagamentos devem ser feitos até a data de vencimento indicada em cada item, frete internacional e taxa alfandegária.\n2. Após o vencimento, cada cobrança em aberto recebe multa de R$ 1,00 por dia de atraso, calculada automaticamente.\n3. Não há devolução de valores em caso de desistência após o fechamento do pedido na Coreia/Japão, sendo permitido repasse de vaga mediante aviso prévio.\n4. Sempre anexe o comprovante PIX pelo botão "Enviar comprovante" no seu perfil para darmos baixa.',
         tutorialText: 'Passo 1 · Busque seu @:\nNa tela inicial, digite seu @ cadastrado (ex.: @luna_twice) e clique em "Consultar".\n\nPasso 2 · Abra suas Caixas:\nClique sobre qualquer Caixa para expandir suas Eras, Sets e photocards individuais (clique na foto do card para ampliar).\n\nPasso 3 · Envie seu Comprovante PIX:\nClique em "Enviar comprovante", marque os itens que está pagando, copie a chave PIX oficial, faça a transferência e anexe o print.'
       },
       activeJoiner: '',
@@ -1537,8 +1548,7 @@
         pixKey: 'darkbloom.ceg@pix.com.br',
         pixHolder: 'Dark Bloom Store · CEG Oficial',
         communityUrl: '',
-        lateFixedFee: 5.00,
-        lateDailyPercent: 0.50,
+        lateFeePerDay: 1.00,
         graceDays: 0,
         adminPasswordHash: 'darkbloom2025',
         rulesText: '',
@@ -1609,16 +1619,55 @@
       };
     }
 
+    // ---- Multa por atraso ----
+    // Regra: depois do vencimento, cada cobrança em aberto (item, frete ou taxa) ganha
+    // R$ 1,00 por dia de atraso (valor ajustável no Admin). O atraso conta a partir do
+    // dia seguinte ao vencimento, pela data de Brasília. Quando a cobrança é marcada
+    // como paga, a multa sai da conta.
+    function getLateFeePerDay() {
+      const v = parseFloat(window.state?.settings?.lateFeePerDay);
+      return Number.isFinite(v) && v >= 0 ? v : 1;
+    }
+
+    function hojeBrasilia() {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    }
+
+    // Aceita a data como 2026-11-20 (campo de data) ou 20/11/2026 (planilha importada)
+    function diasDeAtraso(due, today) {
+      let y, m, d;
+      const str = String(due || '').trim();
+      let mt = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (mt) { y = +mt[1]; m = +mt[2]; d = +mt[3]; }
+      else if ((mt = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) { d = +mt[1]; m = +mt[2]; y = +mt[3]; }
+      else return 0;
+      const a = Date.UTC(y, m - 1, d);
+      const b = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));
+      const n = Math.round((b - a) / 86400000);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
     function calcFeeFine(amount, isPaid, dueStr) {
       const val = parseFloat(amount) || 0;
       const unpaid = (!isPaid && val > 0) ? val : 0;
       if (!unpaid || !dueStr) return { unpaid, fine: 0, late: false, days: 0 };
       const s = window.state.settings;
-      const due = new Date(dueStr + 'T23:59:59');
-      const diff = Math.floor((new Date() - due) / 86400000) - (parseInt(s.graceDays) || 0);
-      if (diff <= 0) return { unpaid, fine: 0, late: false, days: 0 };
-      const fine = (parseFloat(s.lateFixedFee) || 0) + (unpaid * ((parseFloat(s.lateDailyPercent) || 0) / 100) * diff);
-      return { unpaid, fine, late: true, days: diff };
+      const days = diasDeAtraso(dueStr, hojeBrasilia()) - (parseInt(s.graceDays) || 0);
+      if (days <= 0) return { unpaid, fine: 0, late: false, days: 0 };
+      const fine = getLateFeePerDay() * days;
+      return { unpaid, fine, late: true, days };
+    }
+
+    // Texto do aviso de multa na tela da participante (segue as regras do Admin)
+    function fineRuleText() {
+      const s = window.state.settings || {};
+      const perDay = getLateFeePerDay();
+      const grace = parseInt(s.graceDays) || 0;
+      if (perDay <= 0) return '';
+      const quando = grace > 0
+        ? `depois de ${grace} ${grace === 1 ? 'dia' : 'dias'} de tolerância após o vencimento`
+        : 'após o vencimento';
+      return `<strong>Multa por atraso:</strong> ${quando}, ${formatBRL(perDay)} por dia de atraso em cada cobrança em aberto.`;
     }
 
     function getOrderPendingBreakdown(order) {
@@ -1835,6 +1884,7 @@
       });
 
       const isClear = totalItems > 0 && totalPending <= 0.01;
+      const fineRule = fineRuleText();
       document.getElementById('homeJoinerSummary').innerHTML = `
         <div>
           <span class="joiner-tag">Participante Identificada</span>
@@ -1844,7 +1894,8 @@
         <div class="due-box ${isClear ? 'is-clear' : ''}">
           <span class="due-label">${isClear ? 'Situação Financeira' : 'Saldo Pendente Total'}</span>
           <div class="due-amount ${isClear ? 'is-clear' : 'has-debt'}">${isClear ? '100% Quitado ✓' : formatBRL(totalPending)}</div>
-          <span class="due-sub">${totalFines > 0 ? `Inclui ${formatBRL(totalFines)} de multa/juros por atraso` : (isClear ? 'Nenhum valor em aberto' : 'Valores em dia')}</span>
+          <span class="due-sub">${totalFines > 0 ? `Inclui ${formatBRL(totalFines)} de multa por atraso` : (isClear ? 'Nenhum valor em aberto' : 'Valores em dia')}</span>
+          ${fineRule ? `<div class="fine-note" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/></svg><span>${fineRule}</span></div>` : ''}
         </div>
       `;
 
@@ -3019,8 +3070,7 @@
       document.getElementById('setPixHolder').value = s.pixHolder || '';
       const commEl = document.getElementById('setCommunityUrl');
       if (commEl) commEl.value = s.communityUrl || '';
-      document.getElementById('setLateFixedFee').value = s.lateFixedFee ?? 5;
-      document.getElementById('setLateDailyPercent').value = s.lateDailyPercent ?? 0.5;
+      document.getElementById('setLateFeePerDay').value = getLateFeePerDay();
       document.getElementById('setGraceDays').value = s.graceDays ?? 0;
     }
 
@@ -3030,8 +3080,7 @@
         pixKey: document.getElementById('setPixKey').value.trim(),
         pixHolder: document.getElementById('setPixHolder').value.trim(),
         communityUrl: (document.getElementById('setCommunityUrl')?.value || '').trim(),
-        lateFixedFee: parseFloat(document.getElementById('setLateFixedFee').value) || 0,
-        lateDailyPercent: parseFloat(document.getElementById('setLateDailyPercent').value) || 0,
+        lateFeePerDay: Math.max(0, parseFloat(document.getElementById('setLateFeePerDay').value) || 0),
         graceDays: parseInt(document.getElementById('setGraceDays').value) || 0
       };
       const newPass = document.getElementById('setNewAdminPass').value.trim();
@@ -3323,6 +3372,38 @@
         renderAdminPanel();
       }
     };
+
+    // -----------------------------------------------------------------------
+    // FAIXA CORRIDA: repete os nomes até cobrir a tela e roda sem emenda
+    // -----------------------------------------------------------------------
+    (function () {
+      let tickerBase = null;
+      function buildTicker() {
+        const track = document.getElementById('tickerTrack');
+        if (!track) return;
+        if (tickerBase === null) tickerBase = track.innerHTML;
+        track.style.animation = 'none';
+        track.innerHTML = tickerBase;
+        const unit = track.scrollWidth;
+        if (!unit) return;
+        const reps = Math.max(1, Math.ceil(window.innerWidth / unit));
+        const half = tickerBase.repeat(reps);
+        track.innerHTML = half + half;
+        void track.offsetWidth;
+        track.style.animation = '';
+        track.style.animationDuration = ((unit * reps) / 22) + 's';
+      }
+      let timer, lastW = window.innerWidth;
+      window.addEventListener('resize', () => {
+        if (window.innerWidth === lastW) return;
+        lastW = window.innerWidth;
+        clearTimeout(timer);
+        timer = setTimeout(buildTicker, 200);
+      });
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildTicker);
+      else buildTicker();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(buildTicker);
+    })();
 
     if (typeof window.bootFirebase === 'function') {
       window.bootFirebase();
