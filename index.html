@@ -459,7 +459,7 @@
           />
           <!-- Lista do portal: só os nomes, sem @ -->
           <datalist id="homeNamesDatalist"></datalist>
-          <!-- Lista com os @, usada nos campos do Admin -->
+          <!-- Lista dos campos do Admin (nomes sem @; ao salvar, o site acha o @ certo) -->
           <datalist id="joinersDatalist"></datalist>
           <button type="submit" class="btn-crimson px-5 sm:px-6 py-2.5 text-sm shrink-0">
             Consultar
@@ -761,7 +761,7 @@
     <!-- ABA 1: PEDIDOS & CAIXAS -->
     <section id="adminTab-orders" class="space-y-4">
       <div class="gothic-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
-        <input type="search" id="adminSearchInput" oninput="renderAdminOrdersTab()" placeholder="Buscar @, card, caixa, set..." class="input-gothic px-3 py-2" />
+        <input type="search" id="adminSearchInput" oninput="renderAdminOrdersTab()" placeholder="Buscar nome, card, caixa, set..." class="input-gothic px-3 py-2" />
         <select id="adminFilterBox" onchange="renderAdminOrdersTab()" class="input-gothic px-3 py-2"><option value="">Todas as Caixas</option></select>
         <select id="adminFilterEra" onchange="renderAdminOrdersTab()" class="input-gothic px-3 py-2"><option value="">Todas as Eras</option></select>
         <select id="adminFilterSet" onchange="renderAdminOrdersTab()" class="input-gothic px-3 py-2"><option value="">Todos os Sets</option></select>
@@ -857,10 +857,10 @@
       <div class="gothic-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
           <h3 class="text-base font-bold text-white">👥 Participantes (Joiners)</h3>
-          <p class="text-ash">Cadastre contatos, endereços ou edite o @ (atualizando todos os pedidos vinculados).</p>
+          <p class="text-ash">Cadastre contatos, endereços ou edite o nome (atualizando todos os pedidos vinculados).</p>
         </div>
         <div class="flex items-center gap-2">
-          <input type="search" id="adminJoinerSearch" oninput="renderAdminJoinersTab()" placeholder="Buscar @, nome ou contato..." class="input-gothic px-3 py-2 text-xs" />
+          <input type="search" id="adminJoinerSearch" oninput="renderAdminJoinersTab()" placeholder="Buscar nome ou contato..." class="input-gothic px-3 py-2 text-xs" />
           <button type="button" onclick="openJoinerModal()" class="btn-crimson px-4 py-2 text-xs">+ Novo Joiner</button>
         </div>
       </div>
@@ -1006,7 +1006,7 @@
           <p class="text-ash">Cadastre feedbacks recebidos (ex.: prints de Instagram/WhatsApp) ou gerencie os depoimentos enviados pelos joiners.</p>
         </div>
         <div class="flex items-center gap-2">
-          <input type="search" id="adminFeedbackSearch" oninput="renderAdminFeedbacksTab()" placeholder="Filtrar por @, caixa ou texto..." class="input-gothic px-3 py-2 rounded-xl text-xs" />
+          <input type="search" id="adminFeedbackSearch" oninput="renderAdminFeedbacksTab()" placeholder="Filtrar por nome, caixa ou texto..." class="input-gothic px-3 py-2 rounded-xl text-xs" />
           <button type="button" onclick="openFeedbackFormModal(true)" class="btn-crimson px-4 py-2 rounded-xl font-bold text-white">+ Cadastrar Feedback</button>
         </div>
       </div>
@@ -1052,8 +1052,8 @@
       <input type="hidden" id="feedbackIsAdminSource" value="0" />
 
       <div>
-        <label class="text-ash block mb-1">Seu @ ou Nome *</label>
-        <input type="text" id="fbAuthorInput" list="joinersDatalist" required placeholder="@luna_twice" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        <label class="text-ash block mb-1">Seu nome *</label>
+        <input type="text" id="fbAuthorInput" list="joinersDatalist" required placeholder="Ex.: Luna" class="input-gothic w-full px-3 py-2 rounded-xl" />
       </div>
 
       <div class="grid grid-cols-2 gap-3">
@@ -1099,7 +1099,7 @@
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <div>
           <h3 class="text-base font-bold text-white">🃏 Criar Set (Grade de Membros &amp; Sobras)</h3>
-          <p class="text-ash">Adicione os membros e o @ de quem pegou. Linhas sem @ viram <strong class="text-amber-200">✨ Sobras</strong> automaticamente.</p>
+          <p class="text-ash">Adicione os membros e o nome de quem pegou. Linhas sem nome viram <strong class="text-amber-200">✨ Sobras</strong> automaticamente.</p>
         </div>
         <button type="button" onclick="closeModal('setGridModal')" class="text-ash hover:text-white text-base">✕</button>
       </div>
@@ -1159,7 +1159,7 @@
           <thead class="bg-white/5 text-[11px] text-ash uppercase">
             <tr>
               <th class="p-2">Membro / Card *</th>
-              <th class="p-2">Joiner (@) · Vazio = Sobra</th>
+              <th class="p-2">Participante · Vazio = Sobra</th>
               <th class="p-2 w-24">Valor (R$)</th>
               <th class="p-2">Descrição</th>
               <th class="p-2 w-10"></th>
@@ -1199,7 +1199,7 @@
       <div id="publicLeftoversGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-1"></div>
 
       <div class="flex justify-between items-center pt-2 border-t border-white/10">
-        <span class="text-ash">Gostou de alguma sobra? Clique em <strong class="text-white">Copiar Pedido</strong> e envie para a ADM reservar no seu @!</span>
+        <span class="text-ash">Gostou de alguma sobra? Clique em <strong class="text-white">Copiar Pedido</strong> e envie para a ADM reservar no seu nome!</span>
         <button type="button" onclick="closeModal('publicLeftoversModal')" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Fechar</button>
       </div>
     </div>
@@ -1217,11 +1217,11 @@
       <input type="hidden" id="editJoinerId" />
       <input type="hidden" id="editJoinerOriginalHandle" />
       <div>
-        <label class="text-ash block mb-1">@ da Participante (Handle) *</label>
-        <input type="text" id="joinerHandleInput" required placeholder="@luna_twice" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        <label class="text-ash block mb-1">Nome da Participante (o mesmo dos pedidos) *</label>
+        <input type="text" id="joinerHandleInput" required placeholder="luna_twice" class="input-gothic w-full px-3 py-2 rounded-xl" />
       </div>
       <div>
-        <label class="text-ash block mb-1">Nome / Apelido</label>
+        <label class="text-ash block mb-1">Apelido (opcional)</label>
         <input type="text" id="joinerDisplayNameInput" placeholder="Luna" class="input-gothic w-full px-3 py-2 rounded-xl" />
       </div>
       <div>
@@ -1251,8 +1251,8 @@
       <input type="hidden" id="editOrderId" />
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="text-ash block mb-1">Participante (@) *</label>
-          <input type="text" id="ordJoiner" required placeholder="@luna_twice" class="input-gothic w-full px-3 py-2 rounded-xl" />
+          <label class="text-ash block mb-1">Participante *</label>
+          <input type="text" id="ordJoiner" list="joinersDatalist" required placeholder="luna_twice" class="input-gothic w-full px-3 py-2 rounded-xl" />
         </div>
         <div>
           <label class="text-ash block mb-1">Código / Nome do Card *</label>
@@ -1423,7 +1423,7 @@
       </div>
 
       <p class="text-ash">Ordem das colunas: <code class="text-amber-300">Joiner ; Card ; Descricao ; Caixa ; Era ; Set ; ValorItem ; Frete ; Taxa ; VencItem ; VencFrete ; VencTaxa</code> (datas e descrições são opcionais; cabeçalhos são ignorados automaticamente).</p>
-      <textarea id="bulkCsvTextarea" rows="7" placeholder="@luna_twice;NAYEON-POB-01;Photocard Holo;Caixa 01 · Coreia;With YOU-th;Withmuu R1;65.00;22.00;12.00;2025-05-30;2025-06-15;2025-06-25" class="input-gothic w-full p-3 rounded-xl font-mono"></textarea>
+      <textarea id="bulkCsvTextarea" rows="7" placeholder="luna_twice;NAYEON-POB-01;Photocard Holo;Caixa 01 · Coreia;With YOU-th;Withmuu R1;65.00;22.00;12.00;2025-05-30;2025-06-15;2025-06-25" class="input-gothic w-full p-3 rounded-xl font-mono"></textarea>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal('bulkImportModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
         <button type="button" id="btnRunBulkImport" onclick="processBulkCsvImport()" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Importar Agora</button>
@@ -2513,6 +2513,27 @@
       return window.state.orders.filter(o => !isLeftoverOrder(o) && (o.joiner || '').trim().toLowerCase() === targetHandle);
     }
 
+    // Nome sem o @, para mostrar na tela do Admin (o cadastro continua com o @ por dentro)
+    function semArroba(h) {
+      return (h || '').trim().replace(/^@+/, '');
+    }
+
+    // Transforma o nome digitado no Admin (com ou sem @) no @ que já existe no cadastro.
+    // Assim o card continua ligado à mesma participante. Nome novo ganha o @ na frente.
+    function handleFromTyped(typed) {
+      const t = semArroba(typed);
+      if (!t) return '';
+      const low = t.toLowerCase();
+      if (['sobra', 'disponivel', 'disponível'].includes(low)) return t;
+      const known = [
+        ...window.state.joinersMeta.map(j => j.handle),
+        ...window.state.orders.filter(o => !isLeftoverOrder(o)).map(o => o.joiner)
+      ].filter(Boolean).map(h => h.trim());
+      return known.find(h => semArroba(h) === t)
+        || known.find(h => semArroba(h).toLowerCase() === low)
+        || '@' + t;
+    }
+
     // ---- Nome da participante no portal (sem o @) ----
     // Mostra o nome cadastrado na aba Joiners do Admin. Se a pessoa não tiver nome,
     // ou se duas pessoas tiverem o mesmo nome, usa o @ sem o símbolo, para não confundir.
@@ -2953,7 +2974,7 @@
       tr.className = 'hover:bg-white/5';
       tr.innerHTML = `
         <td class="p-2"><input type="text" data-col="member" value="${escapeHtml(memberName)}" placeholder="Ex.: Nayeon" class="input-gothic w-full px-2.5 py-1.5 rounded-lg text-xs" /></td>
-        <td class="p-2"><input type="text" data-col="joiner" list="joinersDatalist" value="${escapeHtml(joiner)}" placeholder="@participante (vazio = Sobra)" class="input-gothic w-full px-2.5 py-1.5 rounded-lg text-xs" /></td>
+        <td class="p-2"><input type="text" data-col="joiner" list="joinersDatalist" value="${escapeHtml(semArroba(joiner))}" placeholder="participante (vazio = Sobra)" class="input-gothic w-full px-2.5 py-1.5 rounded-lg text-xs" /></td>
         <td class="p-2"><input type="number" step="0.01" data-col="price" value="${defPrice}" class="input-gothic w-full px-2.5 py-1.5 rounded-lg text-xs" /></td>
         <td class="p-2"><input type="text" data-col="desc" value="${escapeHtml(desc)}" placeholder="Opcional" class="input-gothic w-full px-2.5 py-1.5 rounded-lg text-xs" /></td>
         <td class="p-2 text-center"><button type="button" onclick="this.closest('tr').remove()" class="px-2 py-1 rounded bg-rose-950 text-rose-300">✕</button></td>
@@ -2997,7 +3018,7 @@
         const desc = tr.querySelector('[data-col="desc"]').value.trim();
 
         const isLeftover = !joiner || joiner === '@' || joiner.toLowerCase() === 'sobra';
-        if (!isLeftover && !joiner.startsWith('@')) joiner = '@' + joiner;
+        if (!isLeftover) joiner = handleFromTyped(joiner);
         if (isLeftover) {
           joiner = 'SOBRA';
           leftoversAdded++;
@@ -3072,7 +3093,7 @@
           </div>
 
           <div class="flex items-center gap-1.5 pt-2 border-t border-white/10">
-            <input type="text" id="assignInput-${o.id}" list="joinersDatalist" placeholder="@quem pegou..." class="input-gothic flex-1 px-2.5 py-1.5 rounded-lg text-xs" />
+            <input type="text" id="assignInput-${o.id}" list="joinersDatalist" placeholder="Nome de quem pegou..." class="input-gothic flex-1 px-2.5 py-1.5 rounded-lg text-xs" />
             <button type="button" onclick="assignLeftoverToJoiner('${o.id}')" class="btn-crimson px-3 py-1.5 rounded-lg font-bold text-white shrink-0">Atribuir</button>
             <button type="button" onclick="window.fb.del('orders', '${o.id}')" class="px-2 py-1.5 rounded-lg bg-rose-950 text-rose-300" title="Excluir sobra">✕</button>
           </div>
@@ -3082,14 +3103,13 @@
 
     async function assignLeftoverToJoiner(orderId) {
       const inp = document.getElementById('assignInput-' + orderId);
-      let handle = (inp?.value || '').trim();
+      const handle = handleFromTyped(inp?.value || '');
       if (!handle) {
-        showToast('Digite o @ da participante que pegou esta sobra.', 'error');
+        showToast('Digite o nome da participante que pegou esta sobra.', 'error');
         return;
       }
-      if (!handle.startsWith('@')) handle = '@' + handle;
       await window.fb.update('orders', orderId, { joiner: handle, isLeftover: false });
-      showToast(`Sobra atribuída para ${handle}!`, 'success');
+      showToast(`Sobra atribuída para ${semArroba(handle)}!`, 'success');
     }
 
     function openPublicLeftoversModal() {
@@ -3173,7 +3193,8 @@
     function renderAdminJoinersTab() {
       const container = document.getElementById('adminJoinersList');
       if (!container) return;
-      const q = (document.getElementById('adminJoinerSearch')?.value || '').trim().toLowerCase();
+      // Aceita a busca com ou sem o @
+      const q = (document.getElementById('adminJoinerSearch')?.value || '').trim().replace(/^@+/, '').toLowerCase();
       const list = getAllUnifiedJoiners().filter(j =>
         !q || [j.handle, j.displayName, j.contact, j.notes].some(v => (v || '').toLowerCase().includes(q))
       );
@@ -3191,7 +3212,7 @@
             <div class="space-y-1">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <strong class="text-pink-300 text-sm block">${escapeHtml(j.handle)}</strong>
+                  <strong class="text-pink-300 text-sm block">${escapeHtml((j.handle || '').replace(/^@+/, ''))}</strong>
                   ${j.displayName ? `<span class="text-white font-semibold">${escapeHtml(j.displayName)}</span>` : ''}
                 </div>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${pending > 0.01 ? 'bg-rose-950/80 text-rose-300 border border-rose-500/35' : 'bg-emerald-950/70 text-emerald-300 border border-emerald-500/30'}">
@@ -3225,10 +3246,11 @@
     }
 
     function openJoinerModal(j = null) {
-      document.getElementById('joinerModalHeading').textContent = j ? `Editar Joiner · ${j.handle}` : 'Cadastrar Novo Joiner';
+      const shownName = (j?.handle || '').replace(/^@+/, '');
+      document.getElementById('joinerModalHeading').textContent = j ? `Editar Joiner · ${shownName}` : 'Cadastrar Novo Joiner';
       document.getElementById('editJoinerId').value = j?.id || '';
       document.getElementById('editJoinerOriginalHandle').value = j?.handle || '';
-      document.getElementById('joinerHandleInput').value = j?.handle || '';
+      document.getElementById('joinerHandleInput').value = shownName;
       document.getElementById('joinerDisplayNameInput').value = j?.displayName || '';
       document.getElementById('joinerContactInput').value = j?.contact || '';
       document.getElementById('joinerNotesInput').value = j?.notes || '';
@@ -3239,8 +3261,11 @@
       e.preventDefault();
       const id = document.getElementById('editJoinerId').value;
       const oldHandle = document.getElementById('editJoinerOriginalHandle').value.trim();
-      let handle = document.getElementById('joinerHandleInput').value.trim();
-      if (handle && !handle.startsWith('@')) handle = '@' + handle;
+      // A tela mostra o nome sem @; por dentro o cadastro continua com o @ de sempre.
+      const typed = document.getElementById('joinerHandleInput').value.trim().replace(/^@+/, '');
+      let handle = typed ? '@' + typed : '';
+      // Nome não mudou: mantém exatamente o que já estava salvo (não mexe nos pedidos)
+      if (oldHandle && oldHandle.replace(/^@+/, '') === typed) handle = oldHandle;
 
       const payload = {
         handle,
@@ -3357,7 +3382,11 @@
                 </select>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="toggleSelectGroupOrders(${JSON.stringify(Object.values(eras).flatMap(s => Object.values(s).flat()).map(i => i.id))})" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-purple-300 hover:text-white">Selecionar todos desta Caixa</button>
+                ${(() => {
+                  const boxIds = Object.values(eras).flatMap(s => Object.values(s).flat()).map(i => i.id);
+                  const allSel = boxIds.length > 0 && boxIds.every(id => window.state.selectedOrderIds.has(id));
+                  return `<button type="button" onclick="toggleSelectGroupOrders(${JSON.stringify(boxIds).replace(/"/g, '&quot;')})" class="px-2.5 py-1 rounded-lg ${allSel ? 'bg-rose-500/25 text-rose-100' : 'bg-white/5 text-purple-300'} hover:bg-white/10 text-xs hover:text-white">${allSel ? '☑️ Desmarcar todos desta Caixa' : 'Selecionar todos desta Caixa'}</button>`;
+                })()}
                 <button type="button" onclick="deleteEntireBoxOrders('${escapeHtml(boxName)}')" class="px-2.5 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-900 border border-rose-500/40 text-xs font-semibold text-rose-200">🗑️ Excluir toda esta Caixa (${Object.values(eras).flatMap(s => Object.values(s).flat()).length})</button>
               </div>
             </div>
@@ -3374,11 +3403,17 @@
                   const visibleRows = rows.slice(0, currentLimit);
                   const remainingCount = rows.length - visibleRows.length;
                   const setTotal = totals.set[boxName + '||' + eraName + '||' + setName] || 0;
+                  // Todos os cards do set (inclusive os escondidos atrás do "Mostrar mais")
+                  const setIds = rows.map(r => r.id);
+                  const setAllSel = setIds.length > 0 && setIds.every(id => window.state.selectedOrderIds.has(id));
                   return `
                     <div data-setcard class="rounded-2xl bg-black/30 border border-white/10 p-3 space-y-2">
-                      <div class="flex items-center justify-between gap-2 text-xs">
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                         ${setToggleBtn(key, setName, `<span class="flex flex-wrap items-center gap-2">${sMeta?.imageUrl ? `<img src="${escapeHtml(sMeta.imageUrl)}" class="w-8 h-8 rounded object-cover" />` : ''}<strong class="text-white">🃏 Set: ${escapeHtml(setName)}</strong><span class="px-2 py-0.5 rounded-full bg-white/10 text-pink-100 font-semibold">${itemsLabel(setTotal)}</span>${rows.length !== setTotal ? `<span class="text-ash">(${rows.length} no filtro)</span>` : ''}</span>`)}
-                        <button type="button" onclick="openSetModal(${JSON.stringify({ box: boxName, era: eraName, name: setName, ...sMeta }).replace(/"/g, '&quot;')})" class="text-[11px] text-amber-300 hover:underline shrink-0">Editar Foto/Desc. do Set</button>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                          <button type="button" onclick="toggleSelectGroupOrders(${JSON.stringify(setIds).replace(/"/g, '&quot;')})" class="px-2 py-0.5 rounded-lg ${setAllSel ? 'bg-rose-500/25 text-rose-100' : 'bg-white/5 text-purple-300'} hover:bg-white/10 hover:text-white text-[11px]">${setAllSel ? '☑️ Desmarcar todos deste Set' : 'Selecionar todos deste Set'}</button>
+                          <button type="button" onclick="openSetModal(${JSON.stringify({ box: boxName, era: eraName, name: setName, ...sMeta }).replace(/"/g, '&quot;')})" class="text-[11px] text-amber-300 hover:underline">Editar Foto/Desc. do Set</button>
+                        </div>
                       </div>
                       <div data-setbody class="${_collapsed().has(key) ? 'hidden' : ''} divide-y divide-white/5">
                         ${visibleRows.map(r => {
@@ -3403,8 +3438,8 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
                                   <div>
                                     <div class="flex items-center gap-2">
-                                      <span class="font-bold ${isLeftoverOrder(r) ? 'text-amber-300' : 'text-pink-300'}">${isLeftoverOrder(r) ? '✨ SOBRA DISPONÍVEL' : escapeHtml(r.joiner)}</span>
-                                      ${isLeftoverOrder(r) ? `<button type="button" onclick="switchAdminTab('leftovers')" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[10px]">Atribuir @</button>` : ''}
+                                      <span class="font-bold ${isLeftoverOrder(r) ? 'text-amber-300' : 'text-pink-300'}">${isLeftoverOrder(r) ? '✨ SOBRA DISPONÍVEL' : escapeHtml(semArroba(r.joiner))}</span>
+                                      ${isLeftoverOrder(r) ? `<button type="button" onclick="switchAdminTab('leftovers')" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[10px]">Atribuir participante</button>` : ''}
                                     </div>
                                     <input type="text" value="${escapeHtml(r.itemCode)}" onchange="window.fb.update('orders', '${r.id}', { itemCode: this.value })" class="input-gothic w-full px-2 py-1 rounded text-xs mt-0.5" />
                                   </div>
@@ -3620,7 +3655,7 @@
     function openNewOrderModal(ord = null) {
       document.getElementById('orderModalHeading').textContent = ord ? 'Editar Item' : 'Cadastrar Novo Item';
       document.getElementById('editOrderId').value = ord ? ord.id : '';
-      document.getElementById('ordJoiner').value = ord ? (ord.joiner || '') : '';
+      document.getElementById('ordJoiner').value = ord ? semArroba(ord.joiner) : '';
       document.getElementById('ordItemCode').value = ord ? (ord.itemCode || '') : '';
       document.getElementById('ordCardDesc').value = ord ? (ord.cardDesc || '') : '';
       document.getElementById('ordBox').value = ord ? (ord.box || '') : '';
@@ -3658,7 +3693,7 @@
       e.preventDefault();
       const id = document.getElementById('editOrderId').value;
       const payload = {
-        joiner: document.getElementById('ordJoiner').value.trim(),
+        joiner: handleFromTyped(document.getElementById('ordJoiner').value),
         itemCode: document.getElementById('ordItemCode').value.trim(),
         cardDesc: document.getElementById('ordCardDesc').value.trim(),
         box: document.getElementById('ordBox').value.trim(),
@@ -3822,7 +3857,7 @@
         <div class="gothic-card rounded-3xl p-5 space-y-3 text-xs">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <span class="text-amber-200 font-bold text-sm">${escapeHtml(p.joiner)}</span>
+              <span class="text-amber-200 font-bold text-sm">${escapeHtml(semArroba(p.joiner))}</span>
               <span class="block text-emerald-300 font-bold text-base">${formatBRL(p.amount)}</span>
               <span class="text-ash block mt-0.5">Referente a: ${escapeHtml(p.targetSummary || 'Geral')}</span>
               ${p.notes ? `<span class="text-gray-300 block mt-0.5">Obs.: ${escapeHtml(p.notes)}</span>` : ''}
@@ -3831,7 +3866,7 @@
               ${p.status === 'approved' ? 'Aprovado' : p.status === 'rejected' ? 'Recusado' : 'Pendente'}
             </span>
           </div>
-          ${p.proofDataUrl ? `<img src="${p.proofDataUrl}" onclick="openImageLightbox('${p.proofDataUrl}', 'Comprovante de ${escapeHtml(p.joiner)}')" class="w-full max-h-44 object-cover rounded-2xl border border-white/10 cursor-zoom-in" />` : ''}
+          ${p.proofDataUrl ? `<img src="${p.proofDataUrl}" onclick="openImageLightbox('${p.proofDataUrl}', 'Comprovante de ${escapeHtml(semArroba(p.joiner))}')" class="w-full max-h-44 object-cover rounded-2xl border border-white/10 cursor-zoom-in" />` : ''}
           <div class="flex flex-wrap gap-2 pt-1">
             <button type="button" onclick="approveProofAndMarkPaid('${p.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">✓ Aprovar e Quitar Itens</button>
             <button type="button" onclick="rejectProof('${p.id}')" class="px-3 py-1.5 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-500/30">✕ Recusar</button>
@@ -3946,13 +3981,13 @@
         <div class="rounded-2xl bg-black/35 border border-purple-400/20 p-4 flex flex-col justify-between gap-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <strong class="text-pink-300 text-sm truncate">${escapeHtml(f.author)}</strong>
+              <strong class="text-pink-300 text-sm truncate">${escapeHtml(semArroba(f.author))}</strong>
               <span class="text-[11px] shrink-0">${renderStars(f.rating)}</span>
             </div>
             ${f.boxOrSet ? `<span class="inline-block px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 text-[10px]">📦 ${escapeHtml(f.boxOrSet)}</span>` : ''}
             <p class="text-gray-200 leading-relaxed whitespace-pre-line">${escapeHtml(f.message)}</p>
           </div>
-          ${f.photoUrl ? `<img src="${escapeHtml(f.photoUrl)}" onclick="openImageLightbox('${escapeHtml(f.photoUrl)}', 'Feedback de ${escapeHtml(f.author)}')" alt="Feedback" class="w-full h-36 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
+          ${f.photoUrl ? `<img src="${escapeHtml(f.photoUrl)}" onclick="openImageLightbox('${escapeHtml(f.photoUrl)}', 'Feedback de ${escapeHtml(semArroba(f.author))}')" alt="Feedback" class="w-full h-36 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
         </div>
       `).join('');
     }
@@ -3972,12 +4007,12 @@
         <div class="gothic-card rounded-2xl p-4 space-y-3 text-xs flex flex-col justify-between">
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <strong class="text-pink-300 text-sm">${escapeHtml(f.author)}</strong>
+              <strong class="text-pink-300 text-sm">${escapeHtml(semArroba(f.author))}</strong>
               <span>${renderStars(f.rating)}</span>
             </div>
             ${f.boxOrSet ? `<div class="text-purple-200">📦 ${escapeHtml(f.boxOrSet)}</div>` : ''}
             <p class="text-gray-200 whitespace-pre-line">${escapeHtml(f.message)}</p>
-            ${f.photoUrl ? `<img src="${escapeHtml(f.photoUrl)}" onclick="openImageLightbox('${escapeHtml(f.photoUrl)}', 'Feedback de ${escapeHtml(f.author)}')" class="w-full h-32 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
+            ${f.photoUrl ? `<img src="${escapeHtml(f.photoUrl)}" onclick="openImageLightbox('${escapeHtml(f.photoUrl)}', 'Feedback de ${escapeHtml(semArroba(f.author))}')" class="w-full h-32 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
           </div>
           <div class="flex justify-end gap-1.5 pt-2 border-t border-white/10">
             <button type="button" onclick='openFeedbackFormModal(true, ${JSON.stringify(f).replace(/'/g, "&#39;")})' class="btn-amethyst px-3 py-1 rounded-lg font-semibold text-white">✏️ Editar</button>
@@ -3993,7 +4028,9 @@
         : isAdmin ? '💌 Cadastrar Feedback (Admin)' : '✍️ Deixar meu Feedback';
       document.getElementById('editFeedbackId').value = fbObj?.id || '';
       document.getElementById('feedbackIsAdminSource').value = isAdmin ? '1' : '0';
-      document.getElementById('fbAuthorInput').value = fbObj?.author || (!isAdmin && window.state.activeJoiner ? window.state.activeJoiner : '');
+      document.getElementById('fbAuthorInput').value = fbObj
+        ? semArroba(fbObj.author)
+        : (!isAdmin && window.state.activeJoiner ? portalNameFor(window.state.activeJoiner) : '');
       document.getElementById('fbBoxInput').value = fbObj?.boxOrSet || '';
       document.getElementById('fbRatingInput').value = String(fbObj?.rating || 5);
       document.getElementById('fbMessageInput').value = fbObj?.message || '';
@@ -4243,7 +4280,7 @@
         if (cols.length < 2) continue;
         let joiner = cols[0] || 'SOBRA';
         const isLeftover = isLeftoverOrder({ joiner });
-        if (!isLeftover && !joiner.startsWith('@')) joiner = '@' + joiner;
+        if (!isLeftover) joiner = handleFromTyped(joiner);
         const parseMoney = (v) => parseFloat(String(v || '0').replace(/R\$|\s/g, '').replace(',', '.')) || 0;
         await window.fb.add('orders', {
           joiner: isLeftover ? 'SOBRA' : joiner,
@@ -4302,7 +4339,10 @@
       if (pubLeftBadge) pubLeftBadge.textContent = leftoverOrders.length;
       const pubFbBadge = document.getElementById('publicFeedbacksBadge');
       if (pubFbBadge) pubFbBadge.textContent = (window.state.feedbacks || []).length;
-      document.getElementById('joinersDatalist').innerHTML = uniqueJoiners.map(j => `<option value="${escapeHtml(j)}"></option>`).join('');
+      // Sugestões dos campos do Admin: nomes sem @ (ao salvar, o site acha o @ certo sozinho)
+      document.getElementById('joinersDatalist').innerHTML = [...new Set(uniqueJoiners.map(semArroba).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+        .map(j => `<option value="${escapeHtml(j)}"></option>`).join('');
       const homeNames = document.getElementById('homeNamesDatalist');
       if (homeNames) {
         const names = [...new Set(uniqueJoiners.map(portalNameFor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
