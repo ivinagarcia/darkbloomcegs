@@ -1361,7 +1361,7 @@
         </label>
       </div>
 
-      <p class="text-ash">Ordem das colunas: <code class="text-amber-300">Joiner ; Card ; Descricao ; Caixa ; Era ; Set ; ValorItem ; Frete ; Taxa ; VencItem ; VencFrete ; VencTaxa</code> (datas e descrições são opcionais; cabeçalhos são ignorados automaticamente).</p>
+      <p class="text-ash">Ordem das colunas (igual à planilha modelo): <code class="text-amber-300">Participante ; Card ; Descrição ; Caixa ; Era ; Set ; Valor do item ; Frete ; Taxa ; Venc. item ; Venc. frete ; Venc. taxa</code>. Participante vazio vira Sobra. Linhas sem o nome do card são puladas. Datas e descrições são opcionais.</p>
       <textarea id="bulkCsvTextarea" rows="7" placeholder="luna_twice;NAYEON-POB-01;Photocard Holo;Caixa 01 · Coreia;With YOU-th;Withmuu R1;65.00;22.00;12.00;2025-05-30;2025-06-15;2025-06-25" class="input-gothic w-full p-3 rounded-xl font-mono"></textarea>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal('bulkImportModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
@@ -3091,6 +3091,19 @@
       showToast(`Set "${set}" criado com ${savedCount} card(s) (${leftoversAdded} sobra(s))!`, 'success');
     }
 
+    // Valor de uma sobra = item + frete internacional + taxa
+    function leftoverPrices(o) {
+      const item = parseFloat(o.itemPrice) || 0;
+      const ship = parseFloat(o.intlShipping) || 0;
+      const tax = parseFloat(o.customsFee) || 0;
+      return { item, ship, tax, total: Math.round((item + ship + tax) * 100) / 100 };
+    }
+    function leftoverBreakdownText(o) {
+      const p = leftoverPrices(o);
+      if (!p.ship && !p.tax) return '';
+      return [`item ${formatBRL(p.item)}`, p.ship ? `frete ${formatBRL(p.ship)}` : '', p.tax ? `taxa ${formatBRL(p.tax)}` : ''].filter(Boolean).join(' + ');
+    }
+
     function renderAdminLeftoversTab() {
       const container = document.getElementById('adminLeftoversList');
       if (!container) return;
@@ -3111,8 +3124,9 @@
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex items-center justify-between gap-1">
                 <strong class="text-white text-sm truncate">${escapeHtml(o.itemCode)}</strong>
-                <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-bold shrink-0">${formatBRL(o.itemPrice)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-bold shrink-0">${formatBRL(leftoverPrices(o).total)}</span>
               </div>
+              ${leftoverBreakdownText(o) ? `<div class="text-[10px] text-ash">${leftoverBreakdownText(o)}</div>` : ''}
               <div class="text-purple-200 truncate">🃏 ${escapeHtml(o.set)} · ${escapeHtml(o.era)}</div>
               <div class="text-ash truncate">📦 ${escapeHtml(o.box)}</div>
               ${o.cardDesc ? `<div class="text-ash italic truncate">${escapeHtml(o.cardDesc)}</div>` : ''}
@@ -3163,7 +3177,9 @@
       }
 
       grid.innerHTML = list.map(o => {
-        const claimMsg = `Oi! Quero pegar a sobra: ${o.itemCode} (${o.set} - ${o.era} / ${o.box}) - ${formatBRL(o.itemPrice)}`;
+        const price = leftoverPrices(o);
+        const breakdown = leftoverBreakdownText(o);
+        const claimMsg = `Oi! Quero pegar a sobra: ${o.itemCode} (${o.set} - ${o.era} / ${o.box}) - ${formatBRL(price.total)}${breakdown ? ` (${breakdown})` : ''}`;
         return `
           <div class="rounded-2xl bg-black/35 border border-amber-400/25 p-3.5 flex flex-col justify-between gap-3">
             <div class="flex gap-3">
@@ -3176,9 +3192,12 @@
                 ${o.cardDesc ? `<div class="text-ash italic truncate">${escapeHtml(o.cardDesc)}</div>` : ''}
               </div>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t border-white/10">
-              <strong class="text-pink-300 text-sm">${formatBRL(o.itemPrice)}</strong>
-              <button type="button" onclick="copyLeftoverClaim('${escapeHtml(claimMsg)}')" class="btn-amethyst px-3 py-1.5 rounded-xl font-semibold text-white">📋 Copiar Pedido</button>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+              <span>
+                <strong class="text-pink-300 text-sm block">${formatBRL(price.total)}</strong>
+                ${breakdown ? `<span class="text-[10px] text-ash block">${breakdown}</span>` : ''}
+              </span>
+              <button type="button" onclick="copyLeftoverClaim(decodeURIComponent('${encodeURIComponent(claimMsg).replace(/'/g, '%27')}'))" class="btn-amethyst px-3 py-1.5 rounded-xl font-semibold text-white shrink-0">📋 Copiar Pedido</button>
             </div>
           </div>
         `;
@@ -4292,9 +4311,12 @@
       if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX !== 'undefined') {
         const reader = new FileReader();
         reader.onload = (ev) => {
-          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          // Datas saem como data (dd/mm/aaaa ou aaaa-mm-dd, sem trocar dia e mês),
+          // valores saem como número puro (68.5, sem "R$" nem ponto de milhar)
+          // e linhas vazias da planilha não viram cards.
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array', cellDates: true, dateNF: 'yyyy-mm-dd' });
           const sheet = wb.Sheets[wb.SheetNames[0]];
-          const csv = XLSX.utils.sheet_to_csv(sheet, { FS: ';' });
+          const csv = XLSX.utils.sheet_to_csv(sheet, { FS: ';', rawNumbers: true, blankrows: false });
           document.getElementById('bulkCsvTextarea').value = csv;
           showToast('Planilha Excel carregada! Confira as linhas e clique em Importar Agora.', 'success');
         };
@@ -4318,16 +4340,33 @@
       const raw = document.getElementById('bulkCsvTextarea').value.trim();
       if (!raw) { showToast('Cole ou carregue os dados da planilha primeiro.', 'error'); return; }
       const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      let count = 0;
+      // Valor: aceita 68, 68.5, 68,50, R$ 68,50 e 1.234,56
+      const parseMoney = (v) => {
+        let s = String(v ?? '').replace(/R\$|\s/g, '');
+        if (!s) return 0;
+        if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+        return parseFloat(s) || 0;
+      };
+      // Data: aceita 30/12/2026, 30/12/26, 30-12-2026 e 2026-12-30; guarda sempre como 2026-12-30
+      const toIsoDate = (v) => {
+        const s = String(v ?? '').trim();
+        let m;
+        if (!s) return '';
+        if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/))) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        if (/^\d{5}$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + Number(s) * 86400000).toISOString().slice(0, 10);
+        return s;
+      };
+      let count = 0, skipped = 0;
       for (let i = 0; i < lines.length; i++) {
         const sep = lines[i].includes(';') ? ';' : lines[i].includes('\t') ? '\t' : ',';
         const cols = lines[i].split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
         if (i === 0 && /joiner|participante|card|caixa/i.test(cols[0] + cols[1])) continue;
-        if (cols.length < 2) continue;
+        if (cols.length < 2 || cols.every(c => !c)) continue; // linha vazia
+        if (!cols[1]) { skipped++; continue; }                // sem o nome do card
         let joiner = cols[0] || 'SOBRA';
         const isLeftover = isLeftoverOrder({ joiner });
         if (!isLeftover) joiner = handleFromTyped(joiner);
-        const parseMoney = (v) => parseFloat(String(v || '0').replace(/R\$|\s/g, '').replace(',', '.')) || 0;
         await window.fb.add('orders', {
           joiner: isLeftover ? 'SOBRA' : joiner,
           isLeftover,
@@ -4339,9 +4378,9 @@
           itemPrice: parseMoney(cols[6]),
           intlShipping: parseMoney(cols[7]),
           customsFee: parseMoney(cols[8]),
-          dueItem: cols[9] || '',
-          dueShipping: cols[10] || '',
-          dueCustoms: cols[11] || '',
+          dueItem: toIsoDate(cols[9]),
+          dueShipping: toIsoDate(cols[10]),
+          dueCustoms: toIsoDate(cols[11]),
           itemPaid: false,
           intlShippingPaid: false,
           customsPaid: false
@@ -4350,7 +4389,7 @@
       }
       document.getElementById('bulkCsvTextarea').value = '';
       closeModal('bulkImportModal');
-      showToast(`${count} item(ns) importado(s) com sucesso!`, 'success');
+      showToast(`${count} item(ns) importado(s) com sucesso!${skipped ? ` ${skipped} linha(s) sem o nome do card foram puladas.` : ''}`, 'success');
     }
 
     // ---- Atualização Reativa Global ----
