@@ -803,6 +803,26 @@
           <button type="button" onclick="openJoinerModal()" class="btn-crimson px-4 py-2 text-xs">+ Novo Joiner</button>
         </div>
       </div>
+      <!-- Mesclar joiners: junta dois cadastros da mesma pessoa -->
+      <div class="gothic-card rounded-3xl p-5 space-y-3 text-xs">
+        <div>
+          <h3 class="text-sm font-bold text-white">🔗 Mesclar joiners</h3>
+          <p class="text-ash">Use quando a mesma pessoa aparece com dois nomes (ex.: "luna" e "luna_twice"). Tudo do primeiro nome passa para o segundo: cards, comprovantes, fretes, créditos e feedbacks.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
+          <label class="flex-1 min-w-0">
+            <span class="text-purple-200 block mb-1">Nome repetido (vai sumir)</span>
+            <select id="mergeFromSel" onchange="renderMergePreview()" class="input-gothic w-full px-3 py-2 rounded-xl"></select>
+          </label>
+          <span class="text-ash text-center text-base sm:pb-2">→</span>
+          <label class="flex-1 min-w-0">
+            <span class="text-purple-200 block mb-1">Nome que fica</span>
+            <select id="mergeToSel" onchange="renderMergePreview()" class="input-gothic w-full px-3 py-2 rounded-xl"></select>
+          </label>
+          <button type="button" onclick="mergeJoiners()" class="btn-crimson px-4 py-2 text-xs shrink-0">🔗 Mesclar</button>
+        </div>
+        <p id="mergePreview" class="text-ash"></p>
+      </div>
       <div id="adminJoinersList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
@@ -3236,9 +3256,111 @@
       return Array.from(map.values()).sort((a, b) => a.handle.localeCompare(b.handle));
     }
 
+    // ---- Mesclar joiners ----
+    // Tudo o que está no nome de uma participante (em qualquer gaveta)
+    function joinerRecordsOf(handle) {
+      const same = (x) => sameJoiner(x.joiner, handle);
+      return {
+        orders: window.state.orders.filter(same),
+        proofs: (window.state.proofs || []).filter(same),
+        proofStatus: (window.state.proofStatus || []).filter(same),
+        cepQuotes: (window.state.cepQuotes || []).filter(same),
+        nationalShipments: (window.state.nationalShipments || []).filter(same),
+        shipmentTracking: (window.state.shipmentTracking || []).filter(same),
+        credits: (window.state.credits || []).filter(same),
+        feedbacks: (window.state.feedbacks || []).filter(f => sameJoiner(f.author, handle))
+      };
+    }
+    // Passa tudo de um nome para outro (de 25 em 25, para ir rápido)
+    async function moveJoinerRecords(fromHandle, toHandle) {
+      const recs = joinerRecordsOf(fromHandle);
+      const jobs = [];
+      for (const [col, list] of Object.entries(recs)) {
+        for (const x of list) jobs.push(() => window.fb.update(col, x.id, col === 'feedbacks' ? { author: toHandle } : { joiner: toHandle }));
+      }
+      for (let i = 0; i < jobs.length; i += 25) await Promise.all(jobs.slice(i, i + 25).map(fn => fn()));
+      return recs;
+    }
+
+    function renderMergeSelects() {
+      const fromSel = document.getElementById('mergeFromSel');
+      const toSel = document.getElementById('mergeToSel');
+      if (!fromSel || !toSel || [fromSel, toSel].includes(document.activeElement)) return;
+      const list = getAllUnifiedJoiners().slice().sort((a, b) => semArroba(a.handle).localeCompare(semArroba(b.handle), 'pt-BR'));
+      const opts = list.map(j => {
+        const n = window.state.orders.filter(o => sameJoiner(o.joiner, j.handle)).length;
+        const label = `${semArroba(j.handle)}${j.displayName ? ` (${j.displayName})` : ''} · ${n} ${n === 1 ? 'card' : 'cards'}`;
+        return `<option value="${escapeHtml(j.handle)}">${escapeHtml(label)}</option>`;
+      }).join('');
+      [fromSel, toSel].forEach(sel => {
+        const cur = sel.value;
+        sel.innerHTML = '<option value="">Escolha...</option>' + opts;
+        sel.value = cur;
+      });
+      renderMergePreview();
+    }
+
+    function renderMergePreview() {
+      const el = document.getElementById('mergePreview');
+      if (!el) return;
+      const from = document.getElementById('mergeFromSel').value;
+      const to = document.getElementById('mergeToSel').value;
+      if (!from || !to) { el.textContent = 'Escolha o nome repetido e o nome que vai ficar.'; return; }
+      if (sameJoiner(from, to)) { el.innerHTML = '<span class="text-rose-300">Escolha dois nomes diferentes.</span>'; return; }
+      el.innerHTML = `Vão para <strong class="text-white">${escapeHtml(semArroba(to))}</strong>: ${escapeHtml(mergeSummary(joinerRecordsOf(from)))}.`;
+    }
+    function mergeSummary(recs) {
+      const n = (k) => recs[k].length;
+      return [
+        `${n('orders')} ${n('orders') === 1 ? 'card' : 'cards'}`,
+        n('proofStatus') ? `${n('proofStatus')} comprovante(s)` : '',
+        n('cepQuotes') ? `${n('cepQuotes')} pedido(s) de frete` : '',
+        n('credits') ? `${n('credits')} lançamento(s) de crédito` : '',
+        n('feedbacks') ? `${n('feedbacks')} feedback(s)` : ''
+      ].filter(Boolean).join(', ');
+    }
+
+    async function mergeJoiners() {
+      const from = document.getElementById('mergeFromSel').value;
+      const to = document.getElementById('mergeToSel').value;
+      if (!from || !to) { showToast('Escolha o nome repetido e o nome que vai ficar.', 'info'); return; }
+      if (sameJoiner(from, to)) { showToast('Escolha dois nomes diferentes.', 'error'); return; }
+      const fromName = semArroba(from), toName = semArroba(to);
+      if (!confirm(`Mesclar "${fromName}" em "${toName}"?\n\nVão para ${toName}: ${mergeSummary(joinerRecordsOf(from))}.\nO nome "${fromName}" deixa de existir. Isso não tem volta.`)) return;
+      showToast('Mesclando...', 'info');
+      try {
+        await moveJoinerRecords(from, to);
+        // Ficha da participante: o que faltar no nome que fica vem do nome repetido
+        const fromMetas = window.state.joinersMeta.filter(j => sameJoiner(j.handle, from));
+        const toMeta = window.state.joinersMeta.find(j => sameJoiner(j.handle, to));
+        if (toMeta) {
+          const patch = {};
+          fromMetas.forEach(fm => {
+            if (!toMeta.displayName && !patch.displayName && fm.displayName) patch.displayName = fm.displayName;
+            if (!toMeta.contact && !patch.contact && fm.contact) patch.contact = fm.contact;
+            if (fm.notes && fm.notes !== toMeta.notes) patch.notes = [patch.notes ?? toMeta.notes, fm.notes].filter(Boolean).join(' · ');
+          });
+          if (Object.keys(patch).length) await window.fb.update('joiners', toMeta.id, patch);
+          for (const fm of fromMetas) await window.fb.del('joiners', fm.id);
+        } else if (fromMetas.length) {
+          await window.fb.update('joiners', fromMetas[0].id, { handle: to });
+          for (const fm of fromMetas.slice(1)) await window.fb.del('joiners', fm.id);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('A mesclagem parou no meio. Confira a internet e clique em Mesclar de novo para terminar.', 'error');
+        return;
+      }
+      if (sameJoiner(window.state.activeJoiner, from)) window.state.activeJoiner = to;
+      document.getElementById('mergeFromSel').value = '';
+      renderMergePreview();
+      showToast(`Pronto! "${fromName}" agora faz parte de "${toName}".`, 'success');
+    }
+
     function renderAdminJoinersTab() {
       const container = document.getElementById('adminJoinersList');
       if (!container) return;
+      renderMergeSelects();
       // Aceita a busca com ou sem o @
       const q = (document.getElementById('adminJoinerSearch')?.value || '').trim().replace(/^@+/, '').toLowerCase();
       const list = getAllUnifiedJoiners().filter(j =>
@@ -3332,20 +3454,8 @@
         else await window.fb.add('joiners', payload);
       }
 
-      // Se o @ foi alterado, atualiza automaticamente todos os pedidos e comprovantes desse joiner
-      if (oldHandle && oldHandle !== handle) {
-        const toUpdateOrders = window.state.orders.filter(o => (o.joiner || '').toLowerCase() === oldHandle.toLowerCase());
-        for (const o of toUpdateOrders) {
-          await window.fb.update('orders', o.id, { joiner: handle });
-        }
-        // Comprovantes, pedidos de frete e envios nacionais também passam para o @ novo
-        const sameHandle = (x) => (x.joiner || '').toLowerCase() === oldHandle.toLowerCase();
-        for (const [col, key] of [['proofs', 'proofs'], ['proofStatus', 'proofStatus'], ['cepQuotes', 'cepQuotes'], ['nationalShipments', 'nationalShipments'], ['shipmentTracking', 'shipmentTracking'], ['credits', 'credits']]) {
-          for (const p of (window.state[key] || []).filter(sameHandle)) {
-            await window.fb.update(col, p.id, { joiner: handle });
-          }
-        }
-      }
+      // Se o nome mudou, cards, comprovantes, fretes, créditos e feedbacks passam para o nome novo
+      if (oldHandle && oldHandle !== handle) await moveJoinerRecords(oldHandle, handle);
 
       closeModal('joinerModal');
       showToast('Joiner salvo e sincronizado!', 'success');
