@@ -204,6 +204,9 @@
     .track li.done i { background: var(--mint); }
     .track li.current { color: var(--pink-soft); font-weight: 700; }
     .track li.current i { background: var(--pink); box-shadow: 0 0 10px rgba(255, 79, 135, .7); }
+    .track.track-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    /* No celular o passo atual ocupa 2 colunas: 5 passos cabem em 6 colunas numa linha só */
+    @media (max-width: 639px) { .track.track-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
     @media (max-width: 639px) {
       .track li { font-size: 0; }
       .track li.current { font-size: 11px; grid-column: span 2; }
@@ -403,7 +406,7 @@
           🛍️ Fazer pedido
         </button>
         <button id="navShippingBtn" type="button" onclick="navigateTo('shipping')" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-orange-200 hover:text-white bg-orange-500/10 border border-orange-400/35 hover:border-orange-400/70 transition">
-          📦 Envio nacional
+          🚚 Frete nacional
         </button>
         <button id="navCalcBtn" type="button" onclick="openCalcModal()" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-sky-200 hover:text-white bg-sky-500/10 border border-sky-400/35 hover:border-sky-400/70 transition">
           🧮 Calculadoras
@@ -485,6 +488,10 @@
     <!-- Conteúdo completo do Joiner após a busca -->
     <section id="homeJoinerContent" class="hidden space-y-6 animate-in">
       <div id="homeJoinerSummary" class="summary-strip"></div>
+      <!-- Créditos da participante (aparece quando ela tem ou já teve crédito) -->
+      <div id="homeCreditCard" class="hidden"></div>
+      <!-- Frete nacional: pedidos, escolha, pagamento e rastreio -->
+      <div id="homeFreightCard"></div>
 
       <!-- Barra de filtros e botão de comprovante -->
       <div class="gothic-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 toolbar">
@@ -519,15 +526,18 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- ABA: ENVIO NACIONAL (voltou do site antigo)                           -->
+  <!-- ABA: FRETE NACIONAL                                                   -->
+  <!-- Caminho: a joiner pede o cálculo pelo CEP → o Admin manda as opções → -->
+  <!-- ela escolhe, confirma, paga e anexa o comprovante → o Admin coloca o  -->
+  <!-- rastreio → tudo aparece aqui e no painel dela.                        -->
   <!-- ===================================================================== -->
   <main id="view-shipping" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-6">
     <section class="gothic-card rounded-3xl p-5 sm:p-7 space-y-5">
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <span class="hero-kicker">Envio nacional</span>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Pedido de envio nacional</h1>
-          <p class="text-sm text-ash mt-1">Peça o cálculo do frete pelo seu CEP ou preencha o envio pela <strong class="text-white">SuperFrete</strong> ou por <strong class="text-emerald-300">Carta Registrada (R$ 18,00)</strong>.</p>
+          <span class="hero-kicker">Frete nacional</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Envio dos seus itens para casa</h1>
+          <p class="text-sm text-ash mt-1">Peça o cálculo pelo seu CEP. A administração manda as opções de envio, você escolhe, paga e anexa o comprovante. O rastreio aparece aqui e no seu painel.</p>
         </div>
         <form onsubmit="pickJoinerForView(event, 'shipNameInput')" class="w-full lg:w-80">
           <label class="text-[11px] uppercase tracking-wider text-pink-300 font-bold block mb-1" for="shipNameInput">Seu nome</label>
@@ -538,158 +548,92 @@
           <p id="shipWhoLabel" class="text-[11px] text-ash mt-1"></p>
         </form>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <button type="button" id="shipOptBtn-1" onclick="setShippingMode(1)" class="calc-option is-active" aria-pressed="true">
-          <span class="calc-option-icon">📐</span>
-          <span><small>Opção 1 · Orçamento</small><strong>Cálculo do CEP</strong><span class="block text-xs text-ash mt-1">Envie seu CEP e marque os itens. A loja calcula o frete e devolve as opções aqui.</span></span>
-        </button>
-        <button type="button" id="shipOptBtn-2" onclick="setShippingMode(2)" class="calc-option" aria-pressed="false">
-          <span class="calc-option-icon">🏷️</span>
-          <span><small>Opção 2 · Etiqueta</small><strong>SuperFrete ou Carta Registrada</strong><span class="block text-xs text-ash mt-1">Preencha seus dados, com CPF, para a etiqueta. A Carta Registrada custa R$ 18,00 fixo.</span></span>
-        </button>
-      </div>
+      <ol class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+        <li class="rounded-2xl bg-black/35 border border-white/10 p-3"><span class="text-pink-300 font-bold block">1 · Pedir o cálculo</span><span class="text-ash">CEP, itens e seus dados de entrega.</span></li>
+        <li class="rounded-2xl bg-black/35 border border-white/10 p-3"><span class="text-pink-300 font-bold block">2 · Escolher o envio</span><span class="text-ash">As opções e os valores aparecem aqui.</span></li>
+        <li class="rounded-2xl bg-black/35 border border-white/10 p-3"><span class="text-pink-300 font-bold block">3 · Pagar</span><span class="text-ash">Pague no PIX e anexe o comprovante. Dá para usar créditos.</span></li>
+        <li class="rounded-2xl bg-black/35 border border-white/10 p-3"><span class="text-pink-300 font-bold block">4 · Rastreio</span><span class="text-ash">O código aparece aqui e no seu painel.</span></li>
+      </ol>
     </section>
 
-    <!-- Opção 1: cálculo do CEP -->
-    <div id="shippingMode1Panel" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <section class="lg:col-span-7 gothic-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <h2 class="text-lg font-bold text-white border-b border-white/10 pb-2.5">1. Pedir o cálculo do frete</h2>
-        <form onsubmit="submitCepQuoteRequest(event)" class="space-y-4">
-          <div>
-            <label class="text-xs text-ash block mb-1" for="quoteCep">CEP de destino *</label>
-            <input type="text" id="quoteCep" required maxlength="9" inputmode="numeric" oninput="maskCepInput(this)" class="input-gothic w-full px-3.5 py-2.5 rounded-xl text-sm font-mono" placeholder="00000-000" />
-          </div>
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-pink-200">Itens que já estão com a loja</span>
-              <button type="button" onclick="toggleAllCheckboxes('.quote-item-cb')" class="text-[11px] text-pink-300 hover:underline">Marcar / desmarcar todos</button>
-            </div>
-            <div id="quoteItemsChecklist" class="max-h-52 overflow-y-auto rounded-2xl bg-black/40 border border-white/10 p-3 space-y-1"></div>
-          </div>
-          <div>
-            <label class="text-xs text-ash block mb-1" for="quoteExtraNotes">Informações sobre os itens ou a embalagem</label>
-            <textarea id="quoteExtraNotes" rows="3" class="input-gothic w-full px-3.5 py-2 rounded-xl text-xs" placeholder="Ex.: quantidade de photocards e álbuns, caixa ou envelope bolha, seguro..."></textarea>
-          </div>
-          <button type="submit" class="btn-crimson w-full py-3 text-sm">📐 Pedir cálculo do frete</button>
-        </form>
-      </section>
-      <section class="lg:col-span-5 gothic-card rounded-3xl p-5 sm:p-6 space-y-3">
-        <h2 class="text-lg font-bold text-white">Orçamentos recebidos</h2>
-        <p class="text-xs text-ash">Quando o cálculo ficar pronto, escolha a opção e siga direto para o envio.</p>
-        <div id="joinerQuotesList" class="space-y-3 pt-1"></div>
-      </section>
-    </div>
+    <!-- Fretes já pedidos pela participante -->
+    <section class="gothic-card rounded-3xl p-5 sm:p-6 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-bold text-white">🚚 Meus fretes</h2>
+        <span id="freightMineCount" class="text-xs text-ash"></span>
+      </div>
+      <div id="joinerFreightList" class="space-y-3"></div>
+    </section>
 
-    <!-- Opção 2: envio (SuperFrete ou Carta Registrada) -->
-    <div id="shippingMode2Panel" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
-      <section class="lg:col-span-8 gothic-card rounded-3xl p-5 sm:p-6 space-y-5">
-        <div class="border-b border-white/10 pb-3">
-          <h2 class="text-lg font-bold text-white">2. Dados do envio</h2>
-          <p class="text-xs text-ash">Preencha tudo, com CPF, para a emissão da etiqueta. Esses dados só a administração vê.</p>
+    <!-- Pedido novo -->
+    <section class="gothic-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="border-b border-white/10 pb-3">
+        <h2 class="text-lg font-bold text-white">📐 Pedir cálculo do frete</h2>
+        <p class="text-xs text-ash">Preencha uma vez só. CPF, telefone, e-mail e endereço ficam guardados só para a administração.</p>
+      </div>
+      <form id="freightRequestForm" onsubmit="submitFreightRequest(event)" class="space-y-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-pink-200">Itens que vão neste envio</span>
+            <button type="button" onclick="toggleAllCheckboxes('.quote-item-cb')" class="text-[11px] text-pink-300 hover:underline">Marcar / desmarcar todos</button>
+          </div>
+          <div id="quoteItemsChecklist" class="max-h-52 overflow-y-auto rounded-2xl bg-black/40 border border-white/10 p-3 space-y-1"></div>
+          <textarea id="quoteExtraNotes" rows="2" class="input-gothic w-full px-3.5 py-2 rounded-xl text-xs" placeholder="Outros itens ou observações (ex.: quantidade de álbuns, quer seguro...)"></textarea>
         </div>
-        <form onsubmit="submitNationalShipment(event)" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="cursor-pointer rounded-2xl p-3.5 border border-emerald-500/40 bg-emerald-950/20 flex items-start gap-3">
-              <input type="radio" name="shipMethodType" value="carta_registrada" checked onchange="onShipMethodTypeChange()" class="mt-1 accent-emerald-500" />
-              <span>
-                <span class="block text-sm font-bold text-emerald-300">Carta Registrada · R$ 18,00</span>
-                <span class="block text-[11px] text-emerald-100/80 mt-0.5">Frete fixo. Não precisa pedir o cálculo do CEP.</span>
-              </span>
-            </label>
-            <label class="cursor-pointer rounded-2xl p-3.5 border border-purple-500/40 bg-purple-950/20 flex items-start gap-3">
-              <input type="radio" name="shipMethodType" value="superfrete_orcado" onchange="onShipMethodTypeChange()" class="mt-1 accent-purple-500" />
-              <span>
-                <span class="block text-sm font-bold text-purple-200">SuperFrete (depois do orçamento)</span>
-                <span class="block text-[11px] text-purple-200/80 mt-0.5">PAC, SEDEX, Mini Envios ou transportadora, pelo valor calculado.</span>
-              </span>
-            </label>
-          </div>
 
-          <div id="superfreteQuoteBox" class="hidden rounded-2xl p-3.5 bg-purple-950/25 border border-purple-500/30 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div>
-              <label class="text-purple-200 block mb-1" for="shipLinkedQuoteSelect">Orçamento</label>
-              <select id="shipLinkedQuoteSelect" onchange="onLinkedQuoteSelect(this.value)" class="input-gothic w-full px-3 py-2 rounded-xl"></select>
-            </div>
-            <div>
-              <label class="text-purple-200 block mb-1" for="shipServiceName">Modalidade *</label>
-              <input type="text" id="shipServiceName" class="input-gothic w-full px-3 py-2 rounded-xl" placeholder="Ex.: PAC, SEDEX, Mini Envios..." />
-            </div>
-            <div>
-              <label class="text-purple-200 block mb-1" for="shipFreightValue">Valor do frete (R$) *</label>
-              <input type="number" step="0.01" min="0" id="shipFreightValue" value="18.00" oninput="updateShipSummaryAmount()" class="input-gothic w-full px-3 py-2 rounded-xl" />
-            </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="sm:col-span-2">
+            <label class="text-ash block mb-1" for="shipFullName">Nome completo de quem recebe *</label>
+            <input type="text" id="shipFullName" required autocomplete="name" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
           </div>
+          <div>
+            <label class="text-ash block mb-1" for="shipCpf">CPF (obrigatório para a etiqueta) *</label>
+            <input type="text" id="shipCpf" required maxlength="14" inputmode="numeric" oninput="maskCpfInput(this)" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm font-mono" placeholder="000.000.000-00" />
+          </div>
+          <div>
+            <label class="text-ash block mb-1" for="shipPhone">WhatsApp / celular *</label>
+            <input type="tel" id="shipPhone" required autocomplete="tel" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" placeholder="(11) 99999-9999" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="text-ash block mb-1" for="shipEmail">E-mail (para avisos do rastreio) *</label>
+            <input type="email" id="shipEmail" required autocomplete="email" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" placeholder="email@exemplo.com" />
+          </div>
+        </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div class="sm:col-span-2">
-              <label class="text-ash block mb-1" for="shipFullName">Nome completo de quem recebe *</label>
-              <input type="text" id="shipFullName" required autocomplete="name" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
-            </div>
-            <div>
-              <label class="text-ash block mb-1" for="shipCpf">CPF (obrigatório na SuperFrete) *</label>
-              <input type="text" id="shipCpf" required maxlength="14" inputmode="numeric" oninput="maskCpfInput(this)" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm font-mono" placeholder="000.000.000-00" />
-            </div>
-            <div>
-              <label class="text-ash block mb-1" for="shipPhone">WhatsApp / celular *</label>
-              <input type="tel" id="shipPhone" required autocomplete="tel" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" placeholder="(11) 99999-9999" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="text-ash block mb-1" for="shipEmail">E-mail (para avisos do rastreio) *</label>
-              <input type="email" id="shipEmail" required autocomplete="email" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" placeholder="email@exemplo.com" />
-            </div>
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
+          <div class="col-span-2 sm:col-span-2">
+            <label class="text-ash block mb-1" for="shipCep">CEP *</label>
+            <input type="text" id="shipCep" required maxlength="9" inputmode="numeric" oninput="maskCepInput(this)" autocomplete="postal-code" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm font-mono" placeholder="00000-000" />
           </div>
+          <div class="col-span-2 sm:col-span-3">
+            <label class="text-ash block mb-1" for="shipStreet">Rua *</label>
+            <input type="text" id="shipStreet" required autocomplete="address-line1" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+          </div>
+          <div class="sm:col-span-1">
+            <label class="text-ash block mb-1" for="shipNumber">Número *</label>
+            <input type="text" id="shipNumber" required class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="text-ash block mb-1" for="shipComplement">Complemento</label>
+            <input type="text" id="shipComplement" autocomplete="address-line2" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+          </div>
+          <div class="col-span-2 sm:col-span-2">
+            <label class="text-ash block mb-1" for="shipNeighborhood">Bairro *</label>
+            <input type="text" id="shipNeighborhood" required class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+          </div>
+          <div class="sm:col-span-1">
+            <label class="text-ash block mb-1" for="shipCity">Cidade *</label>
+            <input type="text" id="shipCity" required autocomplete="address-level2" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+          </div>
+          <div class="sm:col-span-1">
+            <label class="text-ash block mb-1" for="shipState">UF *</label>
+            <input type="text" id="shipState" required maxlength="2" autocomplete="address-level1" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm uppercase" placeholder="SP" />
+          </div>
+        </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
-            <div class="col-span-2 sm:col-span-2">
-              <label class="text-ash block mb-1" for="shipCep">CEP *</label>
-              <input type="text" id="shipCep" required maxlength="9" inputmode="numeric" oninput="maskCepInput(this)" autocomplete="postal-code" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm font-mono" placeholder="00000-000" />
-            </div>
-            <div class="col-span-2 sm:col-span-3">
-              <label class="text-ash block mb-1" for="shipStreet">Rua *</label>
-              <input type="text" id="shipStreet" required autocomplete="address-line1" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
-            </div>
-            <div class="sm:col-span-1">
-              <label class="text-ash block mb-1" for="shipNumber">Número *</label>
-              <input type="text" id="shipNumber" required class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="text-ash block mb-1" for="shipComplement">Complemento</label>
-              <input type="text" id="shipComplement" autocomplete="address-line2" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
-            </div>
-            <div class="col-span-2 sm:col-span-2">
-              <label class="text-ash block mb-1" for="shipNeighborhood">Bairro *</label>
-              <input type="text" id="shipNeighborhood" required class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
-            </div>
-            <div class="sm:col-span-1">
-              <label class="text-ash block mb-1" for="shipCity">Cidade *</label>
-              <input type="text" id="shipCity" required autocomplete="address-level2" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
-            </div>
-            <div class="sm:col-span-1">
-              <label class="text-ash block mb-1" for="shipState">UF *</label>
-              <input type="text" id="shipState" required maxlength="2" autocomplete="address-level1" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm uppercase" placeholder="SP" />
-            </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-pink-200">Itens que vão neste envio *</span>
-              <button type="button" onclick="toggleAllCheckboxes('.ship-item-cb')" class="text-[11px] text-pink-300 hover:underline">Marcar / desmarcar todos</button>
-            </div>
-            <div id="shipItemsChecklist" class="max-h-44 overflow-y-auto rounded-2xl bg-black/40 border border-white/10 p-3 space-y-1"></div>
-            <textarea id="shipItemsManual" rows="2" class="input-gothic w-full px-3 py-2 rounded-xl text-xs" placeholder="Outros itens ou observações do envio..."></textarea>
-          </div>
-
-          <div class="rounded-2xl p-4 bg-pink-950/30 border border-pink-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p class="text-xs text-pink-100 font-semibold">Valor do frete nacional: <span id="shipSummaryAmount" class="text-base text-white font-bold">R$ 18,00</span></p>
-            <button type="submit" class="btn-crimson px-6 py-3 text-sm shrink-0">🏷️ Confirmar envio nacional</button>
-          </div>
-        </form>
-      </section>
-      <section class="lg:col-span-4 gothic-card rounded-3xl p-5 sm:p-6 space-y-3">
-        <h2 class="text-lg font-bold text-white">Meus envios</h2>
-        <div id="joinerShipmentsList" class="space-y-3"></div>
-      </section>
-    </div>
+        <button type="submit" class="btn-crimson w-full py-3 text-sm">📐 Pedir cálculo do frete</button>
+      </form>
+    </section>
   </main>
 
   <!-- ===================================================================== -->
@@ -750,7 +694,7 @@
       <button type="button" id="tabBtn-leftovers" onclick="switchAdminTab('leftovers')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">✨ Sobras (<span id="adminLeftoversBadge">0</span>)</button>
       <button type="button" id="tabBtn-joiners" onclick="switchAdminTab('joiners')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">👥 Joiners (<span id="joinersCountBadge">0</span>)</button>
       <button type="button" id="tabBtn-proofs" onclick="switchAdminTab('proofs')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🧾 Comprovantes (<span id="pendingProofsBadge">0</span>)</button>
-      <button type="button" id="tabBtn-shipping" onclick="switchAdminTab('shipping')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📦 Envios (<span id="adminShipBadge">0</span>)</button>
+      <button type="button" id="tabBtn-shipping" onclick="switchAdminTab('shipping')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🚚 Frete nacional (<span id="adminShipBadge">0</span>)</button>
       <button type="button" id="tabBtn-forms" onclick="switchAdminTab('forms')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🛍️ Formulários</button>
       <button type="button" id="tabBtn-catalog" onclick="switchAdminTab('catalog')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📦 Caixas &amp; Sets</button>
       <button type="button" id="tabBtn-feedbacks" onclick="switchAdminTab('feedbacks')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">💌 Feedbacks (<span id="adminFeedbacksBadge">0</span>)</button>
@@ -811,21 +755,16 @@
       <div id="adminLeftoversList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- ABA: ENVIOS NACIONAIS (voltou do site antigo) -->
+    <!-- ABA: FRETE NACIONAL (pedidos de cálculo, opções, pagamento e rastreio) -->
     <section id="adminTab-shipping" class="hidden space-y-4">
       <div class="gothic-card rounded-3xl p-5 space-y-4 text-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-          <div>
-            <h3 class="text-base font-bold text-white">📦 Envios nacionais</h3>
-            <p class="text-ash">Responda os pedidos de cálculo do CEP e acompanhe as etiquetas da SuperFrete e da Carta Registrada.</p>
-          </div>
-          <div class="flex gap-2">
-            <button type="button" id="admShipBtn-quotes" onclick="switchAdminShipSub('quotes')" class="px-3 py-1.5 rounded-xl font-semibold bg-crimson text-white">📐 Cálculo do CEP</button>
-            <button type="button" id="admShipBtn-orders" onclick="switchAdminShipSub('orders')" class="px-3 py-1.5 rounded-xl font-semibold bg-white/5 text-ash hover:text-white">🏷️ Etiquetas</button>
-          </div>
+        <div class="border-b border-white/10 pb-3">
+          <h3 class="text-base font-bold text-white">🚚 Frete nacional</h3>
+          <p class="text-ash">Pedidos de cálculo das participantes. Mande as opções de envio, acompanhe o pagamento e coloque o rastreio. O rastreio aparece no painel da participante.</p>
         </div>
-        <div id="admShipPanel-quotes" class="space-y-3"></div>
-        <div id="admShipPanel-orders" class="hidden space-y-3"></div>
+        <div id="admFreightFilters" class="flex flex-wrap gap-2"></div>
+        <div id="admFreightList" class="space-y-3"></div>
+        <div id="admFreightLegacy" class="space-y-3"></div>
       </div>
     </section>
 
@@ -1482,9 +1421,22 @@
         <label class="text-ash block mb-1">Selecione os itens que está pagando:</label>
         <div id="proofSelectableItems" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
       </div>
+      <!-- Créditos da participante: descontam do valor a pagar -->
+      <div id="proofCreditBox" class="hidden rounded-2xl p-3 bg-emerald-950/25 border border-emerald-500/30 space-y-2">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="proofUseCredit" onchange="onProofUseCreditToggle()" class="accent-emerald-500" />
+          <span class="text-emerald-200 font-semibold">💰 Usar meus créditos · disponível: <span id="proofCreditAvail" class="text-white"></span></span>
+        </label>
+        <div id="proofCreditAmountRow" class="hidden flex flex-wrap items-center gap-2">
+          <span class="text-ash">Usar</span>
+          <input type="number" step="0.01" min="0" id="proofCreditAmount" oninput="recalcProofModalTotal(true)" onchange="recalcProofModalTotal(true, true)" class="input-gothic w-28 px-2 py-1 rounded-lg" />
+          <span class="text-ash">de crédito neste pagamento</span>
+        </div>
+      </div>
+      <p id="proofTotalsLine" class="text-ash"></p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="text-ash block mb-1">Valor Transferido (R$) *</label>
+          <label class="text-ash block mb-1">Valor pago no PIX (R$) *</label>
           <input type="number" step="0.01" id="proofAmountInput" required class="input-gothic w-full px-3 py-2 rounded-xl" />
         </div>
         <div>
@@ -1504,6 +1456,32 @@
         <button type="submit" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Enviar Comprovante</button>
       </div>
     </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CRÉDITOS DA PARTICIPANTE (ADMIN)                               -->
+  <!-- ===================================================================== -->
+  <div id="creditModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 my-8 text-xs">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 id="creditModalHeading" class="text-base font-bold text-white">💰 Créditos</h3>
+        <button type="button" onclick="closeModal('creditModal')" class="text-ash hover:text-white">✕</button>
+      </div>
+      <div id="creditModalBalance"></div>
+      <form onsubmit="saveCreditEntry(event)" class="grid grid-cols-2 gap-2">
+        <select id="creditKind" class="input-gothic px-3 py-2 rounded-xl">
+          <option value="add">➕ Dar crédito</option>
+          <option value="remove">➖ Tirar crédito</option>
+        </select>
+        <input type="number" step="0.01" min="0.01" id="creditAmountInput" required placeholder="Valor (R$)" class="input-gothic px-3 py-2 rounded-xl" />
+        <input type="text" id="creditReasonInput" required placeholder="Motivo (ex.: troco do frete, card que faltou...)" class="col-span-2 input-gothic px-3 py-2 rounded-xl" />
+        <button type="submit" class="col-span-2 btn-crimson py-2 text-xs">Salvar</button>
+      </form>
+      <div class="space-y-2">
+        <h4 class="text-sm font-bold text-white">Histórico</h4>
+        <div id="creditModalHistory" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
   </div>
 
   <!-- ===================================================================== -->
@@ -1652,9 +1630,10 @@
       proofs: [],            // só o Admin carrega (tem a imagem do comprovante)
       proofStatus: [],       // público: valor, itens e situação de cada comprovante
       feedbacks: [],
-      cepQuotes: [],         // pedidos de cálculo de frete pelo CEP
-      shipmentTracking: [],  // público: situação e rastreio dos envios nacionais
+      cepQuotes: [],         // frete nacional: pedido, opções, escolha e rastreio (público)
+      shipmentTracking: [],  // público: envios do sistema antigo
       nationalShipments: [], // só o Admin carrega (tem CPF e endereço)
+      credits: [],           // créditos das participantes (+ dado pelo Admin, − usado em pagamento)
       publicForms: [],       // formulários da aba "Fazer pedido"
       cardPhotos: {},        // fotos dos cards, carregadas só quando alguém abre o card
       isFirebase: false,
@@ -1684,7 +1663,7 @@
 
     // Cópia rápida no navegador, só do que é público, para o site abrir rápido na próxima visita.
     // Comprovantes, CPF e endereços nunca ficam guardados no navegador.
-    const PUBLIC_KEYS = ['orders', 'joinersMeta', 'boxesMeta', 'setsMeta', 'proofStatus', 'feedbacks', 'cepQuotes', 'shipmentTracking', 'publicForms'];
+    const PUBLIC_KEYS = ['orders', 'joinersMeta', 'boxesMeta', 'setsMeta', 'proofStatus', 'feedbacks', 'cepQuotes', 'shipmentTracking', 'publicForms', 'credits'];
     let backupTimer = null;
     function persistLocalBackup() {
       clearTimeout(backupTimer);
@@ -1968,6 +1947,7 @@
       listen('cepQuotes', 'cepQuotes', true);
       listen('shipmentTracking', 'shipmentTracking', true);
       listen('publicForms', 'publicForms', true);
+      listen('credits', 'credits', true);
       onSnapshot(
         doc(db, ...BASE, 'config', 'main'),
         (snap) => {
@@ -2020,6 +2000,7 @@
       shipmentTracking: [],
       nationalShipments: [],
       publicForms: [],
+      credits: [],
       cardPhotos: {},
       settings: {
         pixKey: '67.039.191/0001-76',
@@ -2607,9 +2588,11 @@
       const handle = window.state.activeJoiner;
       if (!handle) return;
       const allOrders = getJoinerOrders(handle);
+      // A cobrança do frete nacional entra no saldo, mas aparece no quadro do frete (não nas caixas)
+      const cardOrders = allOrders.filter(o => !isFreightOrder(o));
       const meta = window.state.joinersMeta.find(j => (j.handle || '').toLowerCase() === handle.toLowerCase());
 
-      let totalPending = 0, totalFines = 0, totalItems = allOrders.length;
+      let totalPending = 0, totalFines = 0, totalItems = cardOrders.length;
       allOrders.forEach(o => {
         const b = getOrderPendingBreakdown(o);
         totalPending += b.pending;
@@ -2632,13 +2615,17 @@
         </div>
       `;
 
+      // Créditos e frete nacional da participante
+      renderHomeCreditCard(handle);
+      renderJoinerFreightSections();
+
       const boxSearch = (document.getElementById('homeSearchBoxInput')?.value || '').trim().toLowerCase();
       const boxF = document.getElementById('homeFilterBox').value;
       const eraF = document.getElementById('homeFilterEra').value;
       const setF = document.getElementById('homeFilterSet').value;
       const payF = document.getElementById('homeFilterPay').value;
 
-      const filtered = allOrders.filter(o => {
+      const filtered = cardOrders.filter(o => {
         if (boxSearch && !(o.box || '').toLowerCase().includes(boxSearch)) return false;
         if (boxF && o.box !== boxF) return false;
         if (eraF && o.era !== eraF) return false;
@@ -2650,7 +2637,7 @@
       });
 
       const container = document.getElementById('homeHierarchyContainer');
-      if (allOrders.length === 0) {
+      if (cardOrders.length === 0) {
         container.innerHTML = `<div class="gothic-card rounded-3xl p-8 text-center text-sm text-ash">Nenhum pedido encontrado para <strong class="text-white">${escapeHtml(portalNameFor(handle))}</strong>. Confira se o nome está correto.</div>`;
       } else if (filtered.length === 0) {
         container.innerHTML = `<div class="gothic-card rounded-3xl p-8 text-center text-sm text-ash">Nenhum item corresponde aos filtros selecionados.</div>`;
@@ -2770,7 +2757,7 @@
         : myProofs.map(p => `
             <div class="proof-item text-xs">
               <div>
-                <strong class="text-white">${formatBRL(p.amount)}</strong>
+                <strong class="text-white">${formatBRL(p.amount)}</strong>${Number(p.creditUsed) > 0 ? ` <span class="text-emerald-300 font-semibold">+ ${formatBRL(p.creditUsed)} de crédito</span>` : ''}
                 <span class="text-ash block">${escapeHtml(p.targetSummary || 'Pagamento')}</span>
               </div>
               <span class="px-2.5 py-1 rounded-full font-bold ${p.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : p.status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-200'}">
@@ -2780,7 +2767,8 @@
           `).join('');
     };
 
-    window.openProofModal = function openProofModal() {
+    // preselectIds: marca só esses itens (ex.: o frete). startWithCredit: já liga o uso de créditos.
+    window.openProofModal = function openProofModal(preselectIds = null, startWithCredit = false) {
       const handle = window.state.activeJoiner;
       if (!handle) { showToast('Busque seu nome antes de enviar um comprovante.', 'error'); return; }
       document.getElementById('modalPixKeyDisplay').textContent = window.state.settings.pixKey || '';
@@ -2795,31 +2783,59 @@
       const listEl = document.getElementById('proofSelectableItems');
       if (pendingItems.length === 0) {
         listEl.innerHTML = '<p class="text-ash">Nenhum item pendente encontrado — você pode informar um pagamento avulso abaixo.</p>';
-        document.getElementById('proofAmountInput').value = '0';
       } else {
         listEl.innerHTML = pendingItems.map(o => {
           const b = getOrderPendingBreakdown(o);
           const lbl = `${o.itemCode} (${o.box})`;
+          const on = !preselectIds || preselectIds.includes(o.id);
           return `
             <label class="flex items-center justify-between gap-2 p-2 rounded-xl bg-black/30 border border-white/10 cursor-pointer">
               <span class="flex items-center gap-2">
-                <input type="checkbox" checked data-order-id="${o.id}" data-amount="${b.pending.toFixed(2)}" data-label="${escapeHtml(lbl)}" onchange="recalcProofModalTotal()" class="proof-item-chk accent-pink-500" />
+                <input type="checkbox" ${on ? 'checked' : ''} data-order-id="${o.id}" data-amount="${b.pending.toFixed(2)}" data-label="${escapeHtml(lbl)}" onchange="recalcProofModalTotal()" class="proof-item-chk accent-pink-500" />
                 <span class="text-white font-semibold">${escapeHtml(lbl)}</span>
               </span>
               <span class="text-pink-300 font-bold">${formatBRL(b.pending)}</span>
             </label>
           `;
         }).join('');
-        recalcProofModalTotal();
       }
+
+      // Créditos da participante
+      const bal = creditBalance(handle);
+      window._proofCreditAvail = bal.available;
+      document.getElementById('proofCreditBox').classList.toggle('hidden', !(bal.available > 0));
+      document.getElementById('proofCreditAvail').textContent = formatBRL(bal.available);
+      document.getElementById('proofUseCredit').checked = Boolean(startWithCredit && bal.available > 0);
+      document.getElementById('proofCreditAmount').value = '';
+      recalcProofModalTotal();
       document.getElementById('proofModal').classList.remove('hidden');
     };
 
-    window.recalcProofModalTotal = function () {
-      const total = Array.from(document.querySelectorAll('.proof-item-chk:checked'))
-        .reduce((acc, el) => acc + (parseFloat(el.dataset.amount) || 0), 0);
-      document.getElementById('proofAmountInput').value = total.toFixed(2);
+    // Soma os itens marcados, desconta o crédito (se usado) e mostra quanto falta pagar no PIX.
+    // fromCreditInput: a pessoa digitou o valor do crédito. writeBack: corrige o número digitado.
+    window.recalcProofModalTotal = function (fromCreditInput = false, writeBack = false) {
+      const total = centavos(Array.from(document.querySelectorAll('.proof-item-chk:checked'))
+        .reduce((acc, el) => acc + (parseFloat(el.dataset.amount) || 0), 0));
+      const avail = window._proofCreditAvail || 0;
+      const useCredit = document.getElementById('proofUseCredit').checked && avail > 0;
+      const maxCredit = centavos(Math.min(avail, total));
+      const creditEl = document.getElementById('proofCreditAmount');
+      let credit = 0;
+      if (useCredit) {
+        credit = fromCreditInput ? (parseFloat(creditEl.value) || 0) : maxCredit;
+        credit = centavos(Math.max(0, Math.min(credit, maxCredit)));
+        if (!fromCreditInput || writeBack) creditEl.value = credit.toFixed(2);
+      }
+      document.getElementById('proofCreditAmountRow').classList.toggle('hidden', !useCredit);
+      const pix = centavos(Math.max(0, total - credit));
+      document.getElementById('proofAmountInput').value = pix.toFixed(2);
+      window._proofCreditUsed = credit;
+      window._proofItemsTotal = total;
+      document.getElementById('proofTotalsLine').innerHTML = credit > 0
+        ? `Itens: <strong class="text-white">${formatBRL(total)}</strong> · Crédito: <strong class="text-emerald-300">−${formatBRL(credit)}</strong> · Falta pagar no PIX: <strong class="text-pink-200">${formatBRL(pix)}</strong>${pix <= 0 ? '<span class="block text-emerald-300 mt-0.5">Pago só com crédito: não precisa anexar comprovante.</span>' : ''}`
+        : (total > 0 ? `Total dos itens marcados: <strong class="text-white">${formatBRL(total)}</strong>` : '');
     };
+    window.onProofUseCreditToggle = function () { recalcProofModalTotal(); };
 
     window.copyPixKey = function () {
       const key = window.state.settings.pixKey || '';
@@ -2854,6 +2870,13 @@
       const checked = Array.from(document.querySelectorAll('.proof-item-chk:checked'));
       const orderIds = checked.map(c => c.dataset.orderId);
       const targetSummary = checked.map(c => c.dataset.label).join(', ') || 'Pagamento avulso';
+      // Crédito usado neste pagamento (só é descontado do saldo quando o Admin aprovar)
+      const creditUsed = document.getElementById('proofUseCredit').checked ? centavos(window._proofCreditUsed) : 0;
+      const itemsTotal = centavos(window._proofItemsTotal);
+      if (creditUsed > 0) {
+        if (!orderIds.length) { showToast('Marque os itens que você está pagando com o crédito.', 'error'); return; }
+        if (creditUsed > creditBalance(joiner).available + 0.009) { showToast('O crédito usado é maior que o seu saldo de créditos.', 'error'); return; }
+      }
 
       // O comprovante (com a imagem) vai para uma gaveta que só o Admin lê.
       // Uma cópia sem a imagem, com o mesmo código, mostra a situação para a participante.
@@ -2866,11 +2889,13 @@
           notes,
           orderIds,
           targetSummary,
+          creditUsed,
+          itemsTotal,
           proofDataUrl: window.state.pendingProofDataUrl || '',
           status: 'pending',
           createdAt
         });
-        await window.fb.set('proofStatus', proofId, { joiner, amount, targetSummary, status: 'pending', createdAt });
+        await window.fb.set('proofStatus', proofId, { joiner, amount, targetSummary, orderIds, creditUsed, itemsTotal, status: 'pending', createdAt });
       } catch (err) {
         console.error(err);
         showToast('Não deu para enviar o comprovante. Confira a internet e tente de novo.', 'error');
@@ -2878,7 +2903,9 @@
       }
 
       closeModal('proofModal');
-      showToast('Comprovante enviado com sucesso! Aguarde a conferência do Admin.', 'success');
+      showToast(creditUsed > 0 && amount <= 0
+        ? 'Pagamento com crédito enviado! Aguarde a conferência do Admin.'
+        : 'Comprovante enviado com sucesso! Aguarde a conferência do Admin.', 'success');
     }
 
     // ---- Painel Administrativo ----
@@ -3220,11 +3247,15 @@
                 </span>
               </div>
               <div class="text-ash">${orders.length} ${orders.length === 1 ? 'card' : 'cards'} vinculados</div>
+              ${creditEntriesFor(j.handle).length ? `<div class="text-emerald-300 font-semibold">💰 Crédito: ${formatBRL(creditBalance(j.handle).available)}</div>` : ''}
               ${j.contact ? `<div class="text-purple-200">📱 ${escapeHtml(j.contact)}</div>` : ''}
               ${j.notes ? `<div class="text-ash italic line-clamp-2">${escapeHtml(j.notes)}</div>` : ''}
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-              <button type="button" onclick="inspectJoinerInPortal('${escapeHtml(j.handle)}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white">Ver no Portal</button>
+              <span class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="inspectJoinerInPortal('${escapeHtml(j.handle)}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white">Ver no Portal</button>
+                <button type="button" onclick="openCreditModal('${escapeHtml(j.handle)}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-semibold">💰 Créditos</button>
+              </span>
               <div class="flex gap-1.5">
                 <button type="button" onclick='openJoinerModal(${JSON.stringify(j).replace(/'/g, "&#39;")})' class="btn-amethyst px-3 py-1 rounded-lg font-semibold text-white">✏️ Editar</button>
                 ${j.id ? `<button type="button" onclick="window.fb.del('joiners', '${j.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300" title="Excluir ficha do joiner">✕</button>` : ''}
@@ -3290,7 +3321,7 @@
         }
         // Comprovantes, pedidos de frete e envios nacionais também passam para o @ novo
         const sameHandle = (x) => (x.joiner || '').toLowerCase() === oldHandle.toLowerCase();
-        for (const [col, key] of [['proofs', 'proofs'], ['proofStatus', 'proofStatus'], ['cepQuotes', 'cepQuotes'], ['nationalShipments', 'nationalShipments'], ['shipmentTracking', 'shipmentTracking']]) {
+        for (const [col, key] of [['proofs', 'proofs'], ['proofStatus', 'proofStatus'], ['cepQuotes', 'cepQuotes'], ['nationalShipments', 'nationalShipments'], ['shipmentTracking', 'shipmentTracking'], ['credits', 'credits']]) {
           for (const p of (window.state[key] || []).filter(sameHandle)) {
             await window.fb.update(col, p.id, { joiner: handle });
           }
@@ -3538,6 +3569,8 @@
     async function bulkDeleteSelectedOrders() {
       const ids = Array.from(window.state.selectedOrderIds);
       if (!ids.length) return;
+      // Pergunta antes: apagar não tem volta
+      if (!confirm(`Apagar ${ids.length} ${ids.length === 1 ? 'card selecionado' : 'cards selecionados'}?\n\nIsso não tem volta.`)) return;
       showToast(`Excluindo ${ids.length} card(s)...`, 'info');
       const chunkSize = 25;
       for (let i = 0; i < ids.length; i += chunkSize) {
@@ -3550,6 +3583,8 @@
     async function deleteEntireBoxOrders(boxName) {
       const targets = window.state.orders.filter(o => (o.box || 'Caixa Geral') === boxName);
       if (!targets.length) return;
+      // Pergunta antes: apagar não tem volta
+      if (!confirm(`Apagar TODOS os ${targets.length} cards da caixa "${boxName}"?\n\nIsso não tem volta.`)) return;
       showToast(`Excluindo ${targets.length} card(s) de "${boxName}"...`, 'info');
       const chunkSize = 25;
       for (let i = 0; i < targets.length; i += chunkSize) {
@@ -3859,6 +3894,7 @@
             <div>
               <span class="text-amber-200 font-bold text-sm">${escapeHtml(semArroba(p.joiner))}</span>
               <span class="block text-emerald-300 font-bold text-base">${formatBRL(p.amount)}</span>
+              ${Number(p.creditUsed) > 0 ? `<span class="block text-emerald-300 font-semibold mt-0.5">💰 + ${formatBRL(p.creditUsed)} de crédito${p.itemsTotal ? ` · itens somam ${formatBRL(p.itemsTotal)}` : ''}</span>` : ''}
               <span class="text-ash block mt-0.5">Referente a: ${escapeHtml(p.targetSummary || 'Geral')}</span>
               ${p.notes ? `<span class="text-gray-300 block mt-0.5">Obs.: ${escapeHtml(p.notes)}</span>` : ''}
             </div>
@@ -3878,20 +3914,30 @@
     async function approveProofAndMarkPaid(proofId) {
       const proof = window.state.proofs.find(p => p.id === proofId);
       if (!proof) return;
+      // Crédito usado: confere o saldo e só desconta uma vez
+      const creditUsed = centavos(proof.creditUsed);
+      const alreadyDebited = (window.state.credits || []).some(c => c.proofId === proofId);
+      if (creditUsed > 0 && !alreadyDebited) {
+        const free = creditBalance(proof.joiner, proofId).available;
+        if (creditUsed > free + 0.009 && !confirm(`${semArroba(proof.joiner)} tem só ${formatBRL(free)} de crédito livre, e este pagamento usa ${formatBRL(creditUsed)}.\n\nAprovar mesmo assim?`)) return;
+      }
       await window.fb.update('proofs', proofId, { status: 'approved' });
-      await window.fb.set('proofStatus', proofId, { joiner: proof.joiner || '', amount: proof.amount || 0, targetSummary: proof.targetSummary || '', status: 'approved', createdAt: proof.createdAt || Date.now() });
+      await window.fb.set('proofStatus', proofId, { joiner: proof.joiner || '', amount: proof.amount || 0, targetSummary: proof.targetSummary || '', orderIds: proof.orderIds || [], creditUsed, itemsTotal: proof.itemsTotal || 0, status: 'approved', createdAt: proof.createdAt || Date.now() });
       if (Array.isArray(proof.orderIds)) {
         for (const oid of proof.orderIds) {
           await window.fb.update('orders', oid, { itemPaid: true, intlShippingPaid: true, customsPaid: true });
         }
       }
-      showToast('Comprovante aprovado e itens quitados!', 'success');
+      if (creditUsed > 0 && !alreadyDebited) {
+        await window.fb.add('credits', { joiner: proof.joiner, amount: -creditUsed, reason: `Usado no pagamento: ${proof.targetSummary || 'itens'}`, proofId, createdAt: Date.now() });
+      }
+      showToast(creditUsed > 0 ? `Comprovante aprovado, itens quitados e ${formatBRL(creditUsed)} de crédito descontado!` : 'Comprovante aprovado e itens quitados!', 'success');
     }
 
     async function rejectProof(proofId) {
       const proof = window.state.proofs.find(p => p.id === proofId) || {};
       await window.fb.update('proofs', proofId, { status: 'rejected', adminReason: 'Comprovante ilegível ou valor divergente.' });
-      await window.fb.set('proofStatus', proofId, { joiner: proof.joiner || '', amount: proof.amount || 0, targetSummary: proof.targetSummary || '', status: 'rejected', createdAt: proof.createdAt || Date.now() });
+      await window.fb.set('proofStatus', proofId, { joiner: proof.joiner || '', amount: proof.amount || 0, targetSummary: proof.targetSummary || '', orderIds: proof.orderIds || [], creditUsed: centavos(proof.creditUsed), itemsTotal: proof.itemsTotal || 0, status: 'rejected', createdAt: proof.createdAt || Date.now() });
       showToast('Comprovante marcado como recusado.', 'info');
     }
 
@@ -4329,7 +4375,7 @@
         ...window.state.orders.map(o => o.set)
       ].filter(Boolean))].sort();
 
-      document.getElementById('publicDbStats').textContent = `${activeOrders.length} cards · ${uniqueBoxes.length} caixas · ${uniqueJoiners.length} participantes · ${leftoverOrders.length} sobra(s)`;
+      document.getElementById('publicDbStats').textContent = `${activeOrders.filter(o => !isFreightOrder(o)).length} cards ·${uniqueBoxes.length} caixas · ${uniqueJoiners.length} participantes · ${leftoverOrders.length} sobra(s)`;
       const commUrl = (window.state.settings.communityUrl || '').trim() || '#';
       ['navCommunityBtn', 'heroCommunityBtn'].forEach(btnId => {
         const el = document.getElementById(btnId);
@@ -4367,17 +4413,296 @@
       if (window.state.currentView === 'admin' && window.state.isAdminAuthenticated) {
         renderAdminPanel();
       }
+      // Janela de créditos aberta: atualiza saldo e histórico na hora
+      const creditModalEl = document.getElementById('creditModal');
+      if (creditModalEl && !creditModalEl.classList.contains('hidden')) renderCreditModal();
     };
 
     // -----------------------------------------------------------------------
-    // ENVIO NACIONAL e FAZER PEDIDO (abas que voltaram do site antigo)
+    // FRETE NACIONAL, CRÉDITOS e FAZER PEDIDO
     // -----------------------------------------------------------------------
-    const CARTA_REGISTRADA_VALOR = 18;
+    // Situação dos envios feitos no sistema antigo (antes da aba Frete nacional)
     const SHIP_STATUS_LABEL = {
       awaiting_payment: 'Aguardando o pagamento do frete',
       label_issued: 'Etiqueta emitida',
       shipped: 'Enviado'
     };
+
+    function sameJoiner(a, b) {
+      const x = (a || '').trim().toLowerCase();
+      return Boolean(x) && x === (b || '').trim().toLowerCase();
+    }
+    function dataBR(ts) {
+      return new Date(Number(ts) || Date.now()).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    }
+    const centavos = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+    // Cobrança do frete nacional: fica junto com os cards, mas aparece no quadro do frete
+    function isFreightOrder(o) {
+      return Boolean(o?.linkedQuoteId || o?.linkedShipmentId) || o?.box === 'Envios Nacionais';
+    }
+
+    // ---- Créditos ----
+    function creditEntriesFor(handle) {
+      return (window.state.credits || []).filter(c => sameJoiner(c.joiner, handle));
+    }
+    // Saldo = o que o Admin deu menos o que já foi usado.
+    // "Reservado" = crédito usado num comprovante que ainda está em análise.
+    function creditBalance(handle, ignoreProofId = '') {
+      const entries = creditEntriesFor(handle);
+      const ledger = entries.reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+      const debited = new Set(entries.map(c => c.proofId).filter(Boolean));
+      const reserved = (window.state.proofStatus || [])
+        .filter(p => sameJoiner(p.joiner, handle) && p.status === 'pending' && p.id !== ignoreProofId && !debited.has(p.id))
+        .reduce((acc, p) => acc + (Number(p.creditUsed) || 0), 0);
+      return { ledger: centavos(ledger), reserved: centavos(reserved), available: Math.max(0, centavos(ledger - reserved)) };
+    }
+    function creditRowHtml(c, withDelete) {
+      const amt = Number(c.amount) || 0;
+      return `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-black/30 border border-white/10">
+          <span class="min-w-0"><span class="text-ash">${dataBR(c.createdAt)}</span> · <span class="text-white">${escapeHtml(c.reason || (amt >= 0 ? 'Crédito' : 'Uso de crédito'))}</span></span>
+          <span class="flex items-center gap-2 shrink-0">
+            <strong class="${amt >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${amt >= 0 ? '+' : '−'}${formatBRL(Math.abs(amt))}</strong>
+            ${withDelete ? `<button type="button" onclick="deleteCreditEntry('${escapeHtml(c.id)}')" class="text-rose-300 hover:underline" title="Desfazer este lançamento">✕</button>` : ''}
+          </span>
+        </div>`;
+    }
+    // Quadro de créditos na tela inicial da participante
+    function renderHomeCreditCard(handle) {
+      const el = document.getElementById('homeCreditCard');
+      if (!el) return;
+      const entries = creditEntriesFor(handle).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (!handle || !entries.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+      const bal = creditBalance(handle);
+      el.classList.remove('hidden');
+      el.innerHTML = `
+        <section class="gothic-card rounded-3xl p-5 space-y-3 border border-emerald-400/30">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="joiner-tag" style="color: var(--mint)">💰 Seus créditos</span>
+              <div class="text-2xl sm:text-3xl font-extrabold text-emerald-300">${formatBRL(bal.available)}</div>
+              <span class="text-xs text-ash">Use para descontar quando for enviar um comprovante.${bal.reserved > 0 ? ` ${formatBRL(bal.reserved)} está reservado num comprovante em análise.` : ''}</span>
+            </div>
+            ${bal.available > 0 ? `<button type="button" onclick="openProofModal(null, true)" class="btn-crimson px-4 py-2 text-xs shrink-0">💰 Usar no pagamento</button>` : ''}
+          </div>
+          <details class="text-xs" ${window._homeCreditOpen ? 'open' : ''} ontoggle="window._homeCreditOpen = this.open">
+            <summary class="cursor-pointer text-emerald-200 font-semibold">Ver histórico (${entries.length})</summary>
+            <div class="mt-2 space-y-1.5">${entries.map(c => creditRowHtml(c, false)).join('')}</div>
+          </details>
+        </section>`;
+    }
+
+    // ---- Frete nacional: em que passo está cada pedido ----
+    const FREIGHT_STEPS = ['Pedido', 'Cálculo', 'Escolha', 'Pagamento', 'Envio'];
+    const FREIGHT_STAGE = {
+      awaiting_quote:   { label: 'Aguardando o cálculo',     step: 1, cls: 'bg-amber-500/15 text-amber-200' },
+      awaiting_choice:  { label: 'Escolha a forma de envio', step: 2, cls: 'bg-pink-500/20 text-pink-200' },
+      awaiting_payment: { label: 'Aguardando pagamento',     step: 3, cls: 'bg-rose-500/20 text-rose-200' },
+      proof_sent:       { label: 'Comprovante em análise',   step: 3, cls: 'bg-purple-500/20 text-purple-200' },
+      paid:             { label: 'Pago · preparando o envio', step: 4, cls: 'bg-emerald-500/15 text-emerald-300' },
+      shipped:          { label: 'Enviado 🚚',               step: 5, cls: 'bg-emerald-500/25 text-emerald-200' },
+      canceled:         { label: 'Cancelado',                step: 0, cls: 'bg-white/10 text-ash' }
+    };
+    function freightChargeOrder(q) {
+      return q?.chargeOrderId ? window.state.orders.find(o => o.id === q.chargeOrderId) : null;
+    }
+    function freightStage(q) {
+      if (q.status === 'canceled') return 'canceled';
+      if (q.trackingCode || q.status === 'shipped') return 'shipped';
+      if (q.status === 'pending' || !(q.options || []).length) return 'awaiting_quote';
+      if (q.status !== 'chosen' || !q.chargeOrderId) return 'awaiting_choice';
+      if (freightChargeOrder(q)?.itemPaid) return 'paid';
+      const inReview = (window.state.proofStatus || []).some(p => p.status === 'pending' && (p.orderIds || []).includes(q.chargeOrderId));
+      return inReview ? 'proof_sent' : 'awaiting_payment';
+    }
+    function freightTrackHtml(stage) {
+      const cur = FREIGHT_STAGE[stage]?.step ?? 0;
+      return `<ol class="track track-5" aria-label="Andamento do frete">${FREIGHT_STEPS.map((s, i) => {
+        const cls = stage === 'shipped' ? (i === FREIGHT_STEPS.length - 1 ? 'done current' : 'done') : (i < cur ? 'done' : i === cur ? 'current' : '');
+        return `<li class="${cls}"><i></i><span>${s}</span></li>`;
+      }).join('')}</ol>`;
+    }
+    function trackingBoxHtml(code, url) {
+      if (!code) return '';
+      const safeUrl = /^https?:\/\//i.test(url || '') ? url : '';
+      return `
+        <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30">
+          <span class="text-ash">Rastreio:</span>
+          <strong class="font-mono text-emerald-300 select-all">${escapeHtml(code)}</strong>
+          <button type="button" onclick="copyText('${escapeHtml(code)}', 'Código de rastreio')" class="text-pink-300 hover:underline">Copiar</button>
+          ${safeUrl ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="text-pink-300 hover:underline">Abrir rastreio ↗</a>` : ''}
+        </div>`;
+    }
+
+    // Cartão de um pedido de frete, do jeito que a participante vê
+    window._freightChoice = window._freightChoice || {};
+    function joinerFreightCardHtml(q, scope) {
+      const stage = freightStage(q);
+      const st = FREIGHT_STAGE[stage];
+      const id = escapeHtml(q.id);
+      const items = (q.itemSummaries || []).join(', ') || q.extraNotes || '';
+      const chosenTxt = `<strong class="text-white">${escapeHtml(q.chosenService || '')}</strong> · <strong class="text-pink-200">${formatBRL(q.chosenPrice)}</strong>${q.chosenDays ? ` · ${escapeHtml(String(q.chosenDays))} dias úteis` : ''}`;
+      let body = '';
+      if (stage === 'awaiting_quote') {
+        body = `<p class="text-ash">Pedido recebido. A administração vai calcular o frete e as opções de envio aparecem aqui.</p>`;
+      } else if (stage === 'awaiting_choice') {
+        const picked = Math.min(window._freightChoice[q.id] ?? 0, (q.options || []).length - 1);
+        body = `
+          <p class="text-pink-100 font-semibold">Escolha como quer receber:</p>
+          <div class="space-y-1.5">
+            ${(q.options || []).map((opt, i) => `
+              <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black/35 border ${i === picked ? 'border-pink-400/60' : 'border-white/10'} cursor-pointer">
+                <span class="flex items-center gap-2">
+                  <input type="radio" name="frOpt-${scope}-${id}" value="${i}" ${i === picked ? 'checked' : ''} onchange="pickFreightOption('${id}', ${i})" class="accent-pink-500" />
+                  <span><strong class="text-white">${escapeHtml(opt.service)}</strong>${opt.days ? `<span class="text-ash"> · ${escapeHtml(String(opt.days))} dias úteis</span>` : ''}</span>
+                </span>
+                <strong class="text-pink-200">${formatBRL(opt.price)}</strong>
+              </label>`).join('')}
+          </div>
+          <button type="button" onclick="chooseFreightOption('${id}')" class="btn-crimson w-full py-2.5 text-xs">✓ Confirmar esta opção</button>`;
+      } else if (stage === 'awaiting_payment') {
+        body = `
+          <p>Você escolheu ${chosenTxt}.</p>
+          <button type="button" onclick="payFreight('${id}')" class="btn-crimson w-full py-2.5 text-xs">💳 Pagar e anexar comprovante</button>
+          <p class="text-ash text-[11px]">Quer trocar a forma de envio? Fale com a administração antes de pagar.</p>`;
+      } else if (stage === 'proof_sent') {
+        body = `<p>Escolhido: ${chosenTxt}. Seu comprovante está em análise.</p>`;
+      } else if (stage === 'paid') {
+        body = `<p>Escolhido: ${chosenTxt}. <span class="text-emerald-300 font-semibold">Pagamento confirmado ✓</span> Seu pacote está sendo preparado. O rastreio aparece aqui.</p>`;
+      } else if (stage === 'shipped') {
+        body = `<p>Enviado${q.chosenService ? ` por <strong class="text-white">${escapeHtml(q.chosenService)}</strong>` : ''}${q.shippedAt ? ` em ${dataBR(q.shippedAt)}` : ''}.</p>${trackingBoxHtml(q.trackingCode, q.trackingUrl)}`;
+      } else {
+        body = `<p class="text-ash">Este pedido foi cancelado.</p>`;
+      }
+      return `
+        <div class="rounded-2xl bg-black/45 border border-white/10 p-4 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <strong class="text-white">🚚 CEP <span class="font-mono text-pink-200">${escapeHtml(q.cep)}</span> <span class="text-ash font-normal">· pedido em ${dataBR(q.createdAt)}</span></strong>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${st.cls}">${st.label}</span>
+          </div>
+          ${stage !== 'canceled' ? freightTrackHtml(stage) : ''}
+          ${items ? `<p class="text-ash">Itens: <span class="text-gray-200">${escapeHtml(items)}</span></p>` : ''}
+          ${body}
+        </div>`;
+    }
+    // Envio feito no sistema antigo (só acompanhamento)
+    function legacyShipmentCardHtml(s) {
+      return `
+        <div class="rounded-2xl bg-black/45 border border-white/10 p-4 space-y-2 text-xs">
+          <div class="flex flex-wrap justify-between gap-2">
+            <strong class="text-white">🚚 ${escapeHtml(s.serviceName || 'Envio nacional')}</strong>
+            <span class="text-pink-200 font-bold">${formatBRL(s.freightValue)}</span>
+          </div>
+          <p class="text-ash">Situação: <strong class="text-purple-200">${escapeHtml(SHIP_STATUS_LABEL[s.shipmentStatus] || s.shipmentStatus || '')}</strong></p>
+          ${trackingBoxHtml(s.trackingCode, s.trackingUrl)}
+        </div>`;
+    }
+
+    // Desenha os fretes da participante na aba Frete nacional e no painel dela
+    function renderJoinerFreightSections() {
+      const handle = window.state.activeJoiner || '';
+      const quotes = handle ? (window.state.cepQuotes || []).filter(q => sameJoiner(q.joiner, handle)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
+      const legacy = handle ? (window.state.shipmentTracking || []).filter(s => sameJoiner(s.joiner, handle) && !quotes.some(q => q.id === s.id)) : [];
+
+      const list = document.getElementById('joinerFreightList');
+      if (list) {
+        list.innerHTML = !handle
+          ? '<p class="text-xs text-ash text-center py-4">Digite seu nome lá em cima e toque em "Usar" para ver seus fretes.</p>'
+          : (quotes.length + legacy.length) === 0
+            ? '<p class="text-xs text-ash text-center py-4">Você ainda não pediu nenhum frete. Use o formulário abaixo.</p>'
+            : quotes.map(q => joinerFreightCardHtml(q, 'tab')).join('') + legacy.map(legacyShipmentCardHtml).join('');
+        const cnt = document.getElementById('freightMineCount');
+        if (cnt) cnt.textContent = handle ? `${quotes.length + legacy.length} pedido(s)` : '';
+      }
+
+      const home = document.getElementById('homeFreightCard');
+      if (home) {
+        const shown = quotes.filter(q => freightStage(q) !== 'canceled');
+        home.innerHTML = !handle ? '' : `
+          <section class="gothic-card rounded-3xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-white">🚚 Meu frete nacional</h3>
+              <button type="button" onclick="navigateTo('shipping')" class="px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-400/35 text-orange-200 text-xs font-semibold hover:text-white">${shown.length ? 'Pedir outro frete →' : 'Pedir cálculo do frete →'}</button>
+            </div>
+            ${(shown.length + legacy.length)
+              ? shown.map(q => joinerFreightCardHtml(q, 'home')).join('') + legacy.map(legacyShipmentCardHtml).join('')
+              : '<p class="text-xs text-ash">Quando seus itens estiverem prontos para ir para casa, peça o cálculo do frete pelo seu CEP.</p>'}
+          </section>`;
+      }
+    }
+
+    function pickFreightOption(quoteId, idx) {
+      window._freightChoice[quoteId] = idx;
+      renderJoinerFreightSections();
+    }
+
+    // A participante confirma a forma de envio. A cobrança do frete entra na lista dela.
+    async function chooseFreightOption(quoteId) {
+      const q = (window.state.cepQuotes || []).find(x => x.id === quoteId);
+      if (!q || !(q.options || []).length) return;
+      const idx = Math.max(0, Math.min(window._freightChoice[quoteId] ?? 0, q.options.length - 1));
+      const opt = q.options[idx];
+      if (!confirm(`Confirmar o envio por ${opt.service}, por ${formatBRL(opt.price)}?\n\nDepois de confirmar, o próximo passo é pagar e anexar o comprovante.`)) return;
+      const choice = {
+        status: 'chosen',
+        chosenIndex: idx,
+        chosenService: opt.service,
+        chosenPrice: opt.price,
+        chosenDays: opt.days || '',
+        chargeOrderId: window.fb.newId('orders'),
+        chosenAt: Date.now()
+      };
+      try {
+        await window.fb.update('cepQuotes', quoteId, choice);
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para confirmar a escolha. Confira a internet e tente de novo.', 'error');
+        return;
+      }
+      showToast(`Envio por ${opt.service} confirmado! Agora é só pagar e anexar o comprovante.`, 'success');
+      await payFreight(quoteId, { ...q, ...choice });
+    }
+
+    // Cria a cobrança do frete escolhido, se ainda não existir
+    async function ensureFreightCharge(q) {
+      if (!q?.chargeOrderId) return false;
+      if (freightChargeOrder(q)) return true;
+      try {
+        await window.fb.set('orders', q.chargeOrderId, {
+          joiner: q.joiner,
+          itemCode: `Frete nacional · ${q.chosenService || ''}`,
+          cardDesc: `CEP ${q.cep || ''}`,
+          box: 'Envios Nacionais',
+          era: 'Frete nacional',
+          set: dataBR(q.chosenAt),
+          itemPrice: Number(q.chosenPrice) || 0,
+          intlShipping: 0,
+          customsFee: 0,
+          itemPaid: false,
+          intlShippingPaid: true,
+          customsPaid: true,
+          dueItem: '',
+          dueDate: '',
+          linkedQuoteId: q.id,
+          createdAt: Date.now()
+        });
+        return true;
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para criar a cobrança do frete. Confira a internet e tente de novo.', 'error');
+        return false;
+      }
+    }
+
+    // Abre o comprovante já com o frete marcado
+    async function payFreight(quoteId, known = null) {
+      const q = known || (window.state.cepQuotes || []).find(x => x.id === quoteId);
+      if (!q || !(await ensureFreightCharge(q))) return;
+      for (let i = 0; i < 15 && !freightChargeOrder(q); i++) await new Promise(r => setTimeout(r, 200));
+      if (!window.state.activeJoiner) window.state.activeJoiner = q.joiner;
+      window.openProofModal([q.chargeOrderId]);
+    }
 
     function maskCepInput(el) {
       const d = el.value.replace(/\D/g, '').slice(0, 8);
@@ -4405,7 +4730,7 @@
       return iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split('-').reverse().join('/') : (iso || '');
     }
 
-    // Usa o nome digitado na aba (Envio nacional ou Fazer pedido) como a participante ativa
+    // Usa o nome digitado na aba (Frete nacional ou Fazer pedido) como a participante ativa
     function pickJoinerForView(e, inputId) {
       if (e) e.preventDefault();
       const raw = (document.getElementById(inputId)?.value || '').trim();
@@ -4419,7 +4744,7 @@
 
     function myOrdersForShipping() {
       const handle = window.state.activeJoiner;
-      return handle ? getJoinerOrders(handle) : [];
+      return handle ? getJoinerOrders(handle).filter(o => !isFreightOrder(o)) : [];
     }
 
     // Lista de itens com caixinhas; mantém marcado o que a pessoa já tinha marcado
@@ -4445,198 +4770,64 @@
       if (who) who.innerHTML = handle
         ? `Participante: <strong class="text-white">${escapeHtml(portalNameFor(handle))}</strong>`
         : 'Digite seu nome e toque em "Usar".';
-
       document.getElementById('quoteItemsChecklist').innerHTML = itemsChecklistHtml('quoteItemsChecklist', 'quote-item-cb');
-      document.getElementById('shipItemsChecklist').innerHTML = itemsChecklistHtml('shipItemsChecklist', 'ship-item-cb');
-
-      const same = (x) => handle && (x.joiner || '').toLowerCase() === handle.toLowerCase();
-      const quotes = (window.state.cepQuotes || []).filter(same);
-      document.getElementById('joinerQuotesList').innerHTML = !handle
-        ? '<p class="text-xs text-ash text-center py-4">Digite seu nome para ver seus orçamentos.</p>'
-        : quotes.length === 0
-          ? '<p class="text-xs text-ash text-center py-4">Nenhum cálculo pedido ainda.</p>'
-          : quotes.map(q => `
-            <div class="rounded-2xl bg-black/45 border border-white/10 p-3.5 space-y-2 text-xs">
-              <div class="flex justify-between gap-2">
-                <strong class="font-mono text-pink-200">CEP ${escapeHtml(q.cep)}</strong>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${q.status === 'quoted' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-200'}">${q.status === 'quoted' ? 'Calculado ✓' : 'Aguardando'}</span>
-              </div>
-              <p class="text-ash">${escapeHtml((q.itemSummaries || []).join(', ') || q.extraNotes || '')}</p>
-              ${(q.options || []).map(opt => `
-                <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-emerald-950/25 border border-emerald-500/30">
-                  <span><strong class="text-white">${escapeHtml(opt.service)}</strong> · ${formatBRL(opt.price)}</span>
-                  <button type="button" onclick="pickQuoteOption('${escapeHtml(q.id)}', ${Number(q.options.indexOf(opt))})" class="btn-crimson px-2.5 py-1 text-[11px]">Escolher →</button>
-                </div>`).join('')}
-            </div>`).join('');
-
-      const qSel = document.getElementById('shipLinkedQuoteSelect');
-      if (qSel && document.activeElement !== qSel) {
-        const cur = qSel.value;
-        qSel.innerHTML = '<option value="">Escolha</option>' + quotes.filter(q => q.options?.length).map(q => `<option value="${escapeHtml(q.id)}">CEP ${escapeHtml(q.cep)}</option>`).join('');
-        qSel.value = cur;
-      }
-
-      const ships = (window.state.shipmentTracking || []).filter(same);
-      document.getElementById('joinerShipmentsList').innerHTML = !handle
-        ? '<p class="text-xs text-ash text-center py-4">Digite seu nome para ver seus envios.</p>'
-        : ships.length === 0
-          ? '<p class="text-xs text-ash text-center py-4">Nenhum envio pedido ainda.</p>'
-          : ships.map(s => `
-            <div class="rounded-2xl bg-black/45 border border-white/10 p-3.5 space-y-1.5 text-xs">
-              <div class="flex justify-between gap-2">
-                <strong class="text-white">${escapeHtml(s.serviceName)}</strong>
-                <span class="text-pink-200 font-bold">${formatBRL(s.freightValue)}</span>
-              </div>
-              <p class="text-ash">Situação: <strong class="text-purple-200">${escapeHtml(SHIP_STATUS_LABEL[s.shipmentStatus] || s.shipmentStatus || '')}</strong></p>
-              ${s.trackingCode ? `<p class="font-mono text-emerald-300">Rastreio: ${escapeHtml(s.trackingCode)}</p>` : ''}
-            </div>`).join('');
+      renderJoinerFreightSections();
     }
 
-    function setShippingMode(mode) {
-      const p1 = document.getElementById('shippingMode1Panel');
-      const p2 = document.getElementById('shippingMode2Panel');
-      p1.classList.toggle('hidden', mode !== 1); p1.classList.toggle('grid', mode === 1);
-      p2.classList.toggle('hidden', mode !== 2); p2.classList.toggle('grid', mode === 2);
-      [1, 2].forEach(n => {
-        const b = document.getElementById('shipOptBtn-' + n);
-        b.classList.toggle('is-active', n === mode);
-        b.setAttribute('aria-pressed', String(n === mode));
-      });
-    }
-
-    async function submitCepQuoteRequest(e) {
+    // Pedido de cálculo do frete: a parte pública vai para "cepQuotes";
+    // CPF, contato e endereço vão para "nationalShipments", que só o Admin lê (mesmo código).
+    async function submitFreightRequest(e) {
       e.preventDefault();
       const joiner = window.state.activeJoiner;
       if (!joiner) { showToast('Digite seu nome lá em cima e toque em "Usar".', 'error'); return; }
-      const cep = document.getElementById('quoteCep').value.trim();
+      const val = (id) => (document.getElementById(id)?.value || '').trim();
+      const cep = val('shipCep');
       if (cep.replace(/\D/g, '').length !== 8) { showToast('Digite um CEP com 8 números.', 'error'); return; }
+      const cpf = val('shipCpf');
+      if (cpf.replace(/\D/g, '').length !== 11) { showToast('Digite um CPF com 11 números.', 'error'); return; }
       const cbs = Array.from(document.querySelectorAll('.quote-item-cb:checked'));
+      const extraNotes = val('quoteExtraNotes');
+      if (!cbs.length && !extraNotes) { showToast('Marque os itens que vão neste envio (ou escreva quais são).', 'error'); return; }
+
+      const createdAt = Date.now();
+      const id = window.fb.newId('cepQuotes');
       try {
-        await window.fb.add('cepQuotes', {
+        await window.fb.set('cepQuotes', id, {
           joiner,
           cep,
           itemIds: cbs.map(c => c.value),
           itemSummaries: cbs.map(c => c.dataset.label),
-          extraNotes: document.getElementById('quoteExtraNotes').value.trim(),
+          extraNotes,
           status: 'pending',
-          options: []
+          options: [],
+          createdAt
+        });
+        await window.fb.set('nationalShipments', id, {
+          joiner,
+          fromQuote: true,
+          shipmentStatus: 'awaiting_payment', // as regras de segurança pedem este campo para criar o registro
+          fullName: val('shipFullName'),
+          cpf,
+          phone: val('shipPhone'),
+          email: val('shipEmail'),
+          cep,
+          street: val('shipStreet'),
+          number: val('shipNumber'),
+          complement: val('shipComplement'),
+          neighborhood: val('shipNeighborhood'),
+          city: val('shipCity'),
+          state: val('shipState').toUpperCase(),
+          createdAt
         });
       } catch (err) {
         console.error(err);
         showToast('Não deu para enviar o pedido. Confira a internet e tente de novo.', 'error');
         return;
       }
-      document.getElementById('quoteExtraNotes').value = '';
-      cbs.forEach(c => { c.checked = false; });
-      showToast('Pedido de cálculo enviado! A resposta aparece em "Orçamentos recebidos".', 'success');
-    }
-
-    function pickQuoteOption(quoteId, optIndex) {
-      const q = (window.state.cepQuotes || []).find(x => x.id === quoteId);
-      const opt = q?.options?.[optIndex];
-      if (!opt) return;
-      setShippingMode(2);
-      document.getElementsByName('shipMethodType').forEach(r => { r.checked = r.value === 'superfrete_orcado'; });
-      onShipMethodTypeChange();
-      document.getElementById('shipLinkedQuoteSelect').value = quoteId;
-      document.getElementById('shipCep').value = q.cep || '';
-      document.getElementById('shipServiceName').value = opt.service;
-      document.getElementById('shipFreightValue').value = Number(opt.price).toFixed(2);
-      updateShipSummaryAmount();
-      document.getElementById('shippingMode2Panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    function onShipMethodTypeChange() {
-      const val = document.querySelector('input[name="shipMethodType"]:checked')?.value || 'carta_registrada';
-      const box = document.getElementById('superfreteQuoteBox');
-      box.classList.toggle('hidden', val === 'carta_registrada');
-      if (val === 'carta_registrada') document.getElementById('shipFreightValue').value = CARTA_REGISTRADA_VALOR.toFixed(2);
-      updateShipSummaryAmount();
-    }
-
-    function onLinkedQuoteSelect(id) {
-      const q = (window.state.cepQuotes || []).find(x => x.id === id);
-      if (!q || !q.options?.length) return;
-      document.getElementById('shipCep').value = q.cep || '';
-      document.getElementById('shipServiceName').value = q.options[0].service;
-      document.getElementById('shipFreightValue').value = Number(q.options[0].price).toFixed(2);
-      updateShipSummaryAmount();
-    }
-
-    function updateShipSummaryAmount() {
-      const val = document.querySelector('input[name="shipMethodType"]:checked')?.value || 'carta_registrada';
-      const num = val === 'carta_registrada' ? CARTA_REGISTRADA_VALOR : (parseFloat(document.getElementById('shipFreightValue').value) || 0);
-      document.getElementById('shipSummaryAmount').textContent = formatBRL(num);
-    }
-
-    async function submitNationalShipment(e) {
-      e.preventDefault();
-      const joiner = window.state.activeJoiner;
-      if (!joiner) { showToast('Digite seu nome lá em cima e toque em "Usar".', 'error'); return; }
-      const methodType = document.querySelector('input[name="shipMethodType"]:checked')?.value || 'carta_registrada';
-      const isCR = methodType === 'carta_registrada';
-      const serviceName = isCR ? 'Carta Registrada (frete fixo)' : (document.getElementById('shipServiceName').value.trim() || 'SuperFrete');
-      const freightValue = isCR ? CARTA_REGISTRADA_VALOR : (parseFloat(document.getElementById('shipFreightValue').value) || 0);
-      const cpf = document.getElementById('shipCpf').value.trim();
-      if (cpf.replace(/\D/g, '').length !== 11) { showToast('Digite um CPF com 11 números.', 'error'); return; }
-      if (!isCR && !(freightValue > 0)) { showToast('Escolha um orçamento ou digite o valor do frete.', 'error'); return; }
-      const cbs = Array.from(document.querySelectorAll('.ship-item-cb:checked'));
-      const manualItems = document.getElementById('shipItemsManual').value.trim();
-      if (!cbs.length && !manualItems) { showToast('Marque os itens que vão neste envio.', 'error'); return; }
-
-      const createdAt = Date.now();
-      const payload = {
-        joiner, methodType, serviceName, freightValue,
-        fullName: document.getElementById('shipFullName').value.trim(),
-        cpf,
-        phone: document.getElementById('shipPhone').value.trim(),
-        email: document.getElementById('shipEmail').value.trim(),
-        cep: document.getElementById('shipCep').value.trim(),
-        street: document.getElementById('shipStreet').value.trim(),
-        number: document.getElementById('shipNumber').value.trim(),
-        complement: document.getElementById('shipComplement').value.trim(),
-        neighborhood: document.getElementById('shipNeighborhood').value.trim(),
-        city: document.getElementById('shipCity').value.trim(),
-        state: document.getElementById('shipState').value.trim().toUpperCase(),
-        itemIds: cbs.map(c => c.value),
-        itemSummaries: cbs.map(c => c.dataset.label),
-        manualItems,
-        paymentStatus: 'pending',
-        shipmentStatus: 'awaiting_payment',
-        trackingCode: '',
-        createdAt
-      };
-      // Dados completos (CPF e endereço) vão para a gaveta só do Admin.
-      // A participante acompanha a situação por uma cópia sem dados pessoais, com o mesmo código.
-      const shipId = window.fb.newId('nationalShipments');
-      try {
-        await window.fb.set('nationalShipments', shipId, payload);
-        await window.fb.set('shipmentTracking', shipId, { joiner, serviceName, freightValue, shipmentStatus: 'awaiting_payment', trackingCode: '', createdAt });
-        await window.fb.add('orders', {
-          joiner,
-          itemCode: `Frete Nacional (${serviceName})`,
-          cardDesc: `CEP ${payload.cep}`,
-          box: 'Envios Nacionais',
-          era: isCR ? 'Carta Registrada' : 'SuperFrete',
-          set: new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
-          itemPrice: freightValue,
-          intlShipping: 0,
-          customsFee: 0,
-          itemPaid: false,
-          intlShippingPaid: true,
-          customsPaid: true,
-          dueDate: '',
-          linkedShipmentId: shipId
-        });
-      } catch (err) {
-        console.error(err);
-        showToast('Não deu para registrar o envio. Confira a internet e tente de novo.', 'error');
-        return;
-      }
       e.target.reset();
-      onShipMethodTypeChange();
-      showToast('Envio registrado! Agora envie o comprovante do frete.', 'success');
-      if (typeof window.openProofModal === 'function') window.openProofModal();
+      cbs.forEach(c => { c.checked = false; });
+      showToast('Pedido enviado! As opções de envio aparecem em "Meus fretes" assim que a administração calcular.', 'success');
+      document.getElementById('joinerFreightList')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     // ---- Fazer pedido ----
@@ -4711,90 +4902,237 @@
       showToast(`Vaga reservada: ${choice}!`, 'success');
     }
 
-    // ---- Admin: envios nacionais ----
-    function switchAdminShipSub(sub) {
-      document.getElementById('admShipPanel-quotes').classList.toggle('hidden', sub !== 'quotes');
-      document.getElementById('admShipPanel-orders').classList.toggle('hidden', sub === 'quotes');
-      const on = 'px-3 py-1.5 rounded-xl font-semibold bg-crimson text-white';
-      const off = 'px-3 py-1.5 rounded-xl font-semibold bg-white/5 text-ash hover:text-white';
-      document.getElementById('admShipBtn-quotes').className = sub === 'quotes' ? on : off;
-      document.getElementById('admShipBtn-orders').className = sub !== 'quotes' ? on : off;
+    // ---- Admin: frete nacional ----
+    window._admFreightFilter = window._admFreightFilter || 'todo';
+    window._freightExtraRows = window._freightExtraRows || {};
+    const FREIGHT_PRESETS = ['Carta Registrada', 'Mini Envios', 'PAC', 'SEDEX', 'Jadlog / Loggi'];
+    const ADM_FREIGHT_FILTERS = [
+      ['todo', '⚡ Fazer agora', s => ['awaiting_quote', 'proof_sent', 'paid'].includes(s)],
+      ['joiner', '⏳ Esperando a participante', s => ['awaiting_choice', 'awaiting_payment'].includes(s)],
+      ['sent', '🚚 Enviados', s => s === 'shipped'],
+      ['all', 'Todos', () => true]
+    ];
+    function setAdminFreightFilter(f) {
+      window._admFreightFilter = f;
+      renderAdminShippingTab(true);
+    }
+    function findQuote(id) {
+      return (window.state.cepQuotes || []).find(q => q.id === id);
+    }
+    function shipPrivateFor(id) {
+      return (window.state.nationalShipments || []).find(s => s.id === id);
+    }
+    function freightOptionRowHtml(id, i, r) {
+      const dirty = `oninput="this.dataset.dirty='1'"`;
+      return `
+        <div class="grid grid-cols-12 gap-1.5">
+          <input type="text" id="fo-svc-${id}-${i}" value="${escapeHtml(r.service || '')}" placeholder="Forma de envio" ${dirty} class="col-span-6 input-gothic px-2.5 py-1.5 rounded-lg" />
+          <input type="number" step="0.01" min="0" id="fo-price-${id}-${i}" value="${r.price === '' || r.price == null ? '' : Number(r.price).toFixed(2)}" placeholder="R$" ${dirty} class="col-span-3 input-gothic px-2.5 py-1.5 rounded-lg" />
+          <input type="text" id="fo-days-${id}-${i}" value="${escapeHtml(String(r.days || ''))}" placeholder="Prazo (dias)" ${dirty} class="col-span-3 input-gothic px-2.5 py-1.5 rounded-lg" />
+        </div>`;
     }
 
-    function renderAdminShippingTab() {
-      const quotes = window.state.cepQuotes || [];
-      const ships = window.state.nationalShipments || [];
-      const badge = document.getElementById('adminShipBadge');
-      if (badge) badge.textContent = quotes.filter(q => q.status !== 'quoted').length + ships.filter(s => !s.trackingCode).length;
-      const panel = document.getElementById('adminTab-shipping');
-      // Não apaga o que a administração está digitando
-      if (!panel || panel.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-
-      document.getElementById('admShipPanel-quotes').innerHTML = quotes.length === 0
-        ? '<p class="text-ash text-center py-4">Nenhum pedido de cálculo do CEP.</p>'
-        : quotes.map(q => {
-            const old = (srv) => (q.options || []).find(o => o.service === srv)?.price ?? '';
-            return `
-            <div class="rounded-2xl bg-black/45 border border-white/10 p-4 space-y-2.5">
-              <div class="flex flex-wrap justify-between gap-2">
-                <strong class="text-white">${escapeHtml(portalNameFor(q.joiner))} · CEP <span class="font-mono text-pink-200">${escapeHtml(q.cep)}</span></strong>
-                <span class="flex items-center gap-3">
-                  <span class="text-[10px] font-bold ${q.status === 'quoted' ? 'text-emerald-300' : 'text-amber-200'}">${q.status === 'quoted' ? 'Respondido' : 'Aguardando'}</span>
-                  <button type="button" onclick="copyText('${escapeHtml(String(q.cep || '').replace(/\D/g, ''))}', 'CEP')" class="text-pink-300 hover:underline">Copiar CEP</button>
-                  <button type="button" onclick="deleteCepQuote('${escapeHtml(q.id)}')" class="text-rose-300 hover:underline">Apagar</button>
-                </span>
+    function adminFreightCardHtml(q, stage) {
+      const id = escapeHtml(q.id);
+      const st = FREIGHT_STAGE[stage];
+      const p = shipPrivateFor(q.id);
+      const order = freightChargeOrder(q);
+      const dirty = `oninput="this.dataset.dirty='1'"`;
+      const canEditOptions = ['awaiting_quote', 'awaiting_choice'].includes(stage);
+      let rows = (q.options || []).map(o => ({ service: o.service, price: o.price, days: o.days || '' }));
+      if (!rows.length) rows = FREIGHT_PRESETS.map(s => ({ service: s, price: '', days: '' }));
+      for (let i = 0; i < (window._freightExtraRows[q.id] || 0); i++) rows.push({ service: '', price: '', days: '' });
+      const addr = p ? `${p.street}, ${p.number}${p.complement ? ' ' + p.complement : ''} - ${p.neighborhood}, ${p.city}/${p.state} · CEP ${p.cep}` : '';
+      const paidTxt = order?.itemPaid ? 'Frete pago ✓' : stage === 'proof_sent' ? 'Comprovante em análise' : 'Frete ainda não pago';
+      const paidCls = order?.itemPaid ? 'text-emerald-300' : stage === 'proof_sent' ? 'text-purple-200' : 'text-rose-200';
+      return `
+        <div class="rounded-2xl bg-black/45 border border-white/10 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <strong class="text-white text-sm">${escapeHtml(semArroba(q.joiner))} · CEP <span class="font-mono text-pink-200">${escapeHtml(q.cep)}</span></strong>
+            <span class="flex items-center gap-2">
+              <span class="text-ash">${dataBR(q.createdAt)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${st.cls}">${st.label}</span>
+            </span>
+          </div>
+          <p class="text-ash">Itens: <span class="text-gray-200">${escapeHtml((q.itemSummaries || []).join(', ') || '—')}</span>${q.extraNotes ? ` · Obs.: <span class="text-gray-200">${escapeHtml(q.extraNotes)}</span>` : ''}</p>
+          ${p ? `
+            <div class="rounded-xl bg-white/5 border border-white/10 p-3 flex flex-wrap items-start justify-between gap-2">
+              <div class="space-y-0.5 min-w-0">
+                <p class="text-white font-semibold">${escapeHtml(p.fullName)} · CPF <span class="font-mono">${escapeHtml(p.cpf)}</span></p>
+                <p class="text-ash">📱 ${escapeHtml(p.phone)} · ✉️ ${escapeHtml(p.email)}</p>
+                <p class="text-ash">📍 ${escapeHtml(addr)}</p>
               </div>
-              <p class="text-ash">Itens: ${escapeHtml((q.itemSummaries || []).join(', ') || '—')}${q.extraNotes ? ` · Obs.: ${escapeHtml(q.extraNotes)}` : ''}</p>
-              <form onsubmit="replyCepQuote(event, '${escapeHtml(q.id)}')" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                <input type="number" step="0.01" min="0" id="qm-${escapeHtml(q.id)}" value="${old('Mini Envios')}" placeholder="Mini Envios" class="input-gothic px-2.5 py-1.5 rounded-lg" />
-                <input type="number" step="0.01" min="0" id="qp-${escapeHtml(q.id)}" value="${old('PAC')}" placeholder="PAC" class="input-gothic px-2.5 py-1.5 rounded-lg" />
-                <input type="number" step="0.01" min="0" id="qs-${escapeHtml(q.id)}" value="${old('SEDEX')}" placeholder="SEDEX" class="input-gothic px-2.5 py-1.5 rounded-lg" />
-                <input type="number" step="0.01" min="0" id="qt-${escapeHtml(q.id)}" value="${old('Jadlog / Loggi')}" placeholder="Jadlog/Loggi" class="input-gothic px-2.5 py-1.5 rounded-lg" />
-                <button type="submit" class="btn-crimson px-3 py-1.5 text-xs">Enviar valores</button>
-              </form>
-            </div>`;
-          }).join('');
-
-      document.getElementById('admShipPanel-orders').innerHTML = ships.length === 0
-        ? '<p class="text-ash text-center py-4">Nenhum envio pedido.</p>'
-        : ships.map(s => {
-            const labelTxt = `Nome: ${s.fullName}\nCPF: ${s.cpf}\nTel: ${s.phone}\nE-mail: ${s.email}\nCEP: ${s.cep}\nEndereço: ${s.street}, ${s.number}${s.complement ? ' ' + s.complement : ''} - ${s.neighborhood}, ${s.city}/${s.state}\nServiço: ${s.serviceName} (${formatBRL(s.freightValue)})\nItens: ${(s.itemSummaries || []).join(', ')}${s.manualItems ? ' · ' + s.manualItems : ''}`;
-            return `
-              <div class="rounded-2xl bg-black/45 border border-purple-500/30 p-4 space-y-2.5">
-                <div class="flex flex-wrap justify-between gap-2">
-                  <strong class="text-white">${escapeHtml(portalNameFor(s.joiner))} · ${escapeHtml(s.serviceName)} (${formatBRL(s.freightValue)})</strong>
-                  <button type="button" onclick="copyText(decodeURIComponent('${encodeURIComponent(labelTxt)}'), 'Dados do envio')" class="btn-amethyst px-3 py-1 rounded-lg font-semibold">📋 Copiar para a SuperFrete</button>
-                </div>
-                <p class="text-ash">${escapeHtml(s.fullName)} · CPF ${escapeHtml(s.cpf)} · CEP ${escapeHtml(s.cep)} · ${escapeHtml(s.street)}, ${escapeHtml(s.number)}, ${escapeHtml(s.city)}/${escapeHtml(s.state)}</p>
-                <p class="text-ash">Itens: ${escapeHtml((s.itemSummaries || []).join(', ') || '—')}${s.manualItems ? ` · ${escapeHtml(s.manualItems)}` : ''}</p>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-purple-200 font-semibold">${escapeHtml(SHIP_STATUS_LABEL[s.shipmentStatus] || s.shipmentStatus || '')}</span>
-                  <input type="text" id="trk-${escapeHtml(s.id)}" value="${escapeHtml(s.trackingCode || '')}" placeholder="Código de rastreio" class="input-gothic px-3 py-1.5 rounded-lg font-mono" />
-                  <button type="button" onclick="saveTracking('${escapeHtml(s.id)}')" class="btn-crimson px-3 py-1.5 text-xs">Salvar rastreio</button>
-                </div>
-              </div>`;
-          }).join('');
+              <button type="button" onclick="copyFreightLabel('${id}')" class="btn-amethyst px-3 py-1 rounded-lg font-semibold shrink-0">📋 Copiar dados da etiqueta</button>
+            </div>` : `<p class="text-amber-200">Os dados de entrega (CPF e endereço) não foram encontrados.</p>`}
+          ${canEditOptions ? `
+            <div class="space-y-1.5">
+              <span class="text-pink-200 font-semibold block">${stage === 'awaiting_quote' ? 'Opções de envio para a participante escolher' : 'Opções enviadas (dá para corrigir enquanto ela não escolhe)'}</span>
+              <p class="text-ash">Deixe o valor vazio nas formas de envio que não servem para este pedido.</p>
+              <div id="fo-rows-${id}" class="space-y-1.5">${rows.map((r, i) => freightOptionRowHtml(id, i, r)).join('')}</div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="addFreightOptionRow('${id}')" class="px-3 py-1.5 rounded-lg bg-white/5 text-ash hover:text-white">+ Outra forma de envio</button>
+                <button type="button" onclick="sendFreightOptions('${id}')" class="btn-crimson px-4 py-1.5 text-xs">${stage === 'awaiting_quote' ? 'Enviar opções para a participante' : 'Atualizar opções'}</button>
+              </div>
+            </div>` : `
+            <div class="rounded-xl bg-white/5 border border-white/10 p-3 flex flex-wrap items-center justify-between gap-2">
+              <span>Escolhido: <strong class="text-white">${escapeHtml(q.chosenService || '—')}</strong> · <strong class="text-pink-200">${formatBRL(q.chosenPrice)}</strong>${q.chosenDays ? ` · ${escapeHtml(String(q.chosenDays))} dias úteis` : ''}</span>
+              <span class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold ${paidCls}">${paidTxt}</span>
+                ${stage === 'proof_sent' ? `<button type="button" onclick="switchAdminTab('proofs')" class="text-pink-300 hover:underline">Ver comprovantes →</button>` : ''}
+                ${q.chargeOrderId && !order?.itemPaid ? `<button type="button" onclick="markFreightPaid('${id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600/80 text-white font-semibold">✓ Marcar como pago</button>` : ''}
+                ${q.chargeOrderId && !order?.itemPaid && stage !== 'shipped' ? `<button type="button" onclick="reopenFreightChoice('${id}')" class="px-2.5 py-1 rounded-lg bg-white/10 text-ash hover:text-white">↺ Deixar escolher de novo</button>` : ''}
+              </span>
+            </div>`}
+          ${q.chargeOrderId || q.trackingCode ? `
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="ftrk-${id}" value="${escapeHtml(q.trackingCode || '')}" placeholder="Código de rastreio" ${dirty} class="input-gothic px-3 py-1.5 rounded-lg font-mono" />
+              <input type="url" id="ftrkurl-${id}" value="${escapeHtml(q.trackingUrl || '')}" placeholder="Link do rastreio (opcional)" ${dirty} class="input-gothic px-3 py-1.5 rounded-lg flex-1 min-w-[160px]" />
+              <button type="button" onclick="saveFreightTracking('${id}')" class="btn-crimson px-3 py-1.5 text-xs">Salvar rastreio</button>
+            </div>` : ''}
+          <div class="flex justify-end">
+            <button type="button" onclick="deleteFreightRequest('${id}')" class="text-rose-300 hover:underline">Apagar pedido</button>
+          </div>
+        </div>`;
     }
 
-    async function replyCepQuote(e, id) {
-      e.preventDefault();
-      const opts = [];
-      const addOpt = (srv, val) => { const n = parseFloat(val); if (n > 0) opts.push({ service: srv, price: n }); };
-      addOpt('Mini Envios', document.getElementById(`qm-${id}`).value);
-      addOpt('PAC', document.getElementById(`qp-${id}`).value);
-      addOpt('SEDEX', document.getElementById(`qs-${id}`).value);
-      addOpt('Jadlog / Loggi', document.getElementById(`qt-${id}`).value);
-      if (!opts.length) { showToast('Digite pelo menos um valor de frete.', 'info'); return; }
+    // Envio do sistema antigo (antes da aba Frete nacional)
+    function legacyAdminShipCardHtml(s) {
+      const labelTxt = `Nome: ${s.fullName}\nCPF: ${s.cpf}\nTel: ${s.phone}\nE-mail: ${s.email}\nCEP: ${s.cep}\nEndereço: ${s.street}, ${s.number}${s.complement ? ' ' + s.complement : ''} - ${s.neighborhood}, ${s.city}/${s.state}\nServiço: ${s.serviceName} (${formatBRL(s.freightValue)})\nItens: ${(s.itemSummaries || []).join(', ')}${s.manualItems ? ' · ' + s.manualItems : ''}`;
+      return `
+        <div class="rounded-2xl bg-black/45 border border-purple-500/30 p-4 space-y-2.5">
+          <div class="flex flex-wrap justify-between gap-2">
+            <strong class="text-white">${escapeHtml(semArroba(s.joiner))} · ${escapeHtml(s.serviceName)} (${formatBRL(s.freightValue)})</strong>
+            <button type="button" onclick="copyText(decodeURIComponent('${encodeURIComponent(labelTxt)}'), 'Dados do envio')" class="btn-amethyst px-3 py-1 rounded-lg font-semibold">📋 Copiar dados da etiqueta</button>
+          </div>
+          <p class="text-ash">${escapeHtml(s.fullName)} · CPF ${escapeHtml(s.cpf)} · CEP ${escapeHtml(s.cep)} · ${escapeHtml(s.street)}, ${escapeHtml(s.number)}, ${escapeHtml(s.city)}/${escapeHtml(s.state)}</p>
+          <p class="text-ash">Itens: ${escapeHtml((s.itemSummaries || []).join(', ') || '—')}${s.manualItems ? ` · ${escapeHtml(s.manualItems)}` : ''}</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-purple-200 font-semibold">${escapeHtml(SHIP_STATUS_LABEL[s.shipmentStatus] || s.shipmentStatus || '')}</span>
+            <input type="text" id="trk-${escapeHtml(s.id)}" value="${escapeHtml(s.trackingCode || '')}" placeholder="Código de rastreio" oninput="this.dataset.dirty='1'" class="input-gothic px-3 py-1.5 rounded-lg font-mono" />
+            <button type="button" onclick="saveTracking('${escapeHtml(s.id)}')" class="btn-crimson px-3 py-1.5 text-xs">Salvar rastreio</button>
+          </div>
+        </div>`;
+    }
+
+    function renderAdminShippingTab(force = false) {
+      const quotes = (window.state.cepQuotes || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const staged = quotes.map(q => ({ q, stage: freightStage(q) }));
+      const legacyShips = (window.state.nationalShipments || []).filter(s => !s.fromQuote && !quotes.some(q => q.id === s.id));
+      const badge = document.getElementById('adminShipBadge');
+      if (badge) badge.textContent = staged.filter(x => ADM_FREIGHT_FILTERS[0][2](x.stage)).length + legacyShips.filter(s => !s.trackingCode).length;
+      const panel = document.getElementById('adminTab-shipping');
+      if (!panel) return;
+      // Não redesenha enquanto a administração digita
+      if (!force && panel.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+      // Guarda o que foi digitado e ainda não foi salvo
+      const keep = {};
+      panel.querySelectorAll('[data-dirty="1"]').forEach(el => { if (el.id) keep[el.id] = el.value; });
+
+      const f = ADM_FREIGHT_FILTERS.find(x => x[0] === window._admFreightFilter) || ADM_FREIGHT_FILTERS[0];
+      document.getElementById('admFreightFilters').innerHTML = ADM_FREIGHT_FILTERS.map(([key, label, test]) => {
+        const n = staged.filter(x => test(x.stage)).length;
+        return `<button type="button" onclick="setAdminFreightFilter('${key}')" class="px-3 py-1.5 rounded-xl font-semibold ${key === f[0] ? 'bg-crimson text-white' : 'bg-white/5 text-ash hover:text-white'}">${label} (${n})</button>`;
+      }).join('');
+      const shown = staged.filter(x => f[2](x.stage));
+      document.getElementById('admFreightList').innerHTML = shown.length
+        ? shown.map(x => adminFreightCardHtml(x.q, x.stage)).join('')
+        : `<p class="text-ash text-center py-6">${quotes.length ? 'Nada nesta lista agora.' : 'Nenhum pedido de frete ainda.'}</p>`;
+      document.getElementById('admFreightLegacy').innerHTML = legacyShips.length
+        ? `<h4 class="text-sm font-bold text-white pt-3 border-t border-white/10">Envios do sistema antigo</h4>` + legacyShips.map(legacyAdminShipCardHtml).join('')
+        : '';
+
+      Object.entries(keep).forEach(([elId, v]) => {
+        const el = document.getElementById(elId);
+        if (el) { el.value = v; el.dataset.dirty = '1'; }
+      });
+    }
+
+    function addFreightOptionRow(id) {
+      const box = document.getElementById(`fo-rows-${id}`);
+      if (!box) return;
+      window._freightExtraRows[id] = (window._freightExtraRows[id] || 0) + 1;
+      box.insertAdjacentHTML('beforeend', freightOptionRowHtml(id, box.children.length, { service: '', price: '', days: '' }));
+      document.getElementById(`fo-svc-${id}-${box.children.length - 1}`)?.focus();
+    }
+
+    async function sendFreightOptions(id) {
+      const q = findQuote(id);
+      if (!q) return;
+      if (q.status === 'chosen') { showToast('A participante já escolheu. Use "Deixar escolher de novo" antes de mudar as opções.', 'error'); return; }
+      const box = document.getElementById(`fo-rows-${id}`);
+      const n = box ? box.children.length : 0;
+      const options = [];
+      for (let i = 0; i < n; i++) {
+        const service = (document.getElementById(`fo-svc-${id}-${i}`)?.value || '').trim();
+        const price = centavos(parseFloat(document.getElementById(`fo-price-${id}-${i}`)?.value));
+        const days = (document.getElementById(`fo-days-${id}-${i}`)?.value || '').trim();
+        if (service && price > 0) options.push(days ? { service, price, days } : { service, price });
+      }
+      if (!options.length) { showToast('Preencha pelo menos uma forma de envio com valor.', 'info'); return; }
+      box.querySelectorAll('[data-dirty]').forEach(el => { delete el.dataset.dirty; });
+      window._freightExtraRows[id] = 0;
       document.activeElement?.blur();
-      await window.fb.update('cepQuotes', id, { status: 'quoted', options: opts });
-      showToast('Orçamento enviado para a participante!', 'success');
+      await window.fb.update('cepQuotes', id, { status: 'quoted', options, quotedAt: Date.now() });
+      showToast('Opções enviadas! A participante já pode escolher.', 'success');
     }
 
-    async function deleteCepQuote(id) {
+    async function markFreightPaid(id) {
+      const q = findQuote(id);
+      if (!q?.chargeOrderId) return;
+      if (!freightChargeOrder(q) && !(await ensureFreightCharge(q))) return;
+      await window.fb.update('orders', q.chargeOrderId, { itemPaid: true, intlShippingPaid: true, customsPaid: true });
+      showToast('Frete marcado como pago.', 'success');
+    }
+
+    async function reopenFreightChoice(id) {
+      const q = findQuote(id);
+      if (!q) return;
+      const order = freightChargeOrder(q);
+      if (order?.itemPaid) { showToast('Este frete já foi pago. Para trocar, ajuste o pagamento antes.', 'error'); return; }
+      if (!confirm(`Deixar ${semArroba(q.joiner)} escolher a forma de envio de novo?\nA cobrança do frete escolhido sai da lista dela.`)) return;
+      if (order) await window.fb.del('orders', order.id);
+      await window.fb.update('cepQuotes', id, { status: 'quoted', chosenIndex: null, chosenService: '', chosenPrice: null, chosenDays: '', chargeOrderId: '', chosenAt: null });
+      showToast('Pronto: a participante pode escolher de novo.', 'success');
+    }
+
+    async function saveFreightTracking(id) {
+      const q = findQuote(id);
+      if (!q) return;
+      const code = (document.getElementById(`ftrk-${id}`)?.value || '').trim().toUpperCase();
+      let url = (document.getElementById(`ftrkurl-${id}`)?.value || '').trim();
+      if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+      document.querySelectorAll(`#ftrk-${id}, #ftrkurl-${id}`).forEach(el => { delete el.dataset.dirty; });
+      document.activeElement?.blur();
+      const back = q.chargeOrderId ? 'chosen' : ((q.options || []).length ? 'quoted' : 'pending');
+      await window.fb.update('cepQuotes', id, {
+        trackingCode: code,
+        trackingUrl: url,
+        status: code ? 'shipped' : back,
+        shippedAt: code ? (q.shippedAt || Date.now()) : null
+      });
+      showToast(code ? 'Rastreio salvo! A participante já vê no painel dela.' : 'Rastreio apagado.', 'success');
+    }
+
+    async function deleteFreightRequest(id) {
+      const q = findQuote(id);
+      if (!q) return;
+      if (!confirm(`Apagar o pedido de frete de ${semArroba(q.joiner)} (CEP ${q.cep})?\nOs dados de entrega dele também são apagados.`)) return;
+      const order = freightChargeOrder(q);
+      if (order && !order.itemPaid) await window.fb.del('orders', order.id);
+      try { await window.fb.del('nationalShipments', id); } catch (e) { /* já não existia */ }
       await window.fb.del('cepQuotes', id);
-      showToast('Pedido de cálculo apagado.', 'info');
+      showToast('Pedido de frete apagado.', 'info');
     }
 
+    function copyFreightLabel(id) {
+      const q = findQuote(id);
+      const s = shipPrivateFor(id);
+      if (!s) return;
+      const txt = `Nome: ${s.fullName}\nCPF: ${s.cpf}\nTel: ${s.phone}\nE-mail: ${s.email}\nCEP: ${s.cep}\nEndereço: ${s.street}, ${s.number}${s.complement ? ' ' + s.complement : ''} - ${s.neighborhood}, ${s.city}/${s.state}${q?.chosenService ? `\nServiço: ${q.chosenService} (${formatBRL(q.chosenPrice)})` : ''}\nItens: ${(q?.itemSummaries || []).join(', ')}${q?.extraNotes ? ' · ' + q.extraNotes : ''}`;
+      copyText(txt, 'Dados da etiqueta');
+    }
+
+    // Rastreio dos envios do sistema antigo
     async function saveTracking(id) {
       const code = document.getElementById(`trk-${id}`).value.trim().toUpperCase();
       const status = code ? 'shipped' : 'label_issued';
@@ -4802,6 +5140,51 @@
       await window.fb.update('nationalShipments', id, { trackingCode: code, shipmentStatus: status });
       await window.fb.set('shipmentTracking', id, { trackingCode: code, shipmentStatus: status });
       showToast('Rastreio salvo!', 'success');
+    }
+
+    // ---- Admin: créditos das participantes ----
+    function openCreditModal(handle) {
+      window.state.creditModalJoiner = handle;
+      document.getElementById('creditKind').value = 'add';
+      document.getElementById('creditAmountInput').value = '';
+      document.getElementById('creditReasonInput').value = '';
+      renderCreditModal();
+      document.getElementById('creditModal').classList.remove('hidden');
+    }
+    function renderCreditModal() {
+      const handle = window.state.creditModalJoiner;
+      if (!handle) return;
+      document.getElementById('creditModalHeading').textContent = `💰 Créditos · ${semArroba(handle)}`;
+      const bal = creditBalance(handle);
+      document.getElementById('creditModalBalance').innerHTML = `
+        <div class="rounded-2xl p-3 bg-emerald-950/25 border border-emerald-500/30">
+          <span class="text-ash block">Saldo disponível</span>
+          <strong class="text-2xl text-emerald-300">${formatBRL(bal.available)}</strong>
+          ${bal.reserved > 0 ? `<span class="text-ash block mt-0.5">${formatBRL(bal.reserved)} reservado num comprovante pendente</span>` : ''}
+        </div>`;
+      const entries = creditEntriesFor(handle).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      document.getElementById('creditModalHistory').innerHTML = entries.length
+        ? entries.map(c => creditRowHtml(c, true)).join('')
+        : '<p class="text-ash">Nenhum crédito ainda.</p>';
+    }
+    async function saveCreditEntry(e) {
+      e.preventDefault();
+      const handle = window.state.creditModalJoiner;
+      if (!handle) return;
+      const value = centavos(parseFloat(document.getElementById('creditAmountInput').value));
+      if (!(value > 0)) { showToast('Digite um valor maior que zero.', 'error'); return; }
+      const kind = document.getElementById('creditKind').value;
+      if (kind === 'remove' && value > creditBalance(handle).available + 0.009) { showToast('Não dá para tirar mais do que o saldo disponível.', 'error'); return; }
+      const reason = document.getElementById('creditReasonInput').value.trim();
+      await window.fb.add('credits', { joiner: handle, amount: kind === 'add' ? value : -value, reason, addedByAdmin: true, createdAt: Date.now() });
+      document.getElementById('creditAmountInput').value = '';
+      document.getElementById('creditReasonInput').value = '';
+      showToast(kind === 'add' ? `Crédito de ${formatBRL(value)} adicionado!` : `${formatBRL(value)} retirado do crédito.`, 'success');
+    }
+    async function deleteCreditEntry(id) {
+      if (!confirm('Desfazer este lançamento de crédito?')) return;
+      await window.fb.del('credits', id);
+      showToast('Lançamento desfeito.', 'info');
     }
 
     // ---- Admin: formulários da aba "Fazer pedido" ----
