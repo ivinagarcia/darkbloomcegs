@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dark Bloom Cegs · Portal da Participante</title>
+  <!-- App no celular: nome, ícone e tela cheia (arquivos manifest.webmanifest e ícones ficam junto do index.html) -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0E0A16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Dark Bloom" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
@@ -500,6 +509,9 @@
         </a>
         <button type="button" onclick="openCalcModal()" class="px-3 py-1 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 font-semibold transition">
           🧮 Calculadoras
+        </button>
+        <button type="button" data-install-btn onclick="openInstallModal()" class="px-3 py-1 rounded-full bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/35 text-pink-200 font-semibold transition">
+          📲 Instalar no celular
         </button>
       </div>
     </section>
@@ -1612,6 +1624,28 @@
         <button type="submit" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Enviar Comprovante</button>
       </div>
     </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: INSTALAR O SITE COMO APP NO CELULAR                            -->
+  <!-- ===================================================================== -->
+  <div id="installModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 my-8 text-sm">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 class="text-base font-bold text-white">📲 Instalar no celular</h3>
+        <button type="button" onclick="closeModal('installModal')" class="text-ash hover:text-white">✕</button>
+      </div>
+      <div class="flex items-center gap-3">
+        <img src="icon-192.png" alt="" class="w-14 h-14 rounded-2xl shrink-0" />
+        <p class="text-ash text-xs">O site vira um ícone na tela do seu celular, com o nome <strong class="text-white">Dark Bloom</strong>, e abre em tela cheia, como um app.</p>
+      </div>
+      <p id="installNameNote" class="text-xs"></p>
+      <button type="button" id="installNowBtn" onclick="installNow()" class="hidden btn-crimson w-full py-3 text-sm">📲 Instalar agora</button>
+      <div id="installSteps" class="space-y-3 text-xs"></div>
+      <div class="flex justify-end">
+        <button type="button" onclick="closeModal('installModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash text-xs">Fechar</button>
+      </div>
+    </div>
   </div>
 
   <!-- ===================================================================== -->
@@ -2830,9 +2864,81 @@
         if (handle) localStorage.setItem(SAVED_JOINER_KEY, handle);
         else localStorage.removeItem(SAVED_JOINER_KEY);
       } catch (e) { /* navegador sem espaço ou em modo anônimo: tudo bem */ }
+      setNameInAddress(handle);
     }
+    // Põe o nome no endereço da página (…/?nome=luna_twice). Assim, se ela "adicionar à tela inicial",
+    // o ícone já abre no nome dela, inclusive no iPhone, que guarda as coisas do app à parte.
+    function setNameInAddress(handle) {
+      try {
+        const url = new URL(location.href);
+        if (handle) url.searchParams.set('nome', semArroba(handle));
+        else url.searchParams.delete('nome');
+        if (url.href !== location.href) history.replaceState(null, '', url.href);
+      } catch (e) { /* navegador antigo: tudo bem */ }
+    }
+    // Link pessoal da participante (para mandar no WhatsApp)
+    function personalLinkFor(handle) {
+      return `${location.origin}${location.pathname}?nome=${encodeURIComponent(semArroba(handle))}`;
+    }
+    window.copyPersonalLink = function (handle) {
+      copyText(personalLinkFor(handle), `Link de ${semArroba(handle)}`);
+    };
+    // ---- Instalar o site como app no celular ----
+    window._installPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window._installPrompt = e; });
+    window.addEventListener('appinstalled', () => { window._installPrompt = null; updateInstallButtons(); });
+    // Já está aberto como app (pelo ícone da tela inicial)?
+    function isInstalledApp() {
+      return Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    }
+    function updateInstallButtons() {
+      document.querySelectorAll('[data-install-btn]').forEach(b => b.classList.toggle('hidden', isInstalledApp()));
+    }
+    function deviceKind() {
+      const ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+      if (/Android/i.test(ua)) return 'android';
+      return 'desktop';
+    }
+    window.openInstallModal = function () {
+      const handle = window.state.activeJoiner;
+      if (handle) setNameInAddress(handle); // o ícone guarda o endereço com o nome dela
+      document.getElementById('installNameNote').innerHTML = handle
+        ? `<span class="text-emerald-300">✓ O app vai abrir direto no nome <strong class="text-white">${escapeHtml(portalNameFor(handle))}</strong>.</span>`
+        : '<span class="text-amber-200">Dica: antes de instalar, busque seu nome no site. Assim o app já abre direto no seu painel.</span>';
+      document.getElementById('installNowBtn').classList.toggle('hidden', !window._installPrompt);
+      const kind = deviceKind();
+      const ios = `
+        <div class="rounded-2xl p-3.5 border ${kind === 'ios' ? 'border-pink-400/60 bg-pink-500/10' : 'border-white/10 bg-black/30'} space-y-1.5">
+          <strong class="text-white block">🍎 iPhone${kind === 'ios' ? ' · é o seu' : ''}</strong>
+          <p>1. Abra este site no <strong class="text-white">Safari</strong>.</p>
+          <p>2. Toque no botão <strong class="text-white">Compartilhar</strong> (o quadrado com a seta para cima).</p>
+          <p>3. Escolha <strong class="text-white">"Adicionar à Tela de Início"</strong> e toque em <strong class="text-white">Adicionar</strong>.</p>
+        </div>`;
+      const android = `
+        <div class="rounded-2xl p-3.5 border ${kind === 'android' ? 'border-pink-400/60 bg-pink-500/10' : 'border-white/10 bg-black/30'} space-y-1.5">
+          <strong class="text-white block">🤖 Android${kind === 'android' ? ' · é o seu' : ''}</strong>
+          <p>1. No Chrome, toque nos <strong class="text-white">três pontinhos ⋮</strong>, no canto de cima.</p>
+          <p>2. Escolha <strong class="text-white">"Instalar app"</strong> ou <strong class="text-white">"Adicionar à tela inicial"</strong>.</p>
+          <p>3. Confirme.</p>
+        </div>`;
+      const desktop = kind === 'desktop' ? `<p class="text-ash">No computador (Chrome ou Edge), clique no ícone de instalar que aparece na barra de endereço.</p>` : '';
+      document.getElementById('installSteps').innerHTML = (kind === 'android' ? android + ios : ios + android) + desktop;
+      document.getElementById('installModal').classList.remove('hidden');
+    };
+    window.installNow = async function () {
+      const p = window._installPrompt;
+      if (!p) return;
+      p.prompt();
+      const choice = await p.userChoice.catch(() => ({}));
+      window._installPrompt = null;
+      closeModal('installModal');
+      if (choice && choice.outcome === 'accepted') showToast('Pronto! O app Dark Bloom está no seu celular.', 'success');
+    };
+
     // "Não sou eu": esquece o nome guardado e volta para a busca
     window.forgetJoiner = function () {
+      window._pendingNameFromLink = '';
       rememberJoiner('');
       window.state.activeJoiner = '';
       const inp = document.getElementById('homeJoinerInput');
@@ -2889,7 +2995,10 @@
           <span class="joiner-tag">Participante Identificada</span>
           <h2 class="joiner-name text-white">${escapeHtml(portalNameFor(handle))}</h2>
           <p class="joiner-meta">${totalItems ? `${escapeHtml(categoryCountsText(cardOrders))} nas CEGs` : 'Nenhum item registrado ainda'}</p>
-          <button type="button" onclick="forgetJoiner()" class="mt-2 text-xs text-pink-300 hover:underline">Não sou eu · trocar nome</button>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button type="button" onclick="forgetJoiner()" class="text-xs text-pink-300 hover:underline">Não sou eu · trocar nome</button>
+            <button type="button" data-install-btn onclick="openInstallModal()" class="${isInstalledApp() ? 'hidden' : ''} text-xs text-pink-200 font-semibold hover:underline">📲 Instalar no celular</button>
+          </div>
         </div>
         <div class="due-box ${isClear ? 'is-clear' : ''}">
           <span class="due-label">${isClear ? 'Situação Financeira' : 'Saldo Pendente Total'}</span>
@@ -3895,7 +4004,8 @@
       const shown = lines.slice(0, 20);
       if (lines.length > 20) shown.push(`• e mais ${lines.length - 20} item(ns)`);
       const credit = creditBalance(handle).available;
-      const site = location.origin + location.pathname;
+      // Link pessoal: abre direto no painel dela (e o app instalado também)
+      const site = personalLinkFor(handle);
       const text = [
         `Oi, ${nome}! Tudo bem? 💜`,
         'Passando para lembrar dos pagamentos em aberto na Dark Bloom Cegs:',
@@ -3905,7 +4015,8 @@
         `Total em aberto: ${formatBRL(total)}`,
         credit > 0 ? `Você tem ${formatBRL(credit)} de crédito para usar no pagamento.` : '',
         '',
-        `No site você vê tudo, copia o PIX com o valor certo e envia o comprovante: ${site}`
+        `Seu link pessoal (abre direto no seu nome; dá para salvar como app no celular): ${site}`,
+        'Lá você vê tudo, copia o PIX com o valor certo e envia o comprovante.'
       ].filter((l, i, arr) => l !== '' || arr[i - 1] !== '').join('\n');
       // Número do contato (se tiver um celular com DDD); sem número, o WhatsApp pede para escolher a conversa
       const digits = String(meta?.contact || '').replace(/\D/g, '');
@@ -4056,6 +4167,7 @@
               <span class="flex flex-wrap gap-1.5">
                 <button type="button" onclick="inspectJoinerInPortal('${escapeHtml(j.handle)}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white">Ver no Portal</button>
                 <button type="button" onclick="openCreditModal('${escapeHtml(j.handle)}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-semibold">💰 Créditos</button>
+                <button type="button" onclick="copyPersonalLink(decodeURIComponent('${encArg(j.handle)}'))" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white" title="Copia o link que abre o site direto no nome dela">🔗 Link</button>
                 ${pending > 0.01 ? `<button type="button" onclick="cobrarNoWhatsApp('${escapeHtml(j.handle)}')" class="px-2.5 py-1 rounded-lg bg-green-500/15 hover:bg-green-500/25 text-green-200 font-semibold" title="Abre o WhatsApp com a mensagem de cobrança pronta">💬 Cobrar</button>` : ''}
               </span>
               <div class="flex gap-1.5">
@@ -5439,6 +5551,18 @@
         populateHomeCascadeFilters();
         renderHomeJoinerView();
       }
+      // Veio pelo link pessoal: quando os dados chegam, acha o nome exato (com ou sem @, maiúsculas etc.)
+      if (window._pendingNameFromLink && window.state.orders.length) {
+        const found = resolvePortalSearch(window._pendingNameFromLink);
+        window._pendingNameFromLink = '';
+        if (found.handle && !found.ambiguous && found.handle !== window.state.activeJoiner) {
+          window.state.activeJoiner = found.handle;
+          rememberJoiner(found.handle);
+          populateHomeCascadeFilters();
+          renderHomeJoinerView();
+        }
+      }
+      updateInstallButtons();
       if (window.state.currentView === 'shipping') renderShippingView();
       if (window.state.currentView === 'help') renderHelpView();
       if (window.state.currentView === 'order') renderPublicForms();
@@ -6429,8 +6553,16 @@
     function restoreSavedJoiner() {
       let saved = '';
       try { saved = localStorage.getItem(SAVED_JOINER_KEY) || ''; } catch (e) { /* ok */ }
+      // Link pessoal (…/?nome=luna_twice): vale mais que o nome guardado e fica guardado neste aparelho
+      const fromLink = (new URLSearchParams(location.search).get('nome') || '').trim().replace(/^@+/, '');
+      if (fromLink) {
+        saved = '@' + fromLink;
+        window._pendingNameFromLink = fromLink; // confere o nome certo quando os dados chegarem
+        try { localStorage.setItem(SAVED_JOINER_KEY, saved); } catch (e) { /* ok */ }
+      }
       if (!saved || window.state.activeJoiner) return;
       window.state.activeJoiner = saved;
+      setNameInAddress(saved);
       document.getElementById('homeJoinerInput').value = semArroba(saved);
       document.getElementById('homeWelcomeCards').classList.add('hidden');
       document.getElementById('homeJoinerContent').classList.remove('hidden');
