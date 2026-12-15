@@ -468,7 +468,8 @@
         </button>
       </nav>
 
-      <button id="navAdminBtn" type="button" onclick="handleAdminNavClick()" class="order-2 shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-pink-400/40 transition">
+      <!-- O botão Admin não aparece para as participantes. A administração entra pelo link com ?admin no fim. -->
+      <button id="navAdminBtn" type="button" onclick="handleAdminNavClick()" class="hidden order-2 shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-pink-400/40 transition">
         Admin
       </button>
     </div>
@@ -1875,31 +1876,31 @@
   <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, getDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import { getAuth, signInAnonymously, onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-    // ---- Projeto Firebase da Dark Bloom (o mesmo do site antigo) ----
-    // Estes dados não são senha: todo site com Firebase mostra isso no código.
-    // Quem protege os dados são as regras do Firestore (veja o arquivo de regras).
+    // ---- ConexÃ£o com o banco de dados da Dark Bloom ----
+    // Guardada embaralhada para o nome do projeto nÃ£o aparecer em texto no cÃ³digo do site.
+    // Isso sÃ³ dificulta a leitura: quem protege os dados de verdade sÃ£o o login do Admin e as regras do Firestore.
+    // SÃ³ ficam os dois dados que o site usa (banco de dados e login). Os outros saÃ­ram.
+    const _cfg = (s) => atob(s.split('').reverse().join(''));
     const DARK_BLOOM_FIREBASE = {
-      apiKey: "AIzaSyAQ6svKYoCaQ0jycsG4i3D3U8Lm5X3b9W8",
-      authDomain: "darkbloomcegs-b96f4.firebaseapp.com",
-      projectId: "darkbloomcegs-b96f4",
-      storageBucket: "darkbloomcegs-b96f4.firebasestorage.app",
-      messagingSenderId: "618635696344",
-      appId: "1:618635696344:web:7f30a9b5e85e038f9d5fad",
-      measurementId: "G-SQEV18WPG4"
+      apiKey: _cfg('4cVOiNDW10GT4U1MENTa0c0cjlnawEVYD9WWLZ3c2EVQ5NVY6lUQ'),
+      projectId: _cfg('==ANmZTOi1ycnV2Yt92bsJ2ayFGZ')
     };
 
-    // "Pasta" dos dados no Firestore: a mesma do site antigo, para mostrar tudo o que já foi cadastrado.
-    const appId = 'darkbloomcegs-b96f4';
+    // "Pasta" dos dados no Firestore: a mesma do site antigo, para mostrar tudo o que jÃ¡ foi cadastrado.
+    const appId = DARK_BLOOM_FIREBASE.projectId;
     // O site novo chama as gavetas de "boxes" e "sets"; no Firestore elas se chamam como no site antigo.
     const REMOTE_COL = { boxes: 'boxesMeta', sets: 'setsMeta' };
     const remoteCol = (c) => REMOTE_COL[c] || c;
     const BASE = ['artifacts', appId, 'public', 'data'];
     // Modo de teste: abrir o site com ?modo=teste usa dados de exemplo e não toca no Firebase.
     const TEST_MODE = new URLSearchParams(location.search).get('modo') === 'teste';
-    const LOCAL_BACKUP_KEY = TEST_MODE ? 'dark_bloom_teste_v1' : 'dark_bloom_firebase_cache_v2';
+    // Só esta conta entra no Admin (é a mesma que está nas regras do Firestore).
+    // Qualquer outra conta de e-mail é recusada na hora, mesmo que alguém consiga criar uma.
+    const ADMIN_UID = 'lykKEVeqvyatfqhozgoX5OK1iql1';
+    const LOCAL_BACKUP_KEY = TEST_MODE ? 'dark_bloom_teste_v1' : 'dark_bloom_firebase_cache_v3';
     let db = null;
     let auth = null;
     let currentUser = null;
@@ -1928,7 +1929,6 @@
         pixHolder: 'Dark Bloom Cegs',
         pixCity: 'São Paulo',
         communityUrl: 'https://chat.whatsapp.com/LjRS4xCTIuWEEcEN0hVDnU',
-        contactEmail: 'darkbloomcegs@gmail.com',
         lateFeePerDay: 1.00,
         graceDays: 0,
         calcYen: 0.0404,
@@ -1948,19 +1948,31 @@
     };
 
     // Cópia rápida no navegador, só do que é público, para o site abrir rápido na próxima visita.
-    // Comprovantes, CPF e endereços nunca ficam guardados no navegador.
+    // Comprovantes, CPF, endereços, contatos e observações nunca ficam guardados no navegador.
     const PUBLIC_KEYS = ['orders', 'joinersMeta', 'boxesMeta', 'setsMeta', 'proofStatus', 'feedbacks', 'cepQuotes', 'shipmentTracking', 'publicForms', 'credits', 'tickets'];
+    // Campos pessoais da ficha da joiner: ficam só na parte do Admin ("joinerPrivate")
+    const JOINER_PRIVATE_FIELDS = ['contact', 'notes', 'phone', 'cpf', 'email', 'fullName', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'cep'];
+    // A cópia antiga (v2) chegou a guardar um CPF que estava na parte pública: apaga ela de todos os aparelhos
+    try { if (!TEST_MODE) localStorage.removeItem('dark_bloom_firebase_cache_v2'); } catch (e) { /* ok */ }
     let backupTimer = null;
     function persistLocalBackup() {
       clearTimeout(backupTimer);
       backupTimer = setTimeout(() => {
         try {
-          const data = { settings: window.state.settings };
+          const data = { settings: { ...window.state.settings } };
+          delete data.settings.contactEmail; // e-mail antigo das configurações: não fica guardado no navegador
           PUBLIC_KEYS.forEach(k => { data[k] = window.state[k]; });
+          data.joinersMeta = (window.state.joinersMeta || []).map(j => {
+            const c = { ...j };
+            JOINER_PRIVATE_FIELDS.forEach(f => { delete c[f]; });
+            return c;
+          });
           localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(data));
         } catch (e) { /* sem espaço no navegador: tudo bem, os dados continuam no Firebase */ }
       }, 400);
     }
+
+    window.persistLocalBackup = persistLocalBackup;
 
     function restoreAnyLocalBackup() {
       try {
@@ -1968,7 +1980,7 @@
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.orders)) return false;
-        PUBLIC_KEYS.forEach(k => { if (Array.isArray(parsed[k])) window.state[k] = parsed[k]; });
+        PUBLIC_KEYS.forEach(k => { if (Array.isArray(parsed[k])) window.state[k] = window.cleanDocList(parsed[k]); });
         if (parsed.settings) window.state.settings = { ...window.state.settings, ...parsed.settings };
         return true;
       } catch (e) { return false; }
@@ -2106,6 +2118,21 @@
         if (isLocal(id)) { localUpsert(colName, id, data, true); return; }
         await updateDoc(docRef(colName, id), data);
       },
+      // Tira campos de um documento (usado para levar dados pessoais para a parte só do Admin)
+      async removeFields(colName, id, fields) {
+        if (!fields.length) return;
+        if (isLocal(id)) {
+          const key = getStateListKey(colName);
+          const item = (window.state[key] || []).find(x => x.id === id);
+          if (item) fields.forEach(f => { delete item[f]; });
+          persistLocalBackup();
+          refresh();
+          return;
+        }
+        const patch = {};
+        fields.forEach(f => { patch[f] = deleteField(); });
+        await updateDoc(docRef(colName, id), patch);
+      },
       async del(colName, id) {
         if (isLocal(id)) {
           const key = getStateListKey(colName);
@@ -2161,7 +2188,9 @@
       async login(email, password) {
         if (TEST_MODE) { applyAuthState({ isAnonymous: false, email: email || 'teste@teste' }); return; }
         if (!auth) throw Object.assign(new Error('offline'), { code: 'offline' });
-        await signInWithEmailAndPassword(auth, email, password);
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        // Conta que não é a da administração: applyAuthState já desfaz o login e volta a ser visitante
+        if (cred.user.uid !== ADMIN_UID) throw Object.assign(new Error('not-admin'), { code: 'not-admin' });
       },
       async logout() {
         if (TEST_MODE || !auth) { applyAuthState({ isAnonymous: true }); return; }
@@ -2179,7 +2208,11 @@
     };
 
     function applyAuthState(user) {
-      const isAdmin = !!user && !user.isAnonymous;
+      const isAdmin = !!user && !user.isAnonymous && (TEST_MODE || user.uid === ADMIN_UID);
+      if (!TEST_MODE && user && !user.isAnonymous && !isAdmin && auth) {
+        // Sessão de e-mail que não é da administração (ex.: conta criada por outra pessoa): desfaz
+        signOut(auth).then(() => signInAnonymously(auth)).catch(() => location.reload());
+      }
       const wasAdmin = window.state.isAdminAuthenticated;
       window.state.isAdminAuthenticated = isAdmin;
       window.state.adminEmail = isAdmin ? (user.email || '') : '';
@@ -2223,12 +2256,42 @@
     };
 
     const byNewest = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
+
+    // ---- Proteção contra dado malicioso ----
+    // Qualquer visitante consegue gravar alguns tipos de registro (pedido, comprovante, frete, dúvida, feedback).
+    // Antes de mostrar na tela, o site confere tudo: código do registro só com letras e números,
+    // textos sempre como texto e listas sempre como lista. Assim ninguém esconde código dentro de um dado.
+    const SAFE_DOC_ID = /^[A-Za-z0-9_-]{1,64}$/;
+    const TEXT_FIELDS = ['joiner', 'box', 'era', 'set', 'itemCode', 'cardDesc', 'dueItem', 'dueShipping', 'dueCustoms', 'dueDate',
+      'category', 'status', 'message', 'reason', 'reply', 'kind', 'cep', 'targetSummary', 'extraNotes', 'chosenService', 'chosenDays',
+      'trackingCode', 'trackingUrl', 'proofDataUrl', 'photoUrl', 'author', 'text', 'handle', 'displayName', 'name', 'formId',
+      'formItemId', 'linkedQuoteId', 'chargeOrderId', 'itemImageUrl', 'shipmentStatus', 'title', 'description', 'fullName', 'cpf',
+      'phone', 'email', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'contact', 'notes', 'adminReason',
+      'serviceName', 'manualItems', 'imageUrl', 'coverUrl'];
+    const LIST_FIELDS = ['itemSummaries', 'options', 'orderIds', 'itemIds', 'aliases', 'itemImages', 'items'];
+    function normalizeDoc(d) {
+      TEXT_FIELDS.forEach(k => {
+        const v = d[k];
+        if (v === undefined || v === null || typeof v === 'string') return;
+        d[k] = (typeof v === 'number' || typeof v === 'boolean') ? String(v) : '';
+      });
+      LIST_FIELDS.forEach(k => { if (d[k] !== undefined && d[k] !== null && !Array.isArray(d[k])) d[k] = []; });
+      if (Array.isArray(d.options)) d.options = d.options.filter(o => o && typeof o === 'object');
+      return d;
+    }
+    window.cleanDocList = (list) => (Array.isArray(list) ? list : [])
+      .filter(d => d && typeof d === 'object' && SAFE_DOC_ID.test(String(d.id)))
+      .map(d => normalizeDoc({ ...d }));
+
     function listen(colName, stateKey, sort) {
       return onSnapshot(
         colRef(colName),
         (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          // O código do registro vem por último: um campo "id" escrito dentro do dado não substitui o verdadeiro
+          const list = snap.docs.filter(d => SAFE_DOC_ID.test(d.id)).map(d => normalizeDoc({ ...d.data(), id: d.id }));
           window.state[stateKey] = sort ? list.sort(byNewest) : list;
+          window._loadedCols = window._loadedCols || {};
+          window._loadedCols[stateKey] = true;
           persistLocalBackup();
           refresh();
         },
@@ -2262,17 +2325,22 @@
       );
     }
 
-    // O que só o Admin vê (comprovantes com imagem; envios com CPF e endereço)
+    // O que só o Admin vê (comprovantes com imagem; envios com CPF e endereço;
+    // ficha privada das joiners com contato e observações)
     function attachAdminListeners() {
       if (adminUnsubs.length || !db) return;
       adminUnsubs.push(listen('proofs', 'proofs', true));
       adminUnsubs.push(listen('nationalShipments', 'nationalShipments', true));
+      adminUnsubs.push(listen('joinerPrivate', 'joinerPrivate'));
+      // Depois que tudo carregar, leva para a parte privada o que ainda estiver na parte pública
+      if (typeof window.protectPrivateData === 'function') window.protectPrivateData();
     }
     function detachAdminListeners() {
       adminUnsubs.forEach(u => { try { u(); } catch (e) { /* ok */ } });
       adminUnsubs = [];
       window.state.proofs = [];
       window.state.nationalShipments = [];
+      window.state.joinerPrivate = [];
     }
 
     function loadMemoryFallback() {
@@ -2309,7 +2377,6 @@
         pixHolder: 'Dark Bloom Cegs',
         pixCity: 'São Paulo',
         communityUrl: 'https://chat.whatsapp.com/LjRS4xCTIuWEEcEN0hVDnU',
-        contactEmail: 'darkbloomcegs@gmail.com',
         lateFeePerDay: 1.00,
         graceDays: 0,
         calcYen: 0.0404,
@@ -2338,7 +2405,15 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    // Só deixa passar foto de verdade (imagem guardada no site ou endereço https). Qualquer outra coisa vira vazio.
+    function safeImgSrc(url) {
+      const u = String(url ?? '').trim();
+      if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=\s]+$/i.test(u)) return u;
+      if (/^https:\/\/[^\s"'<>]+$/i.test(u)) return u;
+      return '';
     }
 
     function showToast(msg, type = 'info') {
@@ -2366,6 +2441,7 @@
     }
 
     function openImageLightbox(src, caption = '', isPhotocard = false) {
+      src = safeImgSrc(src);
       if (!src) return;
       window.galleryState = null;
       setLightboxGalleryControls(0, false);
@@ -2490,7 +2566,7 @@
       if (!count) return emptyHtml;
       if ((parseInt(o.photoCount) || 0) !== imgs.length) requestOrderPhotos(o);
       const label = count > 1 ? `Ver as ${count} fotos` : 'Ampliar foto';
-      return `<button type="button" onclick="openOrderGallery('${escapeHtml(o.id)}', 0, ${admin ? 'true' : 'false'})" class="pc-thumb ${itemCategory(o) !== 'photocard' ? 'is-merch' : ''} ${sizeClass}" title="${label}">
+      return `<button type="button" onclick="openOrderGallery(decodeURIComponent('${encArg(o.id)}'), 0, ${admin ? 'true' : 'false'})" class="pc-thumb ${itemCategory(o) !== 'photocard' ? 'is-merch' : ''} ${sizeClass}" title="${label}">
         ${imgs.length
           ? `<img src="${escapeHtml(imgs[0])}" class="photocard-635x85" alt="${escapeHtml(o.itemCode)}" loading="lazy" />`
           : `<span class="photocard-635x85 pc-loading" aria-label="Carregando foto">📷</span>`}
@@ -2694,10 +2770,24 @@
       else window.navigateTo('admin-login');
     };
 
+    // Entrada da administração: o botão "Admin" não aparece para as participantes.
+    // A administração entra pelo link do site com ?admin no fim (ex.: darkbloomcegs.com.br/?admin).
+    // Isso só esconde a porta; quem tranca de verdade são o login e as regras do Firestore.
+    function isAdminLink() {
+      if (window._adminLink === undefined) {
+        window._adminLink = new URLSearchParams(location.search).has('admin') || location.hash === '#admin';
+      }
+      return window._adminLink;
+    }
+    function syncAdminButton() {
+      document.getElementById('navAdminBtn')?.classList.toggle('hidden', !(isAdminLink() || window.state?.isAdminAuthenticated));
+    }
+
     // Login do Admin pelo Firebase (e-mail e senha). A senha não fica guardada no site.
     function authErrorText(err) {
       const code = err?.code || '';
-      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email') return 'E-mail ou senha incorretos.';
+      // Conta que não é da administração recebe a mesma resposta de senha errada (não dá pista a quem tenta invadir)
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email' || code === 'not-admin') return 'E-mail ou senha incorretos.';
       if (code === 'auth/operation-not-allowed') return 'O login por e-mail ainda não está ligado no Firebase (Authentication › E-mail/senha).';
       if (code === 'auth/too-many-requests') return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
       if (code === 'auth/requires-recent-login') return 'Por segurança, saia e entre de novo antes de trocar a senha.';
@@ -2801,7 +2891,7 @@
     }
     function setToggleBtn(key, setName, labelHtml) {
       const closed = _collapsed().has(key);
-      return `<button type="button" onclick="toggleSetCard('${escapeHtml(key)}')" class="flex items-center gap-2 text-left hover:opacity-90">
+      return `<button type="button" onclick="toggleSetCard(decodeURIComponent('${encArg(key)}'))" class="flex items-center gap-2 text-left hover:opacity-90">
         <span class="text-ash text-[11px]">${closed ? '▸' : '▾'}</span>
         ${labelHtml}
       </button>`;
@@ -3159,7 +3249,7 @@
 
           return `
             <article class="gothic-card rounded-3xl p-5 sm:p-6 space-y-4">
-              <div class="box-head cursor-pointer" onclick="toggleJoinerBoxCard('${escapeHtml(boxName)}')">
+              <div class="box-head cursor-pointer" onclick="toggleJoinerBoxCard(decodeURIComponent('${encArg(boxName)}'))">
                 <div class="box-title">
                   <span class="text-pink-300 text-sm font-bold">${isExpanded ? '▾' : '▸'}</span>
                   <h3 class="text-white">📦 ${escapeHtml(boxName)}</h3>
@@ -3190,7 +3280,7 @@
                         <div class="set-head">
                           <div class="set-thumb">
                             ${sMeta?.imageUrl
-                              ? `<img src="${escapeHtml(sMeta.imageUrl)}" onclick="openImageLightbox('${escapeHtml(sMeta.imageUrl)}', '${escapeHtml(setName)}')" alt="${escapeHtml(setName)}" />`
+                              ? `<img src="${escapeHtml(sMeta.imageUrl)}" onclick="openImageLightbox(decodeURIComponent('${encArg(sMeta.imageUrl)}'), decodeURIComponent('${encArg(setName)}'))" alt="${escapeHtml(setName)}" />`
                               : `<svg viewBox="0 0 100 100"><use href="#bloom"/></svg>`}
                           </div>
                           <div>
@@ -3215,15 +3305,15 @@
                                   <div class="chips">
                                     <span class="chip ${o.itemPaid ? 'is-paid' : b.itemLate ? 'is-late' : 'is-open'}">
                                       Item <b>${formatBRL(o.itemPrice)}</b> · ${o.itemPaid ? 'Pago' : b.itemLate ? 'Atrasado' : 'Aberto'}
-                                      ${!o.itemPaid && dues.item ? `<small>(venc. ${dues.item.split('-').reverse().join('/')})</small>` : ''}
+                                      ${!o.itemPaid && dues.item ? `<small>(venc. ${escapeHtml(String(dues.item).split('-').reverse().join('/'))})</small>` : ''}
                                     </span>
                                     <span class="chip ${o.intlShippingPaid ? 'is-paid' : b.shipLate ? 'is-late' : 'is-open'}">
                                       Frete <b>${formatBRL(o.intlShipping)}</b> · ${o.intlShippingPaid ? 'Pago' : b.shipLate ? 'Atrasado' : 'Aberto'}
-                                      ${!o.intlShippingPaid && dues.ship ? `<small>(venc. ${dues.ship.split('-').reverse().join('/')})</small>` : ''}
+                                      ${!o.intlShippingPaid && dues.ship ? `<small>(venc. ${escapeHtml(String(dues.ship).split('-').reverse().join('/'))})</small>` : ''}
                                     </span>
                                     <span class="chip ${o.customsPaid ? 'is-paid' : b.taxLate ? 'is-late' : 'is-open'}">
                                       Taxa <b>${formatBRL(o.customsFee)}</b> · ${o.customsPaid ? 'Paga' : b.taxLate ? 'Atrasada' : 'Aberta'}
-                                      ${!o.customsPaid && dues.tax ? `<small>(venc. ${dues.tax.split('-').reverse().join('/')})</small>` : ''}
+                                      ${!o.customsPaid && dues.tax ? `<small>(venc. ${escapeHtml(String(dues.tax).split('-').reverse().join('/'))})</small>` : ''}
                                     </span>
                                   </div>
                                 </div>
@@ -3850,16 +3940,98 @@
       showToast('Texto do pedido copiado! Cole no DM/WhatsApp da ADM para reservar.', 'success');
     }
 
+    // ---- Ficha privada da joiner (contato e observações): só o Admin lê ----
+    // Fica na gaveta "joinerPrivate", com o mesmo código da ficha pública. A ficha pública guarda só o nome.
+    function joinerPrivateOf(id) {
+      if (!id) return { contact: '', notes: '' };
+      const pub = (window.state.joinersMeta || []).find(j => j.id === id) || {};
+      const priv = (window.state.joinerPrivate || []).find(p => p.id === id) || {};
+      return { contact: priv.contact || pub.contact || '', notes: priv.notes || pub.notes || '' };
+    }
+
+    // Mostra só o começo do CEP na parte pública (ex.: 01310-***). O CEP completo fica no envio, que só o Admin lê.
+    function maskCep(cep) {
+      const d = String(cep || '').replace(/\D/g, '');
+      return d.length >= 5 ? `${d.slice(0, 5)}-***` : '';
+    }
+
+    // Toda vez que a administração entra, leva para a parte privada o que ainda estiver aberto:
+    // contato, observações, CPF e endereço da ficha da joiner, e o CEP completo dos pedidos de frete.
+    window.protectPrivateData = async function protectPrivateData(attempt = 0) {
+      if (!window.state.isAdminAuthenticated || window._privacyRunning) return;
+      const loaded = window._loadedCols || {};
+      const ready = window.state.isFirebase
+        ? (loaded.joinerPrivate && loaded.nationalShipments && loaded.joinersMeta && loaded.cepQuotes && loaded.orders)
+        : true;
+      if (!ready) {
+        if (attempt < 40) setTimeout(() => window.protectPrivateData(attempt + 1), 1500);
+        return;
+      }
+      window._privacyRunning = true;
+      let fichas = 0, ceps = 0;
+      try {
+        // 1) Fichas das joiners
+        for (const j of (window.state.joinersMeta || []).slice()) {
+          const present = JOINER_PRIVATE_FIELDS_UI.filter(f => Object.prototype.hasOwnProperty.call(j, f));
+          if (!present.length) continue;
+          const priv = (window.state.joinerPrivate || []).find(p => p.id === j.id) || {};
+          const data = { handle: j.handle || '', movedAt: Date.now() };
+          present.forEach(f => {
+            const v = j[f];
+            if (v === undefined || v === null || String(v).trim() === '') return;
+            if (!priv[f] || priv[f] === v) data[f] = v;
+            else data[f + '_anterior'] = v; // não perde nada: guarda o valor antigo ao lado
+          });
+          await window.fb.set('joinerPrivate', j.id, data);
+          await window.fb.removeFields('joiners', j.id, present);
+          fichas++;
+        }
+        // 2) CEP completo dos pedidos de frete
+        for (const q of (window.state.cepQuotes || []).slice()) {
+          if (String(q.cep || '').replace(/\D/g, '').length !== 8) continue;
+          const ship = (window.state.nationalShipments || []).find(s => s.id === q.id);
+          if (ship) {
+            if (!ship.cep) await window.fb.set('nationalShipments', q.id, { cep: q.cep });
+          } else {
+            await window.fb.set('joinerPrivate', 'cep_' + q.id, { kind: 'cepDoFrete', quoteId: q.id, handle: q.joiner || '', cep: q.cep, movedAt: Date.now() });
+          }
+          await window.fb.update('cepQuotes', q.id, { cep: maskCep(q.cep) });
+          ceps++;
+        }
+        // 3) Cobranças de frete que mostravam o CEP completo na lista pública
+        for (const o of (window.state.orders || []).slice()) {
+          if (!o.linkedQuoteId) continue;
+          const m = /^CEP\s*(.*)$/.exec(o.cardDesc || '');
+          if (m && m[1].replace(/\D/g, '').length === 8) await window.fb.update('orders', o.id, { cardDesc: 'CEP ' + maskCep(m[1]) });
+        }
+        // 4) E-mail que ficava guardado nas configurações públicas do site (não aparecia em nenhuma tela)
+        if (window.state.settings && Object.prototype.hasOwnProperty.call(window.state.settings, 'contactEmail')) {
+          if (window.state.isFirebase) await window.fb.removeFields('config', 'main', ['contactEmail']);
+          delete window.state.settings.contactEmail;
+          if (typeof window.persistLocalBackup === 'function') window.persistLocalBackup();
+        }
+      } catch (err) {
+        console.error('Proteção de dados pessoais:', err);
+      } finally {
+        window._privacyRunning = false;
+      }
+      if (fichas || ceps) {
+        showToast(`🔒 Dados pessoais protegidos: ${fichas} ficha(s) de joiner e ${ceps} CEP(s) de frete agora ficam só com a administração.`, 'success');
+      }
+    };
+    const JOINER_PRIVATE_FIELDS_UI = ['contact', 'notes', 'phone', 'cpf', 'email', 'fullName', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'cep'];
+
     function getAllUnifiedJoiners() {
       const map = new Map();
       window.state.joinersMeta.forEach(j => {
         if (!j.handle || isLeftoverOrder({ joiner: j.handle })) return;
+        const priv = joinerPrivateOf(j.id);
         map.set(j.handle.toLowerCase(), {
           id: j.id,
           handle: j.handle,
           displayName: j.displayName || '',
-          contact: j.contact || '',
-          notes: j.notes || ''
+          contact: priv.contact,
+          notes: priv.notes
         });
       });
       window.state.orders.forEach(o => {
@@ -4024,9 +4196,13 @@
     async function payTicketItems(id) {
       const t = (window.state.tickets || []).find(x => x.id === id);
       if (!t || !(t.orderIds || []).length) return;
-      if (!confirm(`Dar baixa (marcar item, frete e taxa como pagos) em ${t.orderIds.length} item(ns) de ${semArroba(t.joiner)}?\n\n${(t.itemSummaries || []).join('\n')}`)) return;
-      for (const oid of t.orderIds) {
-        if (window.state.orders.some(o => o.id === oid)) await window.fb.update('orders', oid, { itemPaid: true, intlShippingPaid: true, customsPaid: true });
+      // Só itens que são mesmo de quem mandou a mensagem (a lista vem de quem escreveu)
+      const own = window.state.orders.filter(o => t.orderIds.includes(o.id) && sameJoiner(o.joiner, t.joiner));
+      if (!own.length) { showToast('Nenhum dos itens marcados é desta participante.', 'error'); return; }
+      const nomes = own.map(o => `• ${o.itemCode}${o.box ? ` (${o.box})` : ''}`).join('\n');
+      if (!confirm(`Dar baixa (marcar item, frete e taxa como pagos) em ${own.length} item(ns) de ${semArroba(t.joiner)}?\n\n${nomes}`)) return;
+      for (const o of own) {
+        await window.fb.update('orders', o.id, { itemPaid: true, intlShippingPaid: true, customsPaid: true });
       }
       showToast('Baixa feita nos itens marcados.', 'success');
     }
@@ -4117,7 +4293,7 @@
         'Lá você vê tudo, copia o PIX com o valor certo e envia o comprovante.'
       ].filter((l, i, arr) => l !== '' || arr[i - 1] !== '').join('\n');
       // Número do contato (se tiver um celular com DDD); sem número, o WhatsApp pede para escolher a conversa
-      const digits = String(meta?.contact || '').replace(/\D/g, '');
+      const digits = String(joinerPrivateOf(meta?.id).contact || '').replace(/\D/g, '');
       const phone = (digits.length === 10 || digits.length === 11) ? '55' + digits
         : ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) ? digits : '';
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
@@ -4204,12 +4380,17 @@
         const toMeta = window.state.joinersMeta.find(j => sameJoiner(j.handle, to));
         if (toMeta) {
           const patch = {};
+          const privPatch = {};
+          const toPriv = joinerPrivateOf(toMeta.id);
           fromMetas.forEach(fm => {
+            const fp = joinerPrivateOf(fm.id);
             if (!toMeta.displayName && !patch.displayName && fm.displayName) patch.displayName = fm.displayName;
-            if (!toMeta.contact && !patch.contact && fm.contact) patch.contact = fm.contact;
-            if (fm.notes && fm.notes !== toMeta.notes) patch.notes = [patch.notes ?? toMeta.notes, fm.notes].filter(Boolean).join(' · ');
+            if (!toPriv.contact && !privPatch.contact && fp.contact) privPatch.contact = fp.contact;
+            if (fp.notes && fp.notes !== toPriv.notes) privPatch.notes = [privPatch.notes ?? toPriv.notes, fp.notes].filter(Boolean).join(' · ');
           });
           if (Object.keys(patch).length) await window.fb.update('joiners', toMeta.id, patch);
+          // Contato e observações vão para a ficha privada (só o Admin lê)
+          if (Object.keys(privPatch).length) await window.fb.set('joinerPrivate', toMeta.id, { handle: toMeta.handle, ...privPatch });
           for (const fm of fromMetas) await window.fb.del('joiners', fm.id);
         } else if (fromMetas.length) {
           await window.fb.update('joiners', fromMetas[0].id, { handle: to });
@@ -4263,13 +4444,13 @@
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
               <span class="flex flex-wrap gap-1.5">
-                <button type="button" onclick="inspectJoinerInPortal('${escapeHtml(j.handle)}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white">Ver no Portal</button>
-                <button type="button" onclick="openCreditModal('${escapeHtml(j.handle)}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-semibold">💰 Créditos</button>
+                <button type="button" onclick="inspectJoinerInPortal(decodeURIComponent('${encArg(j.handle)}'))" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white">Ver no Portal</button>
+                <button type="button" onclick="openCreditModal(decodeURIComponent('${encArg(j.handle)}'))" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-semibold">💰 Créditos</button>
                 <button type="button" onclick="copyPersonalLink(decodeURIComponent('${encArg(j.handle)}'))" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white" title="Copia o link que abre o site direto no nome dela">🔗 Link</button>
-                ${pending > 0.01 ? `<button type="button" onclick="cobrarNoWhatsApp('${escapeHtml(j.handle)}')" class="px-2.5 py-1 rounded-lg bg-green-500/15 hover:bg-green-500/25 text-green-200 font-semibold" title="Abre o WhatsApp com a mensagem de cobrança pronta">💬 Cobrar</button>` : ''}
+                ${pending > 0.01 ? `<button type="button" onclick="cobrarNoWhatsApp(decodeURIComponent('${encArg(j.handle)}'))" class="px-2.5 py-1 rounded-lg bg-green-500/15 hover:bg-green-500/25 text-green-200 font-semibold" title="Abre o WhatsApp com a mensagem de cobrança pronta">💬 Cobrar</button>` : ''}
               </span>
               <div class="flex gap-1.5">
-                <button type="button" onclick='openJoinerModal(${JSON.stringify(j).replace(/'/g, "&#39;")})' class="btn-amethyst px-3 py-1 rounded-lg font-semibold text-white">✏️ Editar</button>
+                <button type="button" onclick="openJoinerModal(${escapeHtml(JSON.stringify(j))})" class="btn-amethyst px-3 py-1 rounded-lg font-semibold text-white">✏️ Editar</button>
                 ${j.id ? `<button type="button" onclick="confirmDel('joiners', '${j.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300" title="Excluir ficha do joiner">✕</button>` : ''}
               </div>
             </div>
@@ -4310,20 +4491,29 @@
       // Nome não mudou: mantém exatamente o que já estava salvo (não mexe nos pedidos)
       if (oldHandle && oldHandle.replace(/^@+/, '') === typed) handle = oldHandle;
 
+      // Parte pública: só o nome. Contato e observações vão para a ficha privada (só o Admin lê).
       const payload = {
         handle,
-        displayName: document.getElementById('joinerDisplayNameInput').value.trim(),
+        displayName: document.getElementById('joinerDisplayNameInput').value.trim()
+      };
+      const privado = {
+        handle,
         contact: document.getElementById('joinerContactInput').value.trim(),
         notes: document.getElementById('joinerNotesInput').value.trim()
       };
 
+      let jid = id;
       if (id) {
         await window.fb.update('joiners', id, payload);
       } else {
         const existing = window.state.joinersMeta.find(x => (x.handle || '').toLowerCase() === handle.toLowerCase());
-        if (existing) await window.fb.update('joiners', existing.id, payload);
-        else await window.fb.add('joiners', payload);
+        if (existing) { jid = existing.id; await window.fb.update('joiners', existing.id, payload); }
+        else jid = await window.fb.add('joiners', payload);
       }
+      await window.fb.set('joinerPrivate', jid, privado);
+      const pubDoc = window.state.joinersMeta.find(x => x.id === jid) || {};
+      const sobrou = JOINER_PRIVATE_FIELDS_UI.filter(f => Object.prototype.hasOwnProperty.call(pubDoc, f));
+      if (sobrou.length) await window.fb.removeFields('joiners', jid, sobrou);
 
       // Se o nome mudou, cards, comprovantes, fretes, créditos e feedbacks passam para o nome novo
       if (oldHandle && oldHandle !== handle) await moveJoinerRecords(oldHandle, handle);
@@ -4486,7 +4676,7 @@
             <div class="flex flex-wrap gap-1.5 pt-2.5 mt-auto border-t border-white/10">
               <button type="button" onclick="${openCall}" class="btn-crimson px-3.5 py-1.5 text-xs">Abrir caixa →</button>
               <button type="button" onclick="openBoxModalByName(decodeURIComponent('${enc}'))" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white">✏️ Editar</button>
-              ${!all.length && meta ? `<button type="button" onclick="confirmDel('boxes', '${escapeHtml(meta.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-950 text-rose-300">✕ Apagar caixa vazia</button>` : ''}
+              ${!all.length && meta ? `<button type="button" onclick="confirmDel('boxes', decodeURIComponent('${encArg(meta.id)}'))" class="px-2.5 py-1.5 rounded-lg bg-rose-950 text-rose-300">✕ Apagar caixa vazia</button>` : ''}
             </div>
           </div>
         </div>`;
@@ -4571,8 +4761,8 @@
               ${setIds.length ? `<button type="button" onclick="toggleSelectGroupOrders(${JSON.stringify(setIds).replace(/"/g, '&quot;')})" class="px-2 py-0.5 rounded-lg ${setAllSel ? 'bg-rose-500/25 text-rose-100' : 'bg-white/5 text-purple-300'} hover:bg-white/10 hover:text-white text-[11px]">${setAllSel ? '☑️ Desmarcar todos deste Set' : 'Selecionar todos deste Set'}</button>` : ''}
               ${setIds.length ? `<button type="button" onclick="openMemberPhotos(${args})" class="px-2 py-0.5 rounded-lg bg-pink-500/15 hover:bg-pink-500/25 text-pink-100 text-[11px] font-semibold" title="Uma foto por membro, aplicada em todos os itens daquele membro">📷 Fotos por membro</button>` : ''}
               <button type="button" onclick="openNewOrderModal(null, { box: ${args.split(', ')[0]}, era: ${args.split(', ')[1]}, set: ${args.split(', ')[2]}, category: '${mainCat}' })" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 text-white text-[11px]">+ Item</button>
-              <button type="button" onclick="openSetModal(${JSON.stringify({ box: boxName, era: eraName, name: setName, ...sMeta }).replace(/"/g, '&quot;')})" class="text-[11px] text-amber-300 hover:underline">Editar foto/descrição do set</button>
-              ${!setIds.length && sMeta ? `<button type="button" onclick="confirmDel('sets', '${escapeHtml(sMeta.id)}')" class="text-[11px] text-rose-300 hover:underline">✕ Apagar set vazio</button>` : ''}
+              <button type="button" onclick="openSetModal(${escapeHtml(JSON.stringify({ box: boxName, era: eraName, name: setName, ...sMeta }))})" class="text-[11px] text-amber-300 hover:underline">Editar foto/descrição do set</button>
+              ${!setIds.length && sMeta ? `<button type="button" onclick="confirmDel('sets', decodeURIComponent('${encArg(sMeta.id)}'))" class="text-[11px] text-rose-300 hover:underline">✕ Apagar set vazio</button>` : ''}
             </div>
           </div>
           <div data-setbody class="${_collapsed().has(key) ? 'hidden' : ''} divide-y divide-white/5">
@@ -4580,7 +4770,7 @@
             ${visibleRows.map(adminOrderRowHtml).join('')}
             ${remainingCount > 0 ? `
               <div class="pt-3 text-center">
-                <button type="button" onclick="expandAdminSetLimit('${escapeHtml(limitKey)}')" class="btn-amethyst px-4 py-1.5 rounded-xl text-xs font-semibold text-white">
+                <button type="button" onclick="expandAdminSetLimit(decodeURIComponent('${encArg(limitKey)}'))" class="btn-amethyst px-4 py-1.5 rounded-xl text-xs font-semibold text-white">
                   Mostrar mais ${Math.min(60, remainingCount)} itens (restam ${remainingCount})
                 </button>
               </div>` : ''}
@@ -4596,7 +4786,7 @@
       return `
         <div class="py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2 text-xs">
           <div class="flex items-start gap-2.5 flex-1">
-            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSingleOrderSelect('${escapeHtml(r.id)}', this.checked)" class="mt-1 accent-rose-500" />
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSingleOrderSelect(decodeURIComponent('${encArg(r.id)}'), this.checked)" class="mt-1 accent-rose-500" />
             <div class="flex flex-col items-center gap-1 shrink-0">
               ${orderThumbHtml(r, 'w-11 hover:scale-105 transition', `
                 <div class="w-11 photocard-635x85-empty flex items-center justify-center text-[9px] text-ash text-center">${cat === 'photocard' ? '63,5×85' : CATEGORY_BY_ID[cat].icon}</div>
@@ -4636,7 +4826,7 @@
             <label class="flex items-center gap-1"><input type="checkbox" ${r.itemPaid ? 'checked' : ''} onchange="window.fb.update('orders', '${r.id}', { itemPaid: this.checked })" class="accent-emerald-500" /> Item (${formatBRL(r.itemPrice)})${fineHint(fb.itemFine, fb.itemLate)}</label>
             <label class="flex items-center gap-1"><input type="checkbox" ${r.intlShippingPaid ? 'checked' : ''} onchange="window.fb.update('orders', '${r.id}', { intlShippingPaid: this.checked })" class="accent-emerald-500" /> Frete (${formatBRL(r.intlShipping)})${fineHint(fb.shipFine, fb.shipLate)}</label>
             <label class="flex items-center gap-1"><input type="checkbox" ${r.customsPaid ? 'checked' : ''} onchange="window.fb.update('orders', '${r.id}', { customsPaid: this.checked })" class="accent-emerald-500" /> Taxa (${formatBRL(r.customsFee)})${fineHint(fb.taxFine, fb.taxLate)}</label>
-            <button type="button" onclick='openNewOrderModal(${JSON.stringify(r).replace(/'/g, "&#39;")})' class="px-2 py-1 rounded bg-white/10 hover:bg-white/20" title="Editar item">✏️</button>
+            <button type="button" onclick="openNewOrderModal(${escapeHtml(JSON.stringify(r))})" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20" title="Editar item">✏️</button>
             <button type="button" onclick="confirmDel('orders', '${r.id}')" class="px-2 py-1 rounded bg-rose-950 text-rose-300" title="Apagar item">✕</button>
           </div>
         </div>`;
@@ -5068,7 +5258,7 @@
             ${b.notes ? `<span class="text-ash block">${escapeHtml(b.notes)}</span>` : ''}
           </div>
           <div class="flex gap-1.5">
-            <button type="button" onclick='openBoxModal(${JSON.stringify(b).replace(/'/g, "&#39;")})' class="px-2.5 py-1 rounded bg-white/10">✏️</button>
+            <button type="button" onclick="openBoxModal(${escapeHtml(JSON.stringify(b))})" class="px-2.5 py-1 rounded bg-white/10">✏️</button>
             <button type="button" onclick="confirmDel('boxes', '${b.id}')" class="px-2.5 py-1 rounded bg-rose-950 text-rose-300">✕</button>
           </div>
         </div>
@@ -5086,7 +5276,7 @@
             </div>
           </div>
           <div class="flex gap-1.5">
-            <button type="button" onclick='openSetModal(${JSON.stringify(s).replace(/'/g, "&#39;")})' class="px-2.5 py-1 rounded bg-white/10">✏️</button>
+            <button type="button" onclick="openSetModal(${escapeHtml(JSON.stringify(s))})" class="px-2.5 py-1 rounded bg-white/10">✏️</button>
             <button type="button" onclick="confirmDel('sets', '${s.id}')" class="px-2.5 py-1 rounded bg-rose-950 text-rose-300">✕</button>
           </div>
         </div>
@@ -5118,7 +5308,7 @@
               ${p.status === 'approved' ? 'Aprovado' : p.status === 'rejected' ? 'Recusado' : 'Pendente'}
             </span>
           </div>
-          ${p.proofDataUrl ? `<img src="${p.proofDataUrl}" onclick="openImageLightbox('${p.proofDataUrl}', 'Comprovante de ${escapeHtml(semArroba(p.joiner))}')" class="w-full max-h-44 object-cover rounded-2xl border border-white/10 cursor-zoom-in" />` : ''}
+          ${safeImgSrc(p.proofDataUrl) ? `<img src="${escapeHtml(safeImgSrc(p.proofDataUrl))}" onclick="openImageLightbox(decodeURIComponent('${encArg(safeImgSrc(p.proofDataUrl))}'), decodeURIComponent('${encArg('Comprovante de ' + semArroba(p.joiner))}'))" class="w-full max-h-44 object-cover rounded-2xl border border-white/10 cursor-zoom-in" />` : (p.proofDataUrl ? '<p class="text-rose-300">⚠️ O arquivo deste comprovante não é uma imagem e foi bloqueado.</p>' : '')}
           <div class="flex flex-wrap gap-2 pt-1">
             <button type="button" onclick="approveProofAndMarkPaid('${p.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">✓ Aprovar e Quitar Itens</button>
             <button type="button" onclick="rejectProof('${p.id}')" class="px-3 py-1.5 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-500/30">✕ Recusar</button>
@@ -5130,6 +5320,17 @@
     async function approveProofAndMarkPaid(proofId) {
       const proof = window.state.proofs.find(p => p.id === proofId);
       if (!proof) return;
+      // Os itens marcados vêm de quem enviou o comprovante: confere que são mesmo dela e que o valor cobre tudo
+      const listed = Array.isArray(proof.orderIds) ? proof.orderIds : [];
+      const own = listed.filter(oid => window.state.orders.some(o => o.id === oid && sameJoiner(o.joiner, proof.joiner)));
+      const others = listed.length - own.length;
+      const realTotal = own.reduce((acc, oid) => acc + getOrderPendingBreakdown(window.state.orders.find(o => o.id === oid)).pending, 0);
+      const paidNow = (parseFloat(proof.amount) || 0) + (parseFloat(proof.creditUsed) || 0);
+      const avisos = [];
+      if (others > 0) avisos.push(`⚠️ ${others} item(ns) marcado(s) neste comprovante não são de ${semArroba(proof.joiner)} e NÃO vão receber baixa.`);
+      if (own.some(oid => freightPriceMismatch(window.state.orders.find(o => o.id === oid)))) avisos.push('⚠️ Uma cobrança de frete neste comprovante está com valor diferente da opção que você mandou.');
+      if (paidNow + 0.5 < realTotal) avisos.push(`⚠️ O valor pago (${formatBRL(paidNow)}) é menor que o que falta pagar nos itens (${formatBRL(realTotal)}).`);
+      if (avisos.length && !confirm(`${avisos.join('\n\n')}\n\nAprovar mesmo assim?`)) return;
       // Crédito usado: confere o saldo e só desconta uma vez
       const creditUsed = centavos(proof.creditUsed);
       const alreadyDebited = (window.state.credits || []).some(c => c.proofId === proofId);
@@ -5139,10 +5340,8 @@
       }
       await window.fb.update('proofs', proofId, { status: 'approved' });
       await window.fb.set('proofStatus', proofId, { joiner: proof.joiner || '', amount: proof.amount || 0, targetSummary: proof.targetSummary || '', orderIds: proof.orderIds || [], creditUsed, itemsTotal: proof.itemsTotal || 0, status: 'approved', createdAt: proof.createdAt || Date.now() });
-      if (Array.isArray(proof.orderIds)) {
-        for (const oid of proof.orderIds) {
-          await window.fb.update('orders', oid, { itemPaid: true, intlShippingPaid: true, customsPaid: true });
-        }
+      for (const oid of own) {
+        await window.fb.update('orders', oid, { itemPaid: true, intlShippingPaid: true, customsPaid: true });
       }
       if (creditUsed > 0 && !alreadyDebited) {
         await window.fb.add('credits', { joiner: proof.joiner, amount: -creditUsed, reason: `Usado no pagamento: ${proof.targetSummary || 'itens'}`, proofId, createdAt: Date.now() });
@@ -5256,7 +5455,7 @@
             ${f.boxOrSet ? `<span class="inline-block px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-200 text-[10px]">📦 ${escapeHtml(f.boxOrSet)}</span>` : ''}
             <p class="text-gray-200 leading-relaxed whitespace-pre-line">${escapeHtml(f.message)}</p>
           </div>
-          ${f.photoUrl ? `<img src="${escapeHtml(f.photoUrl)}" onclick="openImageLightbox('${escapeHtml(f.photoUrl)}', 'Feedback de ${escapeHtml(semArroba(f.author))}')" alt="Feedback" class="w-full h-36 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
+          ${f.photoUrl ? `<img src="${escapeHtml(safeImgSrc(f.photoUrl))}" onclick="openImageLightbox(decodeURIComponent('${encArg(f.photoUrl)}'), decodeURIComponent('${encArg('Feedback de ' + semArroba(f.author))}'))" alt="Feedback" class="w-full h-36 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
         </div>
       `).join('');
     }
@@ -5281,10 +5480,10 @@
             </div>
             ${f.boxOrSet ? `<div class="text-purple-200">📦 ${escapeHtml(f.boxOrSet)}</div>` : ''}
             <p class="text-gray-200 whitespace-pre-line">${escapeHtml(f.message)}</p>
-            ${f.photoUrl ? `<img src="${escapeHtml(f.photoUrl)}" onclick="openImageLightbox('${escapeHtml(f.photoUrl)}', 'Feedback de ${escapeHtml(semArroba(f.author))}')" class="w-full h-32 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
+            ${f.photoUrl ? `<img src="${escapeHtml(safeImgSrc(f.photoUrl))}" onclick="openImageLightbox(decodeURIComponent('${encArg(f.photoUrl)}'), decodeURIComponent('${encArg('Feedback de ' + semArroba(f.author))}'))" class="w-full h-32 object-cover rounded-xl border border-white/10 cursor-zoom-in" />` : ''}
           </div>
           <div class="flex justify-end gap-1.5 pt-2 border-t border-white/10">
-            <button type="button" onclick='openFeedbackFormModal(true, ${JSON.stringify(f).replace(/'/g, "&#39;")})' class="btn-amethyst px-3 py-1 rounded-lg font-semibold text-white">✏️ Editar</button>
+            <button type="button" onclick="openFeedbackFormModal(true, ${escapeHtml(JSON.stringify(f))})" class="btn-amethyst px-3 py-1 rounded-lg font-semibold text-white">✏️ Editar</button>
             <button type="button" onclick="confirmDel('feedbacks', '${f.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300">✕</button>
           </div>
         </div>
@@ -5304,7 +5503,7 @@
       document.getElementById('fbRatingInput').value = String(fbObj?.rating || 5);
       document.getElementById('fbMessageInput').value = fbObj?.message || '';
       document.getElementById('fbPhotoFile').value = '';
-      window.pendingFeedbackPhoto = fbObj?.photoUrl || '';
+      window.pendingFeedbackPhoto = safeImgSrc(fbObj?.photoUrl);
       const prev = document.getElementById('fbPhotoPreview');
       if (window.pendingFeedbackPhoto) {
         prev.src = window.pendingFeedbackPhoto;
@@ -5601,6 +5800,7 @@
     // ---- Atualização Reativa Global ----
     window.refreshAllViews = function () {
       if (!window.state) return;
+      syncAdminButton();
       const activeOrders = window.state.orders.filter(o => !isLeftoverOrder(o));
       const leftoverOrders = window.state.orders.filter(isLeftoverOrder);
       const fromOrders = activeOrders.map(o => o.joiner).filter(Boolean);
@@ -5722,7 +5922,7 @@
           <span class="min-w-0"><span class="text-ash">${dataBR(c.createdAt)}</span> · <span class="text-white">${escapeHtml(c.reason || (amt >= 0 ? 'Crédito' : 'Uso de crédito'))}</span></span>
           <span class="flex items-center gap-2 shrink-0">
             <strong class="${amt >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${amt >= 0 ? '+' : '−'}${formatBRL(Math.abs(amt))}</strong>
-            ${withDelete ? `<button type="button" onclick="deleteCreditEntry('${escapeHtml(c.id)}')" class="text-rose-300 hover:underline" title="Desfazer este lançamento">✕</button>` : ''}
+            ${withDelete ? `<button type="button" onclick="deleteCreditEntry(decodeURIComponent('${encArg(c.id)}'))" class="text-rose-300 hover:underline" title="Desfazer este lançamento">✕</button>` : ''}
           </span>
         </div>`;
     }
@@ -5788,7 +5988,7 @@
         <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30">
           <span class="text-ash">Rastreio:</span>
           <strong class="font-mono text-emerald-300 select-all">${escapeHtml(code)}</strong>
-          <button type="button" onclick="copyText('${escapeHtml(code)}', 'Código de rastreio')" class="text-pink-300 hover:underline">Copiar</button>
+          <button type="button" onclick="copyText(decodeURIComponent('${encArg(code)}'), 'Código de rastreio')" class="text-pink-300 hover:underline">Copiar</button>
           ${safeUrl ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="text-pink-300 hover:underline">Abrir rastreio ↗</a>` : ''}
         </div>`;
     }
@@ -6053,7 +6253,7 @@
       try {
         await window.fb.set('cepQuotes', id, {
           joiner,
-          cep,
+          cep: maskCep(cep), // na parte pública só o começo; o CEP completo vai no envio (só o Admin lê)
           itemIds: cbs.map(c => c.value),
           itemSummaries: cbs.map(c => c.dataset.label),
           extraNotes,
@@ -6179,7 +6379,7 @@
                   return `
                     <div class="rounded-2xl bg-black/35 border ${q > 0 ? 'border-pink-400/60' : 'border-white/10'} p-2.5 flex flex-col gap-2 ${soldOut ? 'opacity-50' : ''}">
                       ${img
-                        ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(it.name)}" onclick="openImageLightbox('${escapeHtml(img)}', '${escapeHtml(String(it.name).replace(/'/g, ''))}')" class="w-full aspect-square object-cover rounded-xl cursor-zoom-in" />`
+                        ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(it.name)}" onclick="openImageLightbox(decodeURIComponent('${encArg(img)}'), decodeURIComponent('${encArg(String(it.name).replace(/'/g, ''))}'))" class="w-full aspect-square object-cover rounded-xl cursor-zoom-in" />`
                         : `<div class="w-full aspect-square rounded-xl bg-white/5 flex items-center justify-center text-3xl">${it.hasImage ? '⏳' : (CATEGORY_BY_ID[f.category]?.icon || '🎁')}</div>`}
                       <strong class="text-white text-sm leading-tight">${escapeHtml(it.name)}</strong>
                       <div class="flex items-center justify-between gap-1">
@@ -6327,7 +6527,7 @@
       return `
         <div class="rounded-2xl bg-black/45 border border-white/10 p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <strong class="text-white text-sm">${escapeHtml(semArroba(q.joiner))} · CEP <span class="font-mono text-pink-200">${escapeHtml(q.cep)}</span></strong>
+            <strong class="text-white text-sm">${escapeHtml(semArroba(q.joiner))} · CEP <span class="font-mono text-pink-200">${escapeHtml(p?.cep || (window.state.joinerPrivate || []).find(x => x.id === 'cep_' + q.id)?.cep || q.cep)}</span></strong>
             <span class="flex items-center gap-2">
               <span class="text-ash">${dataBR(q.createdAt)}</span>
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${st.cls}">${st.label}</span>
@@ -6381,14 +6581,14 @@
         <div class="rounded-2xl bg-black/45 border border-purple-500/30 p-4 space-y-2.5">
           <div class="flex flex-wrap justify-between gap-2">
             <strong class="text-white">${escapeHtml(semArroba(s.joiner))} · ${escapeHtml(s.serviceName)} (${formatBRL(s.freightValue)})</strong>
-            <button type="button" onclick="copyText(decodeURIComponent('${encodeURIComponent(labelTxt)}'), 'Dados do envio')" class="btn-amethyst px-3 py-1 rounded-lg font-semibold">📋 Copiar dados da etiqueta</button>
+            <button type="button" onclick="copyText(decodeURIComponent('${encArg(labelTxt)}'), 'Dados do envio')" class="btn-amethyst px-3 py-1 rounded-lg font-semibold">📋 Copiar dados da etiqueta</button>
           </div>
           <p class="text-ash">${escapeHtml(s.fullName)} · CPF ${escapeHtml(s.cpf)} · CEP ${escapeHtml(s.cep)} · ${escapeHtml(s.street)}, ${escapeHtml(s.number)}, ${escapeHtml(s.city)}/${escapeHtml(s.state)}</p>
           <p class="text-ash">Itens: ${escapeHtml((s.itemSummaries || []).join(', ') || '—')}${s.manualItems ? ` · ${escapeHtml(s.manualItems)}` : ''}</p>
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-purple-200 font-semibold">${escapeHtml(SHIP_STATUS_LABEL[s.shipmentStatus] || s.shipmentStatus || '')}</span>
             <input type="text" id="trk-${escapeHtml(s.id)}" value="${escapeHtml(s.trackingCode || '')}" placeholder="Código de rastreio" oninput="this.dataset.dirty='1'" class="input-gothic px-3 py-1.5 rounded-lg font-mono" />
-            <button type="button" onclick="saveTracking('${escapeHtml(s.id)}')" class="btn-crimson px-3 py-1.5 text-xs">Salvar rastreio</button>
+            <button type="button" onclick="saveTracking(decodeURIComponent('${encArg(s.id)}'))" class="btn-crimson px-3 py-1.5 text-xs">Salvar rastreio</button>
           </div>
         </div>`;
     }
@@ -6455,10 +6655,24 @@
       showToast('Opções enviadas! A participante já pode escolher.', 'success');
     }
 
+    // A cobrança de frete é criada pela participante: confere se o valor é o da opção que a administração mandou
+    function freightPriceMismatch(o) {
+      if (!o?.linkedQuoteId) return false;
+      const q = (window.state.cepQuotes || []).find(x => x.id === o.linkedQuoteId);
+      if (!q) return false;
+      const opt = (q.options || [])[Number(q.chosenIndex)];
+      const certo = opt ? Number(opt.price) : NaN;
+      return !(Math.abs((Number(o.itemPrice) || 0) - certo) < 0.01);
+    }
+
     async function markFreightPaid(id) {
       const q = findQuote(id);
       if (!q?.chargeOrderId) return;
       if (!freightChargeOrder(q) && !(await ensureFreightCharge(q))) return;
+      // A cobrança precisa ser mesmo a deste frete (o código dela é escrito por quem escolheu o envio)
+      const charge = window.state.orders.find(o => o.id === q.chargeOrderId);
+      if (charge && charge.linkedQuoteId !== q.id) { showToast('A cobrança ligada a este frete não confere. Nada foi marcado como pago.', 'error'); return; }
+      if (charge && freightPriceMismatch(charge) && !confirm(`⚠️ O valor da cobrança (${formatBRL(charge.itemPrice)}) é diferente do valor da opção que você mandou.\n\nMarcar como pago mesmo assim?`)) return;
       await window.fb.update('orders', q.chargeOrderId, { itemPaid: true, intlShippingPaid: true, customsPaid: true });
       showToast('Frete marcado como pago.', 'success');
     }
@@ -6966,6 +7180,14 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restoreSavedJoiner);
     else restoreSavedJoiner();
+
+    // Link da administração (?admin): abre direto a tela de login (ou o painel, se já estiver logada)
+    function openAdminFromLink() {
+      syncAdminButton();
+      if (isAdminLink()) window.handleAdminNavClick();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openAdminFromLink);
+    else openAdminFromLink();
 
     if (typeof window.bootFirebase === 'function') {
       window.bootFirebase();
