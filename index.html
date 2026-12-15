@@ -441,30 +441,30 @@
           ← Portal
         </button>
         <a id="navCommunityBtn" href="#" target="_blank" rel="noopener noreferrer" onclick="handleCommunityClick(event)" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-emerald-200 hover:text-white bg-emerald-500/10 border border-emerald-400/35 hover:border-emerald-400/70 transition flex items-center gap-1.5">
-          <span>💬 <span class="lg:hidden">Entrar na </span>Comunidade</span>
+          <span><span class="lg:hidden">Entrar na </span>Comunidade</span>
         </a>
         <button id="navOrderBtn" type="button" onclick="navigateTo('order')" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-fuchsia-200 hover:text-white bg-fuchsia-500/10 border border-fuchsia-400/35 hover:border-fuchsia-400/70 transition">
-          🛍️ Fazer pedido
+          Fazer pedido
         </button>
         <button id="navShippingBtn" type="button" onclick="navigateTo('shipping')" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-orange-200 hover:text-white bg-orange-500/10 border border-orange-400/35 hover:border-orange-400/70 transition">
-          🚚 Frete nacional
+          Frete nacional
         </button>
         <button id="navCalcBtn" type="button" onclick="openCalcModal()" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-sky-200 hover:text-white bg-sky-500/10 border border-sky-400/35 hover:border-sky-400/70 transition">
-          🧮 Calculadoras
+          Calculadoras
         </button>
         <button id="navLeftoversBtn" type="button" onclick="openPublicLeftoversModal()" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-amber-200 hover:text-white bg-amber-500/10 border border-amber-400/35 hover:border-amber-400/70 transition flex items-center gap-1.5">
-          <span>✨ Sobras</span>
+          <span>Sobras</span>
           <span id="publicLeftoversBadge" class="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-200 text-[10px] font-bold">0</span>
         </button>
         <button id="navFeedbacksBtn" type="button" onclick="openPublicFeedbacksModal()" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-purple-200 hover:text-white bg-purple-500/10 border border-purple-400/35 hover:border-purple-400/70 transition flex items-center gap-1.5">
-          <span>💌 Feedbacks</span>
+          <span>Feedbacks</span>
           <span id="publicFeedbacksBadge" class="px-1.5 py-0.2 rounded-full bg-purple-400/20 text-purple-200 text-[10px] font-bold">0</span>
         </button>
         <button id="navHelpBtn" type="button" onclick="navigateTo('help')" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-cyan-200 hover:text-white bg-cyan-500/10 border border-cyan-400/35 hover:border-cyan-400/70 transition">
-          ❓ Dúvidas
+          Dúvidas
         </button>
         <button id="navRulesBtn" type="button" onclick="openPublicRulesModal()" class="shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-pink-200 hover:text-white bg-pink-500/10 border border-pink-400/30 hover:border-pink-400/60 transition">
-          📖 Regras<span class="lg:hidden"> &amp; Tutoriais</span>
+          Regras<span class="lg:hidden"> &amp; Tutoriais</span>
         </button>
       </nav>
 
@@ -522,13 +522,13 @@
       <div class="flex flex-wrap items-center gap-3">
         <span id="publicDbStats" class="font-semibold text-pink-300">Carregando...</span>
         <a id="heroCommunityBtn" href="#" target="_blank" rel="noopener noreferrer" onclick="handleCommunityClick(event)" class="px-3 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 font-semibold transition">
-          💬 Entrar na Comunidade
+          Entrar na Comunidade
         </a>
         <button type="button" onclick="openCalcModal()" class="px-3 py-1 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 font-semibold transition">
-          🧮 Calculadoras
+          Calculadoras
         </button>
         <button type="button" data-install-btn onclick="openInstallModal()" class="px-3 py-1 rounded-full bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/35 text-pink-200 font-semibold transition">
-          📲 Instalar no celular
+          Instalar no celular
         </button>
       </div>
     </section>
@@ -931,14 +931,40 @@
 
     <!-- ABA 3: JOINERS (PARTICIPANTES) -->
     <section id="adminTab-joiners" class="hidden space-y-4">
-      <div class="gothic-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div>
-          <h3 class="text-base font-bold text-white">👥 Participantes (Joiners)</h3>
-          <p class="text-ash">Cadastre contatos, endereços ou edite o nome (atualizando todos os pedidos vinculados).</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <input type="search" id="adminJoinerSearch" oninput="renderAdminJoinersTab()" placeholder="Buscar nome ou contato..." class="input-gothic px-3 py-2 text-xs" />
+      <div class="gothic-card rounded-3xl p-5 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-white">👥 Participantes (Joiners)</h3>
+            <p class="text-ash">Filtre quem está devendo, dê baixa nos pagamentos e edite a ficha de cada uma.</p>
+          </div>
           <button type="button" onclick="openJoinerModal()" class="btn-crimson px-4 py-2 text-xs">+ Novo Joiner</button>
+        </div>
+        <!-- Filtros da lista de joiners -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          <label class="col-span-2 lg:col-span-1">
+            <span class="text-purple-200 block mb-1">Buscar</span>
+            <input type="search" id="adminJoinerSearch" oninput="renderAdminJoinersTab()" placeholder="Nome, contato ou observação..." class="input-gothic w-full px-3 py-2 rounded-xl" />
+          </label>
+          <label>
+            <span class="text-purple-200 block mb-1">Situação</span>
+            <select id="adminJoinerStatus" onchange="renderAdminJoinersTab()" class="input-gothic w-full px-3 py-2 rounded-xl"></select>
+          </label>
+          <label>
+            <span class="text-purple-200 block mb-1">Caixa</span>
+            <select id="adminJoinerBox" onchange="renderAdminJoinersTab()" class="input-gothic w-full px-3 py-2 rounded-xl"></select>
+          </label>
+          <label class="col-span-2 lg:col-span-1">
+            <span class="text-purple-200 block mb-1">Ordem</span>
+            <select id="adminJoinerSort" onchange="renderAdminJoinersTab()" class="input-gothic w-full px-3 py-2 rounded-xl">
+              <option value="name">Nome (A → Z)</option>
+              <option value="pending">Maior valor em aberto</option>
+              <option value="late">Mais dias de atraso</option>
+            </select>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p id="adminJoinerSummary" class="text-pink-100 font-semibold"></p>
+          <button type="button" onclick="clearJoinerFilters()" class="text-pink-300 hover:underline">Limpar filtros</button>
         </div>
       </div>
       <!-- Mesclar joiners: junta dois cadastros da mesma pessoa -->
@@ -1746,6 +1772,49 @@
   <!-- ===================================================================== -->
   <!-- MODAL: CRÉDITOS DA PARTICIPANTE (ADMIN)                               -->
   <!-- ===================================================================== -->
+  <!-- Dar baixa nos pagamentos de uma joiner (aba Joiners) -->
+  <div id="joinerPayModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="gothic-card rounded-3xl max-w-3xl w-full p-4 sm:p-6 space-y-4 my-6 text-xs">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3 gap-2">
+        <h3 id="joinerPayHeading" class="text-base font-bold text-white">💳 Dar baixa</h3>
+        <button type="button" onclick="closeModal('joinerPayModal')" class="text-ash hover:text-white text-base">✕</button>
+      </div>
+      <div id="joinerPayInfo" class="space-y-1"></div>
+      <!-- Filtros da baixa -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <label>
+          <span class="text-purple-200 block mb-1">Mostrar</span>
+          <select id="jpShow" onchange="setJoinerPayFilter('show', this.value)" class="input-gothic w-full px-3 py-2 rounded-xl">
+            <option value="open">Em aberto</option>
+            <option value="late">Só os atrasados</option>
+            <option value="paid">Já pagos (para desfazer)</option>
+          </select>
+        </label>
+        <label>
+          <span class="text-purple-200 block mb-1">Caixa</span>
+          <select id="jpBox" onchange="setJoinerPayFilter('box', this.value)" class="input-gothic w-full px-3 py-2 rounded-xl"></select>
+        </label>
+        <div class="col-span-2">
+          <span class="text-purple-200 block mb-1">Cobrança</span>
+          <div class="flex flex-wrap gap-1.5">
+            <label class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white/5 cursor-pointer"><input type="checkbox" id="jpKindItem" checked onchange="setJoinerPayFilter('item', this.checked)" class="accent-pink-500" /> Item</label>
+            <label class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white/5 cursor-pointer"><input type="checkbox" id="jpKindShip" checked onchange="setJoinerPayFilter('ship', this.checked)" class="accent-pink-500" /> Frete inter.</label>
+            <label class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white/5 cursor-pointer"><input type="checkbox" id="jpKindTax" checked onchange="setJoinerPayFilter('tax', this.checked)" class="accent-pink-500" /> Taxa</label>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="joinerPaySelectAll(true)" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white">☑️ Marcar tudo que está na lista</button>
+        <button type="button" onclick="joinerPaySelectAll(false)" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white">Desmarcar tudo</button>
+      </div>
+      <div id="joinerPayList" class="space-y-3 max-h-[55vh] overflow-y-auto pr-1"></div>
+      <div class="sticky bottom-2 z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-pink-400/30 rounded-2xl p-3 shadow-2xl" style="background: #140d1f;">
+        <p id="joinerPayTotal" class="text-white font-semibold"></p>
+        <button type="button" id="joinerPayBtn" onclick="applyJoinerPayment()" class="btn-crimson px-5 py-2.5 text-xs disabled:opacity-40" disabled>✓ Dar baixa nos marcados</button>
+      </div>
+    </div>
+  </div>
+
   <div id="creditModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
@@ -4407,24 +4476,121 @@
       showToast(`Pronto! "${fromName}" agora faz parte de "${toName}".`, 'success');
     }
 
+    // ---- Aba Joiners: filtros e baixa de pagamentos ----
+    // Cada item tem até três cobranças: o item, o frete internacional e a taxa.
+    const PAY_PARTS = [
+      { key: 'item', label: 'Item', paid: 'itemPaid', val: 'itemPrice', due: 'item' },
+      { key: 'ship', label: 'Frete inter.', paid: 'intlShippingPaid', val: 'intlShipping', due: 'ship' },
+      { key: 'tax', label: 'Taxa', paid: 'customsPaid', val: 'customsFee', due: 'tax' }
+    ];
+    const JOINER_STATUS = [
+      ['all', 'Todas'],
+      ['open', 'Com valor em aberto'],
+      ['late', 'Com atraso (multa)'],
+      ['review', 'Comprovante em análise'],
+      ['paid', 'Quitadas'],
+      ['empty', 'Sem itens']
+    ];
+
+    // Itens de cada joiner (sem as sobras), montado uma vez por desenho da aba
+    function ordersByJoiner() {
+      const map = new Map();
+      window.state.orders.forEach(o => {
+        if (!o.joiner || isLeftoverOrder(o)) return;
+        const k = String(o.joiner).trim().toLowerCase();
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(o);
+      });
+      return map;
+    }
+    function payStats(orders) {
+      const st = { pending: 0, fine: 0, item: 0, ship: 0, tax: 0, daysLate: 0 };
+      orders.forEach(o => {
+        const b = getOrderPendingBreakdown(o);
+        st.pending += b.pending; st.fine += b.fine;
+        st.item += b.itemPending; st.ship += b.shipPending; st.tax += b.taxPending;
+        if (b.pending > 0.01) st.daysLate = Math.max(st.daysLate, b.daysLate);
+      });
+      return st;
+    }
+    function proofsInReview(handle) {
+      return (window.state.proofStatus || []).filter(p => sameJoiner(p.joiner, handle) && p.status === 'pending');
+    }
+
+    window.clearJoinerFilters = function () {
+      document.getElementById('adminJoinerSearch').value = '';
+      document.getElementById('adminJoinerStatus').value = 'all';
+      document.getElementById('adminJoinerBox').value = '';
+      document.getElementById('adminJoinerSort').value = 'name';
+      renderAdminJoinersTab();
+    };
+
     function renderAdminJoinersTab() {
       const container = document.getElementById('adminJoinersList');
       if (!container) return;
       renderMergeSelects();
+      const statusSel = document.getElementById('adminJoinerStatus');
+      const boxSel = document.getElementById('adminJoinerBox');
+      const status = statusSel?.value || 'all';
+      const sort = document.getElementById('adminJoinerSort')?.value || 'name';
       // Aceita a busca com ou sem o @
       const q = (document.getElementById('adminJoinerSearch')?.value || '').trim().replace(/^@+/, '').toLowerCase();
-      const list = getAllUnifiedJoiners().filter(j =>
-        !q || [j.handle, j.displayName, j.contact, j.notes].some(v => (v || '').toLowerCase().includes(q))
+
+      // Caixas que têm itens de joiners
+      const boxes = [...new Set(window.state.orders.filter(o => o.joiner && !isLeftoverOrder(o)).map(o => o.box).filter(Boolean))]
+        .sort((a, b) => String(a).localeCompare(String(b), 'pt-BR'));
+      const boxWanted = boxSel?.value || '';
+      if (boxSel) {
+        boxSel.innerHTML = '<option value="">Todas as caixas</option>' + boxes.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+        boxSel.value = boxes.includes(boxWanted) ? boxWanted : '';
+      }
+      const box = boxSel?.value || '';
+
+      // Números de pagamento de cada joiner (só da caixa escolhida, se tiver uma)
+      const byJ = ordersByJoiner();
+      const rows = getAllUnifiedJoiners().map(j => {
+        const all = byJ.get(String(j.handle).trim().toLowerCase()) || [];
+        const orders = box ? all.filter(o => o.box === box) : all;
+        return { j, orders, st: payStats(orders), review: proofsInReview(j.handle).length > 0 };
+      });
+      const matchStatus = (r, s) => {
+        if (s === 'open') return r.st.pending > 0.01;
+        if (s === 'late') return r.st.daysLate > 0;
+        if (s === 'review') return r.review;
+        if (s === 'paid') return r.orders.length > 0 && r.st.pending <= 0.01;
+        if (s === 'empty') return r.orders.length === 0;
+        return true;
+      };
+      const base = rows.filter(r =>
+        (!q || [r.j.handle, r.j.displayName, r.j.contact, r.j.notes].some(v => String(v || '').toLowerCase().includes(q)))
+        && (!box || r.orders.length > 0)
       );
+      // O menu "Situação" mostra quantas joiners tem em cada opção
+      if (statusSel) {
+        statusSel.innerHTML = JOINER_STATUS.map(([v, label]) => `<option value="${v}">${label} (${base.filter(r => matchStatus(r, v)).length})</option>`).join('');
+        statusSel.value = status;
+      }
+      const list = base.filter(r => matchStatus(r, status));
+      const byName = (a, b) => semArroba(a.j.handle).localeCompare(semArroba(b.j.handle), 'pt-BR');
+      if (sort === 'pending') list.sort((a, b) => b.st.pending - a.st.pending || byName(a, b));
+      else if (sort === 'late') list.sort((a, b) => b.st.daysLate - a.st.daysLate || b.st.pending - a.st.pending || byName(a, b));
+      else list.sort(byName);
+
+      const totalOpen = list.reduce((acc, r) => acc + r.st.pending, 0);
+      const nLate = list.filter(r => r.st.daysLate > 0).length;
+      const sumEl = document.getElementById('adminJoinerSummary');
+      if (sumEl) sumEl.textContent = `${list.length} joiner(s)${box ? ` na caixa ${box}` : ''} · ${formatBRL(totalOpen)} em aberto${nLate ? ` · ${nLate} com atraso` : ''}`;
+
+      if (!document.getElementById('joinerPayModal')?.classList.contains('hidden')) renderJoinerPayModal();
 
       if (list.length === 0) {
-        container.innerHTML = `<div class="gothic-card rounded-2xl p-8 text-center text-xs text-ash md:col-span-3">Nenhum joiner encontrado.</div>`;
+        container.innerHTML = `<div class="gothic-card rounded-2xl p-8 text-center text-xs text-ash md:col-span-3">Nenhuma joiner com esses filtros.</div>`;
         return;
       }
 
-      container.innerHTML = list.map(j => {
-        const orders = window.state.orders.filter(o => (o.joiner || '').toLowerCase() === j.handle.toLowerCase());
-        const pending = orders.reduce((acc, o) => acc + getOrderPendingBreakdown(o).pending, 0);
+      container.innerHTML = list.map(({ j, orders, st, review }) => {
+        const pending = st.pending;
+        const parts = [['Itens', st.item], ['Frete', st.ship], ['Taxa', st.tax]].filter(([, v]) => v > 0.009).map(([l, v]) => `${l} ${formatBRL(v)}`);
         return `
           <div class="gothic-card rounded-2xl p-4 space-y-3 text-xs flex flex-col justify-between">
             <div class="space-y-1">
@@ -4434,10 +4600,15 @@
                   ${j.displayName ? `<span class="text-white font-semibold">${escapeHtml(j.displayName)}</span>` : ''}
                 </div>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${pending > 0.01 ? 'bg-rose-950/80 text-rose-300 border border-rose-500/35' : 'bg-emerald-950/70 text-emerald-300 border border-emerald-500/30'}">
-                  ${pending > 0.01 ? formatBRL(pending) : 'Quitado ✓'}
+                  ${pending > 0.01 ? formatBRL(pending) : (orders.length ? 'Quitado ✓' : 'Sem itens')}
                 </span>
               </div>
+              ${box ? `<div class="text-[11px] text-purple-200">Valores só da caixa ${escapeHtml(box)}</div>` : ''}
+              ${parts.length ? `<div class="text-gray-200">${parts.join(' · ')}${st.fine > 0.009 ? ` <span class="text-rose-300 font-semibold">(com ${formatBRL(st.fine)} de multa)</span>` : ''}</div>` : ''}
+              ${st.daysLate > 0 ? `<div class="text-rose-300 font-semibold">⏰ ${st.daysLate} ${st.daysLate === 1 ? 'dia' : 'dias'} de atraso</div>` : ''}
+              ${review ? `<div class="text-purple-200 font-semibold">📄 Comprovante em análise</div>` : ''}
               <div class="text-ash">${orders.length ? escapeHtml(categoryCountsText(orders)) : 'Nenhum item'}</div>
+              ${orders.length ? `<button type="button" onclick="openJoinerPayModal(decodeURIComponent('${encArg(j.handle)}'))" class="mt-1.5 w-full btn-crimson py-2 text-xs">💳 Dar baixa nos pagamentos</button>` : ''}
               ${creditEntriesFor(j.handle).length ? `<div class="text-emerald-300 font-semibold">💰 Crédito: ${formatBRL(creditBalance(j.handle).available)}</div>` : ''}
               ${j.contact ? `<div class="text-purple-200">📱 ${escapeHtml(j.contact)}</div>` : ''}
               ${j.notes ? `<div class="text-ash italic line-clamp-2">${escapeHtml(j.notes)}</div>` : ''}
@@ -4458,6 +4629,206 @@
         `;
       }).join('');
     }
+
+    // ---- Janela "Dar baixa" de uma joiner ----
+    window._jp = null;
+    window.openJoinerPayModal = function (handle) {
+      window._jp = {
+        handle,
+        show: 'open',
+        box: document.getElementById('adminJoinerBox')?.value || '', // já abre na caixa filtrada na aba
+        kinds: { item: true, ship: true, tax: true },
+        sel: new Set()
+      };
+      document.getElementById('jpKindItem').checked = true;
+      document.getElementById('jpKindShip').checked = true;
+      document.getElementById('jpKindTax').checked = true;
+      renderJoinerPayModal();
+      document.getElementById('joinerPayList').scrollTop = 0;
+      document.getElementById('joinerPayModal').classList.remove('hidden');
+    };
+    window.setJoinerPayFilter = function (k, v) {
+      const jp = window._jp;
+      if (!jp) return;
+      if (k === 'show' || k === 'box') jp[k] = v;
+      else jp.kinds[k] = v;
+      if (k === 'show') jp.sel.clear(); // trocar entre "em aberto" e "já pagos" começa do zero
+      renderJoinerPayModal();
+    };
+
+    // Todas as cobranças da joiner (item, frete e taxa de cada item), pagas ou não
+    function joinerPayCharges(jp) {
+      const out = [];
+      window.state.orders.filter(o => sameJoiner(o.joiner, jp.handle) && !isLeftoverOrder(o)).sort(byEntryOrder).forEach(o => {
+        const dues = getDues(o);
+        PAY_PARTS.forEach(p => {
+          const amount = parseFloat(o[p.val]) || 0;
+          if (amount <= 0) return;
+          const paid = Boolean(o[p.paid]);
+          const c = calcFeeFine(amount, paid, dues[p.due]);
+          out.push({ o, p, key: `${o.id}|${p.key}`, amount, paid, fine: c.fine, late: c.late, due: dues[p.due] });
+        });
+      });
+      return out;
+    }
+    function joinerPayVisible(jp) {
+      return joinerPayCharges(jp).filter(c =>
+        (jp.show === 'paid' ? c.paid : !c.paid)
+        && (jp.show !== 'late' || c.late)
+        && (!jp.box || c.o.box === jp.box)
+        && jp.kinds[c.p.key]);
+    }
+    const chargeTotal = (list) => list.reduce((acc, c) => acc + c.amount + (c.paid ? 0 : c.fine), 0);
+
+    function renderJoinerPayModal() {
+      const jp = window._jp;
+      if (!jp) return;
+      const listEl = document.getElementById('joinerPayList');
+      const scroll = listEl.scrollTop;
+      const all = joinerPayCharges(jp);
+      const open = all.filter(c => !c.paid);
+      const fineOpen = open.reduce((acc, c) => acc + c.fine, 0);
+      document.getElementById('joinerPayHeading').textContent = `💳 Dar baixa · ${semArroba(jp.handle)}`;
+      const credit = creditBalance(jp.handle).available;
+      const review = proofsInReview(jp.handle);
+      document.getElementById('joinerPayInfo').innerHTML = `
+        <p class="text-white text-sm">Em aberto: <strong class="text-rose-200">${formatBRL(chargeTotal(open))}</strong>${fineOpen > 0.009 ? ` <span class="text-rose-300">(com ${formatBRL(fineOpen)} de multa)</span>` : ''} · ${open.length} cobrança(s)</p>
+        ${credit > 0.009 ? `<p class="text-emerald-300">💰 Ela tem ${formatBRL(credit)} de crédito.</p>` : ''}
+        ${review.length ? `<p class="text-purple-200">📄 ${review.length} comprovante(s) dela em análise (${formatBRL(review.reduce((a, p) => a + (Number(p.amount) || 0), 0))}). Para aprovar junto com o print, use a aba Comprovantes.</p>` : ''}`;
+
+      const boxes = [...new Set(all.map(c => c.o.box || ''))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      if (!boxes.includes(jp.box)) jp.box = '';
+      document.getElementById('jpBox').innerHTML = '<option value="">Todas</option>' + boxes.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b || 'Sem caixa')}</option>`).join('');
+      document.getElementById('jpBox').value = jp.box;
+      document.getElementById('jpShow').value = jp.show;
+
+      const vis = joinerPayVisible(jp);
+      // Só fica marcado o que está aparecendo na lista (filtro trocado não leva nada escondido junto)
+      const visKeys = new Set(vis.map(c => c.key));
+      [...jp.sel].forEach(k => { if (!visKeys.has(k)) jp.sel.delete(k); });
+
+      // Agrupa por caixa e, dentro dela, por item
+      const groups = new Map();
+      vis.forEach(c => {
+        const b = c.o.box || '';
+        if (!groups.has(b)) groups.set(b, new Map());
+        const items = groups.get(b);
+        if (!items.has(c.o.id)) items.set(c.o.id, { o: c.o, charges: [] });
+        items.get(c.o.id).charges.push(c);
+      });
+
+      listEl.innerHTML = !vis.length
+        ? `<p class="text-ash text-center py-8">${jp.show === 'paid' ? 'Nada pago com esses filtros.' : 'Nada em aberto com esses filtros. 🎉'}</p>`
+        : [...groups].map(([boxName, items]) => {
+          const charges = [...items.values()].flatMap(x => x.charges);
+          const allOn = charges.every(c => jp.sel.has(c.key));
+          return `
+            <div class="rounded-2xl bg-black/35 border border-white/10 p-3 space-y-2">
+              <label class="flex flex-wrap items-center justify-between gap-2 cursor-pointer">
+                <span class="flex items-center gap-2">
+                  <input type="checkbox" ${allOn ? 'checked' : ''} onchange="joinerPayToggleBox(decodeURIComponent('${encArg(boxName)}'), this.checked)" class="accent-pink-500 w-4 h-4" />
+                  <strong class="text-white">📦 ${escapeHtml(boxName || 'Sem caixa')}</strong>
+                </span>
+                <span class="text-ash">${charges.length} cobrança(s) · ${formatBRL(chargeTotal(charges))}</span>
+              </label>
+              ${[...items.values()].map(({ o, charges: cs }) => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl bg-white/5">
+                  <span class="min-w-0">
+                    <span class="text-white font-semibold">${escapeHtml(o.itemCode || 'Item')}</span>
+                    <span class="text-ash block sm:inline">${escapeHtml([o.era, o.set].filter(Boolean).join(' · '))}</span>
+                  </span>
+                  <span class="flex flex-wrap gap-1.5 sm:justify-end shrink-0">
+                    ${cs.map(c => `
+                      <label class="flex items-center gap-1 px-2 py-1.5 rounded-lg cursor-pointer border ${jp.sel.has(c.key) ? 'bg-pink-500/25 border-pink-400/50 text-white' : 'bg-black/30 border-white/10 text-gray-200'}">
+                        <input type="checkbox" ${jp.sel.has(c.key) ? 'checked' : ''} onchange="joinerPayToggle(decodeURIComponent('${encArg(c.key)}'), this.checked)" class="accent-pink-500" />
+                        <span>${c.p.label} ${formatBRL(c.amount)}${!c.paid && c.fine > 0 ? ` <span class="text-rose-300 font-semibold">+${formatBRL(c.fine)}</span>` : ''}${!c.paid && c.due ? ` <span class="${c.late ? 'text-rose-300' : 'text-ash'}">· ${c.late ? 'venceu' : 'vence'} ${escapeHtml(formatDateBR(c.due))}</span>` : ''}</span>
+                      </label>`).join('')}
+                  </span>
+                </div>`).join('')}
+            </div>`;
+        }).join('');
+      listEl.scrollTop = scroll;
+      updateJoinerPayTotal();
+    }
+
+    function updateJoinerPayTotal() {
+      const jp = window._jp;
+      if (!jp) return;
+      const sel = joinerPayVisible(jp).filter(c => jp.sel.has(c.key));
+      const fine = sel.reduce((acc, c) => acc + (c.paid ? 0 : c.fine), 0);
+      const btn = document.getElementById('joinerPayBtn');
+      btn.disabled = !sel.length;
+      btn.textContent = jp.show === 'paid'
+        ? `↺ Voltar ${sel.length} para em aberto`
+        : `✓ Dar baixa em ${sel.length} cobrança(s)`;
+      document.getElementById('joinerPayTotal').innerHTML = sel.length
+        ? `Marcado: ${sel.length} cobrança(s) · <strong class="text-pink-200 text-sm">${formatBRL(chargeTotal(sel))}</strong>${fine > 0.009 ? ` <span class="text-rose-300">(com ${formatBRL(fine)} de multa)</span>` : ''}`
+        : (jp.show === 'paid' ? 'Marque o que quer voltar para em aberto.' : 'Marque o que ela pagou.');
+    }
+
+    window.joinerPayToggle = function (key, on) {
+      const jp = window._jp;
+      if (!jp) return;
+      if (on) jp.sel.add(key); else jp.sel.delete(key);
+      renderJoinerPayModal();
+    };
+    window.joinerPayToggleBox = function (boxName, on) {
+      const jp = window._jp;
+      if (!jp) return;
+      joinerPayVisible(jp).filter(c => (c.o.box || '') === boxName).forEach(c => { if (on) jp.sel.add(c.key); else jp.sel.delete(c.key); });
+      renderJoinerPayModal();
+    };
+    window.joinerPaySelectAll = function (on) {
+      const jp = window._jp;
+      if (!jp) return;
+      if (on) joinerPayVisible(jp).forEach(c => jp.sel.add(c.key)); else jp.sel.clear();
+      renderJoinerPayModal();
+    };
+
+    window.applyJoinerPayment = async function () {
+      const jp = window._jp;
+      if (!jp) return;
+      const sel = joinerPayVisible(jp).filter(c => jp.sel.has(c.key));
+      if (!sel.length) return;
+      const undo = jp.show === 'paid';
+      const nome = semArroba(jp.handle);
+      const resumo = PAY_PARTS.map(p => {
+        const n = sel.filter(c => c.p.key === p.key).length;
+        return n ? `${p.label}: ${n}` : '';
+      }).filter(Boolean).join(' · ');
+      const total = chargeTotal(sel);
+      const msg = undo
+        ? `Voltar ${sel.length} cobrança(s) de ${nome} para EM ABERTO?\n\n${resumo}\nValor: ${formatBRL(total)}`
+        : `Dar baixa (marcar como pago) em ${sel.length} cobrança(s) de ${nome}?\n\n${resumo}\nTotal: ${formatBRL(total)}`;
+      if (!confirm(msg)) return;
+      // Junta as cobranças do mesmo item numa gravação só
+      const patches = new Map();
+      sel.forEach(c => {
+        const patch = patches.get(c.o.id) || {};
+        patch[c.p.paid] = !undo;
+        patches.set(c.o.id, patch);
+      });
+      const btn = document.getElementById('joinerPayBtn');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+      const entries = [...patches];
+      try {
+        for (let i = 0; i < entries.length; i += 25) {
+          await Promise.all(entries.slice(i, i + 25).map(([id, patch]) => window.fb.update('orders', id, patch)));
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para salvar tudo. Confira a internet e tente de novo.', 'error');
+        renderJoinerPayModal();
+        return;
+      }
+      jp.sel.clear();
+      showToast(undo
+        ? `${sel.length} cobrança(s) de ${nome} voltaram para em aberto.`
+        : `Baixa feita: ${sel.length} cobrança(s) de ${nome} (${formatBRL(total)}).`, 'success');
+      renderJoinerPayModal();
+      renderAdminJoinersTab();
+    };
 
     function inspectJoinerInPortal(handle) {
       navigateTo('home');
