@@ -392,6 +392,13 @@
 
     /* Várias fotos por card: miniatura com contador, capa e galeria */
     .pc-thumb { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; flex: none; }
+    /* Barra de ações em lote: fica presa no topo da tela enquanto a página rola */
+    #bulkActionToolbar { position: sticky; top: calc(var(--sticky-top, 0px) + 8px); z-index: 30; box-shadow: 0 16px 34px -10px rgba(0, 0, 0, .95); }
+    @media (max-width: 639px) {
+      /* No celular os botões ficam numa linha só, que arrasta para o lado, para a barra não tampar a tela */
+      #bulkActionToolbar > div { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 4px; scrollbar-width: thin; scrollbar-color: rgba(255,156,196,.45) transparent; }
+      #bulkActionToolbar > div > * { flex: none; }
+    }
     /* Card marcado na grade do Admin */
     .tile-on { border-color: rgba(244, 114, 182, 0.85); box-shadow: 0 0 0 1px rgba(244, 114, 182, 0.5); }
     .pc-thumb img { display: block; width: 100%; }
@@ -629,6 +636,11 @@
       <div class="border-b border-white/10 pb-3">
         <h2 class="text-lg font-bold text-white">Pedir cálculo do frete</h2>
         <p class="text-xs text-ash">Preencha uma vez só. CPF, telefone, e-mail e endereço ficam guardados só para a administração.</p>
+      </div>
+      <!-- Aparece quando a administração fecha os pedidos de frete (época de embalar e enviar) -->
+      <div id="freightClosedNotice" class="hidden rounded-2xl bg-amber-500/10 border border-amber-400/35 p-4 text-sm space-y-1">
+        <strong class="text-amber-200 block">Pedidos de frete fechados no momento</strong>
+        <p id="freightClosedText" class="text-amber-50/90 text-xs whitespace-pre-line"></p>
       </div>
       <form id="freightRequestForm" onsubmit="submitFreightRequest(event)" class="space-y-4">
         <div class="space-y-1.5">
@@ -911,6 +923,7 @@
           <h3 class="text-base font-bold text-white">Frete nacional</h3>
           <p class="text-ash">Pedidos de cálculo das participantes. Mande as opções de envio, acompanhe o pagamento e coloque o rastreio. O rastreio aparece no painel da participante.</p>
         </div>
+        <div id="admFreightSwitch"></div>
         <div id="admFreightFilters" class="flex flex-wrap gap-2"></div>
         <div id="admFreightList" class="space-y-3"></div>
         <div id="admFreightLegacy" class="space-y-3"></div>
@@ -6641,7 +6654,7 @@
         list.innerHTML = !handle
           ? '<p class="text-xs text-ash text-center py-4">Digite seu nome lá em cima e toque em "Usar" para ver seus fretes.</p>'
           : (quotes.length + legacy.length) === 0
-            ? '<p class="text-xs text-ash text-center py-4">Você ainda não pediu nenhum frete. Use o formulário abaixo.</p>'
+            ? `<p class="text-xs text-ash text-center py-4">Você ainda não pediu nenhum frete.${freightClosed() ? '' : ' Use o formulário abaixo.'}</p>`
             : quotes.map(q => joinerFreightCardHtml(q, 'tab')).join('') + legacy.map(legacyShipmentCardHtml).join('');
         const cnt = document.getElementById('freightMineCount');
         if (cnt) cnt.textContent = handle ? `${quotes.length + legacy.length} pedido(s)` : '';
@@ -6654,11 +6667,12 @@
           <section class="gothic-card rounded-3xl p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-sm font-bold text-white">Meu frete nacional</h3>
-              <button type="button" onclick="navigateTo('shipping')" class="px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-400/35 text-orange-200 text-xs font-semibold hover:text-white">${shown.length ? 'Pedir outro frete →' : 'Pedir cálculo do frete →'}</button>
+              <button type="button" onclick="navigateTo('shipping')" class="px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-400/35 text-orange-200 text-xs font-semibold hover:text-white">${freightClosed() ? 'Ver meus fretes →' : shown.length ? 'Pedir outro frete →' : 'Pedir cálculo do frete →'}</button>
             </div>
+            ${freightClosed() ? `<p class="text-xs text-amber-200">Pedidos de frete fechados no momento. ${escapeHtml(freightClosedMsg())}</p>` : ''}
             ${(shown.length + legacy.length)
               ? shown.map(q => joinerFreightCardHtml(q, 'home')).join('') + legacy.map(legacyShipmentCardHtml).join('')
-              : '<p class="text-xs text-ash">Quando seus itens estiverem prontos para ir para casa, peça o cálculo do frete pelo seu CEP.</p>'}
+              : (freightClosed() ? '' : '<p class="text-xs text-ash">Quando seus itens estiverem prontos para ir para casa, peça o cálculo do frete pelo seu CEP.</p>')}
           </section>`;
       }
     }
@@ -6803,14 +6817,74 @@
         ? `Participante: <strong class="text-white">${escapeHtml(portalNameFor(handle))}</strong>`
         : 'Digite seu nome e toque em "Usar".';
       document.getElementById('quoteItemsChecklist').innerHTML = itemsChecklistHtml('quoteItemsChecklist', 'quote-item-cb');
+      // Pedidos de frete fechados: some o formulário e aparece o aviso
+      const closed = freightClosed();
+      document.getElementById('freightRequestForm').classList.toggle('hidden', closed);
+      document.getElementById('freightClosedNotice').classList.toggle('hidden', !closed);
+      document.getElementById('freightClosedText').textContent = freightClosedMsg();
       renderJoinerFreightSections();
     }
+
+    // ---- Abrir e fechar os pedidos de frete (a administração fecha para embalar e enviar) ----
+    const FREIGHT_CLOSED_DEFAULT = 'Estamos embalando e enviando os pacotes. Avisamos na comunidade quando os pedidos de frete abrirem de novo.';
+    function freightClosed() { return window.state.settings?.freightClosed === true; }
+    function freightClosedMsg() { return String(window.state.settings?.freightClosedMsg || '').trim() || FREIGHT_CLOSED_DEFAULT; }
+
+    function adminFreightSwitchHtml() {
+      const closed = freightClosed();
+      return `
+        <div class="rounded-2xl p-3.5 border ${closed ? 'bg-amber-500/10 border-amber-400/40' : 'bg-emerald-500/10 border-emerald-400/35'} space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <strong class="text-sm ${closed ? 'text-amber-200' : 'text-emerald-200'}">Pedidos de frete: ${closed ? 'FECHADOS' : 'ABERTOS'}</strong>
+              <p class="text-ash">${closed
+                ? 'As participantes não conseguem pedir cálculo novo. Quem já tem opções enviadas ainda pode escolher e pagar.'
+                : 'As participantes podem preencher o pedido de cálculo do frete.'}</p>
+            </div>
+            <button type="button" onclick="setFreightOpen(${closed})" class="${closed ? 'btn-crimson' : 'px-4 py-2 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 text-amber-50 border border-amber-400/40'} px-4 py-2 text-xs font-bold shrink-0">
+              ${closed ? 'Abrir pedidos de frete' : 'Fechar pedidos de frete'}
+            </button>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <textarea id="admFreightClosedMsg" rows="2" oninput="this.dataset.dirty='1'" placeholder="${escapeHtml(FREIGHT_CLOSED_DEFAULT)}" class="input-gothic flex-1 px-3 py-2 rounded-xl text-xs">${escapeHtml(window.state.settings?.freightClosedMsg || '')}</textarea>
+            <button type="button" onclick="saveFreightClosedMsg()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold shrink-0">Salvar aviso</button>
+          </div>
+          <p class="text-[11px] text-ash">Aviso que as participantes veem quando os pedidos estão fechados. Em branco, aparece o texto padrão.</p>
+        </div>`;
+    }
+    window.setFreightOpen = async function (open) {
+      const msg = open
+        ? 'Abrir os pedidos de frete?\n\nAs participantes voltam a conseguir pedir o cálculo do frete.'
+        : 'Fechar os pedidos de frete?\n\nNinguém consegue pedir cálculo novo até você abrir de novo. Quem já recebeu as opções ainda pode escolher e pagar.';
+      if (!confirm(msg)) return;
+      try {
+        await window.fb.saveSettings({ freightClosed: !open });
+        showToast(open ? 'Pedidos de frete abertos.' : 'Pedidos de frete fechados.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para salvar. Confira a internet e tente de novo.', 'error');
+      }
+      renderAdminShippingTab(true);
+    };
+    window.saveFreightClosedMsg = async function () {
+      const el = document.getElementById('admFreightClosedMsg');
+      try {
+        await window.fb.saveSettings({ freightClosedMsg: (el?.value || '').trim() });
+        if (el) delete el.dataset.dirty;
+        showToast('Aviso salvo.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para salvar o aviso. Tente de novo.', 'error');
+      }
+      renderAdminShippingTab(true);
+    };
 
     // Pedido de cálculo do frete: a parte pública vai para "cepQuotes";
     // CPF, contato e endereço vão para "nationalShipments", que só o Admin lê (mesmo código).
     async function submitFreightRequest(e) {
       e.preventDefault();
       const joiner = window.state.activeJoiner;
+      if (freightClosed()) { showToast('Os pedidos de frete estão fechados no momento.', 'error'); renderShippingView(); return; }
       if (!joiner) { showToast('Digite seu nome lá em cima e toque em "Usar".', 'error'); return; }
       const val = (id) => (document.getElementById(id)?.value || '').trim();
       const cep = val('shipCep');
@@ -7180,6 +7254,7 @@
       const keep = {};
       panel.querySelectorAll('[data-dirty="1"]').forEach(el => { if (el.id) keep[el.id] = el.value; });
 
+      document.getElementById('admFreightSwitch').innerHTML = adminFreightSwitchHtml();
       const f = ADM_FREIGHT_FILTERS.find(x => x[0] === window._admFreightFilter) || ADM_FREIGHT_FILTERS[0];
       document.getElementById('admFreightFilters').innerHTML = ADM_FREIGHT_FILTERS.map(([key, label, test]) => {
         const n = staged.filter(x => test(x.stage)).length;
@@ -7761,6 +7836,21 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openAdminFromLink);
     else openAdminFromLink();
+
+    // Altura do topo do site, para a barra de ações em lote ficar presa logo abaixo dele.
+    // No celular e no tablet o topo não fica preso, então a barra encosta no alto da tela.
+    function updateStickyTop() {
+      const header = document.querySelector('header.glass-nav');
+      const h = header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;
+      document.documentElement.style.setProperty('--sticky-top', h + 'px');
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', updateStickyTop);
+    else updateStickyTop();
+    window.addEventListener('resize', updateStickyTop);
+    if (window.ResizeObserver) {
+      const hdr = document.querySelector('header.glass-nav');
+      if (hdr) new ResizeObserver(updateStickyTop).observe(hdr);
+    }
 
     if (typeof window.bootFirebase === 'function') {
       window.bootFirebase();
