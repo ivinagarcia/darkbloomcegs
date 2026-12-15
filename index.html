@@ -327,6 +327,22 @@
     .nav-strip { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
     .nav-strip.at-end { -webkit-mask-image: none; mask-image: none; }
     .nav-strip .is-current { color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
+    /* Celular e tablet: todos os botões do menu aparecem de uma vez, em 3 colunas (sem arrastar para o lado).
+       O topo deixa de ficar preso na tela, para o menu não tampar o conteúdo. */
+    @media (max-width: 1023px) {
+      header.glass-nav { position: static !important; }
+      .nav-strip {
+        display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px !important;
+        overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important;
+      }
+      .nav-strip > * {
+        display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center;
+        column-gap: 4px; row-gap: 0; text-align: center;
+        white-space: normal !important; padding: 8px 6px !important; border-radius: 14px !important;
+        line-height: 1.2; min-height: 42px; min-width: 0;
+      }
+      .nav-strip > .hidden { display: none !important; }
+    }
 
     /* Calculadoras (Mercari, Bunjang e Pocamarket), dentro do site */
     .calc-options { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
@@ -735,8 +751,8 @@
   <main id="view-order" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-6">
     <section class="gothic-card rounded-3xl p-5 sm:p-7">
       <span class="hero-kicker">Fazer pedido</span>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Reservar vaga nos pedidos abertos</h1>
-      <p class="text-sm text-ash mt-1">Escolha um formulário aberto, digite seu nome e a opção que você quer. A vaga entra direto na lista da CEG.</p>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Reservar nos pedidos abertos</h1>
+      <p class="text-sm text-ash mt-1">Escolha os itens e a quantidade de cada um, digite seu nome e toque em Reservar. A quantidade disponível vai diminuindo conforme as reservas, e seus itens entram direto na sua lista da CEG.</p>
     </section>
     <div id="publicFormsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
   </main>
@@ -901,23 +917,14 @@
     <!-- ABA: FORMULÁRIOS DE PEDIDO (voltou do site antigo) -->
     <section id="adminTab-forms" class="hidden space-y-4">
       <div class="gothic-card rounded-3xl p-5 space-y-4 text-xs">
-        <div>
-          <h3 class="text-base font-bold text-white">🛍️ Formulários da aba "Fazer pedido"</h3>
-          <p class="text-ash">Cada formulário aparece para as participantes. Quem reservar vaga vira um card na lista da CEG, com o valor e o vencimento escolhidos aqui.</p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-white">🛍️ Formulários da aba "Fazer pedido"</h3>
+            <p class="text-ash">Monte como no Google Forms: capa, itens com foto, valor e quantidade disponível. Conforme as participantes reservam, a quantidade vai sendo descontada sozinha, e cada reserva vira um item na lista da CEG.</p>
+          </div>
+          <button type="button" onclick="openFormBuilder()" class="btn-crimson px-4 py-2 text-xs shrink-0">+ Novo formulário</button>
         </div>
-        <form onsubmit="createPublicForm(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input type="text" id="formTitle" required placeholder="Título (ex.: Drop Withmuu R2)" class="input-gothic px-3 py-2 rounded-xl" />
-          <input type="text" id="formBox" required list="boxesDatalist" placeholder="Caixa" class="input-gothic px-3 py-2 rounded-xl" />
-          <input type="text" id="formEra" required list="erasDatalist" placeholder="Era" class="input-gothic px-3 py-2 rounded-xl" />
-          <input type="text" id="formSet" required list="setsDatalist" placeholder="Set" class="input-gothic px-3 py-2 rounded-xl" />
-          <input type="number" step="0.01" min="0" id="formUnitPrice" required placeholder="Valor por unidade (R$)" class="input-gothic px-3 py-2 rounded-xl" />
-          <label class="flex items-center gap-2 text-ash">Vencimento
-            <input type="date" id="formDueDate" class="input-gothic flex-1 px-3 py-2 rounded-xl" />
-          </label>
-          <input type="text" id="formOptions" required placeholder="Opções separadas por vírgula (ex.: Shownu, Minhyuk, Kihyun)" class="input-gothic sm:col-span-2 px-3 py-2 rounded-xl" />
-          <button type="submit" class="btn-crimson px-4 py-2 text-xs">+ Publicar formulário</button>
-        </form>
-        <div id="adminFormsList" class="space-y-2.5 pt-2"></div>
+        <div id="adminFormsList" class="space-y-3"></div>
       </div>
     </section>
 
@@ -1627,6 +1634,76 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- MODAL: MONTAR FORMULÁRIO DE PEDIDO (ADMIN)                            -->
+  <!-- ===================================================================== -->
+  <div id="formBuilderModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <form onsubmit="saveFormBuilder(event)" class="gothic-card rounded-3xl max-w-3xl w-full p-6 space-y-4 my-8 text-xs">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 id="formBuilderHeading" class="text-base font-bold text-white">🛍️ Novo formulário</h3>
+        <button type="button" onclick="closeModal('formBuilderModal')" class="text-ash hover:text-white text-base">✕</button>
+      </div>
+      <input type="hidden" id="fbFormId" />
+
+      <div class="space-y-2">
+        <span class="text-pink-200 font-semibold block">Foto de capa</span>
+        <div id="fbCoverBox" class="rounded-2xl overflow-hidden border border-dashed border-white/20 bg-black/30 min-h-[80px] flex items-center justify-center text-ash">Sem capa</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer btn-amethyst px-3 py-1.5 rounded-xl font-semibold text-white">
+            📷 Escolher capa
+            <input type="file" accept="image/*" onchange="pickFormCover(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="removeFormCover()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-ash">Tirar capa</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-3">
+          <label class="text-ash block mb-1">Título *</label>
+          <input type="text" id="fbTitle" required placeholder="Ex.: Pedido ATEEZ · Álbum Golden Hour" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div class="sm:col-span-3">
+          <label class="text-ash block mb-1">Descrição (regras, prazos, observações)</label>
+          <textarea id="fbDescription" rows="3" placeholder="Ex.: Fecha dia 20/12. Frete internacional e taxa cobrados quando a caixa chegar." class="input-gothic w-full px-3 py-2 rounded-xl"></textarea>
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Caixa *</label>
+          <input type="text" id="fbBox" required list="boxesDatalist" placeholder="Coreia 7 ★ Álbuns" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Era</label>
+          <input type="text" id="fbEra" list="erasDatalist" placeholder="Golden Hour" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Set (vazio = título)</label>
+          <input type="text" id="fbSet" list="setsDatalist" placeholder="Álbuns versão A e B" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Tipo dos itens</label>
+          <select id="fbCategory" class="input-gothic w-full px-3 py-2 rounded-xl"></select>
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Vencimento do pagamento</label>
+          <input type="date" id="fbDueDate" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-pink-200 font-semibold">Itens do formulário</span>
+          <button type="button" onclick="addFormBuilderItem()" class="btn-amethyst px-3 py-1.5 rounded-xl font-semibold text-white">+ Item</button>
+        </div>
+        <p class="text-ash">Quantidade vazia = sem limite. Quando a quantidade acaba, o item aparece como Esgotado.</p>
+        <div id="fbItemsList" class="space-y-2"></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+        <button type="button" onclick="closeModal('formBuilderModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
+        <button type="submit" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Salvar formulário</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- MODAL: INSTALAR O SITE COMO APP NO CELULAR                            -->
   <!-- ===================================================================== -->
   <div id="installModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
@@ -2051,6 +2128,20 @@
         const snap = await getDoc(doc(db, ...BASE, 'cardPhotos', orderId));
         return snap.exists() ? (snap.data().images || []) : [];
       },
+      // Fotos dos formulários (capa e itens): uma foto por documento na gaveta "cardPhotos",
+      // com códigos como "form_<formulário>_cover". Ficam fora do formulário para ele não passar do limite de tamanho.
+      async getFormImage(key) {
+        if (isLocal(key)) return (window.state.cardPhotos[key] || [])[0] || '';
+        const snap = await getDoc(doc(db, ...BASE, 'cardPhotos', key));
+        return snap.exists() ? ((snap.data().images || [])[0] || '') : '';
+      },
+      async setFormImage(key, dataUrl) {
+        window.state.cardPhotos[key] = dataUrl ? [dataUrl] : [];
+        if (isLocal(key)) { refresh(); return; }
+        const ref = doc(db, ...BASE, 'cardPhotos', key);
+        if (dataUrl) await setDoc(ref, { images: [dataUrl], updatedAt: Date.now() });
+        else await deleteDoc(ref);
+      },
       async setPhotos(orderId, images) {
         const list = (images || []).filter(Boolean);
         window.state.cardPhotos[orderId] = list;
@@ -2294,6 +2385,12 @@
     // quando o card aparece na tela. No card fica só a quantidade (photoCount).
     // Cards antigos, com a foto guardada dentro do próprio card, continuam funcionando.
     const MAX_FOTOS_POR_CARD = 10;
+
+    // ---- Ordem de cadastro: os itens aparecem na ordem em que foram preenchidos (não em ordem alfabética) ----
+    // createdAt = hora do cadastro; seq = posição da linha na grade ou na planilha (desempata o mesmo instante)
+    function byEntryOrder(a, b) {
+      return (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0) || (Number(a.seq) || 0) - (Number(b.seq) || 0);
+    }
 
     // ---- Tipos de item (nem tudo é photocard) ----
     const CATEGORIES = [
@@ -2648,7 +2745,7 @@
     };
 
     // ---- Compressão e Redimensionamento de Imagens (Photocard 63,5x85 mm ou Geral) ----
-    function compressImageToDataUrl(file, isPhotocard = false) {
+    function compressImageToDataUrl(file, isPhotocard = false, maxDimension = 900) {
       return new Promise((resolve) => {
         if (!file) return resolve('');
         const reader = new FileReader();
@@ -2674,7 +2771,7 @@
               }
               ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
             } else {
-              const maxDim = 900;
+              const maxDim = maxDimension;
               let w = img.width, h = img.height;
               if (w > maxDim || h > maxDim) {
                 if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
@@ -2978,7 +3075,7 @@
       if (!handle) return;
       const allOrders = getJoinerOrders(handle);
       // A cobrança do frete nacional entra no saldo, mas aparece no quadro do frete (não nas caixas)
-      const cardOrders = allOrders.filter(o => !isFreightOrder(o));
+      const cardOrders = allOrders.filter(o => !isFreightOrder(o)).sort(byEntryOrder);
       const meta = window.state.joinersMeta.find(j => (j.handle || '').toLowerCase() === handle.toLowerCase());
 
       let totalPending = 0, totalFines = 0, totalItems = cardOrders.length;
@@ -3585,6 +3682,7 @@
         const newId = await window.fb.add('orders', {
           joiner,
           isLeftover,
+          seq: rows.indexOf(tr), // mantém a ordem das linhas da grade
           itemCode: member,
           cardDesc: desc,
           category,
@@ -4401,7 +4499,7 @@
       const all = window.state.orders.filter(o => (o.box || 'Caixa Geral') === boxName);
       const totals = countRegisteredItems();
       const tree = {};
-      shown.forEach(o => {
+      shown.slice().sort(byEntryOrder).forEach(o => {
         const er = o.era || 'Era Geral';
         const st = o.set || 'Set Geral';
         tree[er] = tree[er] || {};
@@ -4553,7 +4651,7 @@
     function memberPhotoGroups() {
       const s = window._mpSet;
       if (!s) return [];
-      const rows = window.state.orders.filter(o => (o.box || 'Caixa Geral') === s.box && (o.era || 'Era Geral') === s.era && (o.set || 'Set Geral') === s.set);
+      const rows = window.state.orders.filter(o => (o.box || 'Caixa Geral') === s.box && (o.era || 'Era Geral') === s.era && (o.set || 'Set Geral') === s.set).sort(byEntryOrder);
       const map = new Map();
       rows.forEach(o => {
         const k = String(o.itemCode || '').trim().toLowerCase();
@@ -5488,6 +5586,7 @@
           dueShipping: toIsoDate(cols[10]),
           dueCustoms: toIsoDate(cols[11]),
           category: categoryFromText(cols[12]),
+          seq: i, // mantém a ordem das linhas da planilha
           itemPaid: false,
           intlShippingPaid: false,
           customsPaid: false
@@ -5990,76 +6089,196 @@
       document.getElementById('joinerFreightList')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    // ---- Fazer pedido ----
-    function renderPublicForms() {
+    // ---- Fazer pedido: formulários com capa, itens com foto, valor e quantidade ----
+    // A quantidade restante de cada item = quantidade disponível − itens já reservados por esse formulário.
+    // Assim ninguém precisa mexer no formulário para descontar: cada reserva já é um item da CEG.
+    window._formQty = window._formQty || {};   // quantidades que a pessoa está escolhendo (por formulário e item)
+    window._formName = window._formName || {}; // nome digitado em cada formulário
+    window._formImgLoading = window._formImgLoading || new Set();
+
+    // Itens do formulário. Formulário antigo (opções separadas por vírgula) vira itens do mesmo valor.
+    function formItems(f) {
+      if (Array.isArray(f?.items) && f.items.length) return f.items;
+      return String(f?.options || '').split(',').map(s => s.trim()).filter(Boolean)
+        .map((name, i) => ({ id: 'o' + i, name, price: parseFloat(f.unitPrice) || 0, stock: null, hasImage: false }));
+    }
+    function formItemSold(formId, itemId) {
+      return window.state.orders.filter(o => o.formId === formId && o.formItemId === itemId).length;
+    }
+    function hasStockLimit(it) {
+      return it.stock !== null && it.stock !== undefined && it.stock !== '';
+    }
+    function formItemLeft(f, it) {
+      if (!hasStockLimit(it)) return Infinity;
+      return Math.max(0, (parseInt(it.stock) || 0) - formItemSold(f.id, it.id));
+    }
+    const formImageKey = (formId, part) => `form_${formId}_${part}`;
+    // Foto da capa ou do item: busca só quando precisa e guarda para não baixar de novo
+    function formImageUrl(key) {
+      const cached = window.state.cardPhotos[key];
+      if (cached !== undefined) return cached[0] || '';
+      if (!window._formImgLoading.has(key)) {
+        window._formImgLoading.add(key);
+        window.fb.getFormImage(key)
+          .then(url => { window.state.cardPhotos[key] = url ? [url] : []; })
+          .catch(() => { window.state.cardPhotos[key] = []; })
+          .finally(() => {
+            window._formImgLoading.delete(key);
+            if (window.state.currentView === 'order') renderPublicForms(true);
+            if (window.state.currentView === 'admin') renderAdminFormsTab();
+          });
+      }
+      return '';
+    }
+    function formTotal(f) {
+      const qty = window._formQty[f.id] || {};
+      return formItems(f).reduce((acc, it) => acc + (qty[it.id] || 0) * (parseFloat(it.price) || 0), 0);
+    }
+
+    function renderPublicForms(force = false) {
       const box = document.getElementById('publicFormsContainer');
       if (!box) return;
-      const forms = window.state.publicForms || [];
+      const forms = (window.state.publicForms || []).filter(f => f.status !== 'closed')
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       if (!forms.length) {
         box.innerHTML = '<div class="gothic-card rounded-2xl p-8 text-center text-sm text-ash md:col-span-2">Nenhum formulário aberto no momento.</div>';
         return;
       }
-      // Não redesenha o formulário que a pessoa está preenchendo
-      if (box.contains(document.activeElement) && document.activeElement.tagName !== 'BUTTON') return;
+      // Não redesenha enquanto a pessoa digita o nome (as quantidades ficam guardadas e não se perdem)
+      const ae = document.activeElement;
+      if (!force && box.contains(ae) && ae.tagName === 'INPUT') return;
       const myName = window.state.activeJoiner ? portalNameFor(window.state.activeJoiner) : '';
       box.innerHTML = forms.map(f => {
-        const opts = String(f.options || '').split(',').map(s => s.trim()).filter(Boolean);
         const fid = escapeHtml(f.id);
+        const fArg = encArg(f.id);
+        const qty = window._formQty[f.id] || {};
+        const cover = f.hasCover ? formImageUrl(formImageKey(f.id, 'cover')) : '';
+        const items = formItems(f);
+        const total = formTotal(f);
+        const nameVal = window._formName[f.id] ?? myName;
         return `
-          <article class="gothic-card rounded-3xl p-5 space-y-3">
-            <div class="flex justify-between items-start gap-3">
-              <div class="min-w-0">
-                <span class="tag tag-butter">Vaga aberta</span>
-                <h3 class="text-lg font-bold text-white mt-2">${escapeHtml(f.title)}</h3>
-                <p class="text-sm text-ash mt-0.5">${[f.box, f.era, f.set].filter(Boolean).map(escapeHtml).join(' · ')}</p>
-                ${f.dueDate ? `<p class="text-xs text-amber-200 mt-1">Vencimento do pagamento: ${escapeHtml(formatDateBR(f.dueDate))}</p>` : ''}
+          <article class="gothic-card rounded-3xl overflow-hidden md:col-span-2">
+            ${f.hasCover ? (cover
+              ? `<img src="${escapeHtml(cover)}" alt="" class="w-full max-h-72 object-cover" />`
+              : '<div class="h-32 bg-black/30 flex items-center justify-center text-ash text-xs">Carregando capa...</div>') : ''}
+            <div class="p-5 space-y-4">
+              <div class="space-y-1">
+                <span class="tag tag-butter">Pedido aberto</span>
+                <h3 class="text-xl font-bold text-white mt-2">${escapeHtml(f.title)}</h3>
+                <p class="text-sm text-ash">${[f.box, f.era, f.set].filter(Boolean).map(escapeHtml).join(' · ')}</p>
+                ${f.description ? `<p class="text-sm text-gray-200 whitespace-pre-line pt-1">${escapeHtml(f.description)}</p>` : ''}
+                ${f.dueDate ? `<p class="text-xs text-amber-200">Vencimento do pagamento: ${escapeHtml(formatDateBR(f.dueDate))}</p>` : ''}
               </div>
-              <span class="text-lg font-extrabold text-pink-200 whitespace-nowrap">${formatBRL(f.unitPrice)}<small class="text-xs text-ash font-semibold">/un</small></span>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                ${items.map(it => {
+                  const left = formItemLeft(f, it);
+                  const q = Math.min(qty[it.id] || 0, left);
+                  const img = it.hasImage ? formImageUrl(formImageKey(f.id, it.id)) : '';
+                  const iArg = encArg(it.id);
+                  const soldOut = left === 0;
+                  return `
+                    <div class="rounded-2xl bg-black/35 border ${q > 0 ? 'border-pink-400/60' : 'border-white/10'} p-2.5 flex flex-col gap-2 ${soldOut ? 'opacity-50' : ''}">
+                      ${img
+                        ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(it.name)}" onclick="openImageLightbox('${escapeHtml(img)}', '${escapeHtml(String(it.name).replace(/'/g, ''))}')" class="w-full aspect-square object-cover rounded-xl cursor-zoom-in" />`
+                        : `<div class="w-full aspect-square rounded-xl bg-white/5 flex items-center justify-center text-3xl">${it.hasImage ? '⏳' : (CATEGORY_BY_ID[f.category]?.icon || '🎁')}</div>`}
+                      <strong class="text-white text-sm leading-tight">${escapeHtml(it.name)}</strong>
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="text-pink-200 font-bold">${formatBRL(it.price)}</span>
+                        <span class="text-[11px] ${soldOut ? 'text-rose-300 font-bold' : 'text-ash'}">${soldOut ? 'Esgotado' : (left === Infinity ? '' : `Restam ${left}`)}</span>
+                      </div>
+                      <div class="flex items-center justify-between gap-1 mt-auto">
+                        <button type="button" onclick="changeFormQty(decodeURIComponent('${fArg}'), decodeURIComponent('${iArg}'), -1)" ${q <= 0 ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/15 text-white text-lg font-bold disabled:opacity-30" aria-label="Menos">−</button>
+                        <span class="text-white text-base font-bold" aria-live="polite">${q}</span>
+                        <button type="button" onclick="changeFormQty(decodeURIComponent('${fArg}'), decodeURIComponent('${iArg}'), 1)" ${q >= left ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-pink-500/25 hover:bg-pink-500/40 text-white text-lg font-bold disabled:opacity-30" aria-label="Mais">+</button>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+              <form onsubmit="submitPublicOrderForm(event, decodeURIComponent('${fArg}'))" class="flex flex-col sm:flex-row sm:items-end gap-3 pt-3 border-t border-white/10">
+                <label class="flex-1">
+                  <span class="text-xs text-ash block mb-1">Seu nome *</span>
+                  <input type="text" id="fJoiner-${fid}" required list="homeNamesDatalist" autocomplete="off" placeholder="Ex.: Luna" value="${escapeHtml(nameVal)}" oninput="window._formName[decodeURIComponent('${fArg}')] = this.value" class="input-gothic w-full px-3.5 py-2.5 rounded-xl text-sm" />
+                </label>
+                <div class="text-right sm:pb-1">
+                  <span class="text-xs text-ash block">Total</span>
+                  <strong class="text-xl text-pink-200">${formatBRL(total)}</strong>
+                </div>
+                <button type="submit" class="btn-crimson px-6 py-3 text-sm">Reservar</button>
+              </form>
             </div>
-            <form onsubmit="submitPublicOrderForm(event, '${fid}')" class="space-y-2.5">
-              <input type="text" id="fJoiner-${fid}" required list="homeNamesDatalist" autocomplete="off" placeholder="Seu nome" value="${escapeHtml(myName)}" class="input-gothic w-full px-3.5 py-2.5 rounded-xl text-sm" />
-              <select id="fChoice-${fid}" class="input-gothic w-full px-3.5 py-2.5 rounded-xl text-sm">
-                ${opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}
-              </select>
-              <button type="submit" class="btn-crimson w-full py-3 text-sm">Reservar vaga</button>
-            </form>
           </article>`;
       }).join('');
+    }
+
+    function changeFormQty(formId, itemId, delta) {
+      const f = (window.state.publicForms || []).find(x => x.id === formId);
+      const it = formItems(f).find(x => x.id === itemId);
+      if (!f || !it) return;
+      const left = formItemLeft(f, it);
+      const qty = (window._formQty[formId] = window._formQty[formId] || {});
+      qty[itemId] = Math.max(0, Math.min((qty[itemId] || 0) + delta, left));
+      if (delta > 0 && qty[itemId] >= left && left !== Infinity) showToast(left === 0 ? 'Este item esgotou.' : `Só restam ${left} de ${it.name}.`, 'info');
+      renderPublicForms(true);
     }
 
     async function submitPublicOrderForm(e, formId) {
       e.preventDefault();
       const f = (window.state.publicForms || []).find(x => x.id === formId);
-      if (!f) return;
-      const raw = document.getElementById(`fJoiner-${formId}`).value.trim();
-      const choice = document.getElementById(`fChoice-${formId}`).value;
-      if (!raw || !choice) return;
+      if (!f || f.status === 'closed') { showToast('Este formulário já fechou.', 'error'); return; }
+      const raw = (window._formName[formId] ?? document.getElementById(`fJoiner-${formId}`)?.value ?? '').trim();
+      if (!raw) { showToast('Digite seu nome.', 'error'); return; }
       const found = resolvePortalSearch(raw);
       if (found.ambiguous) { showToast('Tem mais de uma pessoa com esse nome. Escolha o seu na lista que aparece enquanto você digita.', 'error'); return; }
       const joiner = found.handle;
+      const qty = window._formQty[formId] || {};
+      const lines = formItems(f).map(it => ({ it, q: qty[it.id] || 0 })).filter(x => x.q > 0);
+      if (!lines.length) { showToast('Escolha a quantidade de pelo menos um item (botão +).', 'error'); return; }
+      // Confere de novo: outra pessoa pode ter reservado agora mesmo
+      for (const { it, q } of lines) {
+        const left = formItemLeft(f, it);
+        if (q > left) {
+          qty[it.id] = left;
+          renderPublicForms(true);
+          showToast(left === 0 ? `${it.name} acabou de esgotar.` : `Só restam ${left} de ${it.name}. Ajustei a quantidade.`, 'error');
+          return;
+        }
+      }
+      const resumo = lines.map(({ it, q }) => `${q}× ${it.name} (${formatBRL(q * (parseFloat(it.price) || 0))})`).join('\n');
+      if (!confirm(`Reservar no nome de ${semArroba(joiner)}?\n\n${resumo}\n\nTotal: ${formatBRL(formTotal(f))}`)) return;
+      let seq = 0;
       try {
-        await window.fb.add('orders', {
-          joiner,
-          itemCode: choice,
-          cardDesc: f.title,
-          box: f.box,
-          era: f.era,
-          set: f.set,
-          itemPrice: parseFloat(f.unitPrice) || 0,
-          intlShipping: 0,
-          customsFee: 0,
-          itemPaid: false,
-          intlShippingPaid: true,
-          customsPaid: true,
-          dueItem: f.dueDate || '',
-          dueDate: ''
-        });
+        for (const { it, q } of lines) {
+          for (let k = 0; k < q; k++) {
+            await window.fb.add('orders', {
+              joiner,
+              itemCode: it.name,
+              cardDesc: f.title,
+              category: CATEGORY_BY_ID[f.category] ? f.category : 'photocard',
+              box: f.box || 'Caixa Geral',
+              era: f.era || 'Era Geral',
+              set: f.set || f.title,
+              itemPrice: parseFloat(it.price) || 0,
+              intlShipping: 0,
+              customsFee: 0,
+              itemPaid: false,
+              intlShippingPaid: true,
+              customsPaid: true,
+              dueItem: f.dueDate || '',
+              dueDate: '',
+              formId: f.id,
+              formItemId: it.id,
+              seq: seq++
+            });
+          }
+        }
       } catch (err) {
         console.error(err);
-        showToast('Não deu para reservar. Confira a internet e tente de novo.', 'error');
+        showToast('Não deu para reservar tudo. Confira a internet e veja no seu painel o que entrou.', 'error');
         return;
       }
-      showToast(`Vaga reservada: ${choice}!`, 'success');
+      window._formQty[formId] = {};
+      renderPublicForms(true);
+      showToast(`Reservado: ${lines.map(({ it, q }) => `${q}× ${it.name}`).join(', ')}! Os itens já estão no seu painel.`, 'success');
     }
 
     // ---- Admin: frete nacional ----
@@ -6351,35 +6570,212 @@
     function renderAdminFormsTab() {
       const list = document.getElementById('adminFormsList');
       if (!list) return;
-      const forms = window.state.publicForms || [];
+      const forms = (window.state.publicForms || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       list.innerHTML = forms.length === 0
-        ? '<p class="text-ash">Nenhum formulário publicado.</p>'
-        : forms.map(f => `
-          <div class="rounded-xl bg-black/40 border border-white/10 p-3 flex flex-wrap items-center justify-between gap-2">
-            <span><strong class="text-white">${escapeHtml(f.title)}</strong> · ${escapeHtml([f.box, f.era, f.set].filter(Boolean).join(' · '))} · ${formatBRL(f.unitPrice)}${f.dueDate ? ` · vence ${escapeHtml(formatDateBR(f.dueDate))}` : ''}<span class="block text-ash">Opções: ${escapeHtml(f.options || '')}</span></span>
-            <button type="button" onclick="deletePublicForm('${escapeHtml(f.id)}')" class="text-rose-300 hover:underline">Remover</button>
-          </div>`).join('');
+        ? '<p class="text-ash">Nenhum formulário ainda. Clique em "+ Novo formulário".</p>'
+        : forms.map(f => {
+          const fArg = encArg(f.id);
+          const items = formItems(f);
+          const cover = f.hasCover ? formImageUrl(formImageKey(f.id, 'cover')) : '';
+          const reservas = window.state.orders.filter(o => o.formId === f.id);
+          const totalReservado = reservas.reduce((acc, o) => acc + (parseFloat(o.itemPrice) || 0), 0);
+          const closed = f.status === 'closed';
+          return `
+            <div class="rounded-2xl bg-black/40 border ${closed ? 'border-white/10 opacity-80' : 'border-pink-400/25'} p-4 space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                  ${cover ? `<img src="${escapeHtml(cover)}" alt="" class="w-20 h-14 rounded-xl object-cover shrink-0" />` : ''}
+                  <div class="min-w-0">
+                    <strong class="text-white text-sm">${escapeHtml(f.title)}</strong>
+                    <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${closed ? 'bg-white/10 text-ash' : 'bg-emerald-500/15 text-emerald-300'}">${closed ? 'Fechado' : 'Aberto'}</span>
+                    <span class="block text-ash">${escapeHtml([f.box, f.era, f.set].filter(Boolean).join(' · '))}${f.dueDate ? ` · vence ${escapeHtml(formatDateBR(f.dueDate))}` : ''}</span>
+                    <span class="block text-pink-200 font-semibold">${reservas.length} reserva(s) · ${formatBRL(totalReservado)}</span>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="openFormBuilder(decodeURIComponent('${fArg}'))" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white">✏️ Editar</button>
+                  <button type="button" onclick="toggleFormStatus(decodeURIComponent('${fArg}'))" class="px-2.5 py-1 rounded-lg ${closed ? 'bg-emerald-600/70 text-white' : 'bg-amber-500/20 text-amber-100'}">${closed ? '↺ Reabrir' : '⏸ Fechar'}</button>
+                  <button type="button" onclick="deletePublicForm(decodeURIComponent('${fArg}'))" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300">Remover</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                ${items.map(it => {
+                  const sold = formItemSold(f.id, it.id);
+                  const limit = hasStockLimit(it);
+                  const left = formItemLeft(f, it);
+                  return `<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/5">
+                    <span class="truncate text-white">${escapeHtml(it.name)} <span class="text-ash">· ${formatBRL(it.price)}</span></span>
+                    <span class="shrink-0 ${limit && left === 0 ? 'text-rose-300 font-bold' : 'text-ash'}">${limit ? `${sold} de ${it.stock}${left === 0 ? ' · esgotado' : ` · restam ${left}`}` : `${sold} reservado(s)`}</span>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>`;
+        }).join('');
     }
 
-    async function createPublicForm(e) {
-      e.preventDefault();
-      await window.fb.add('publicForms', {
-        title: document.getElementById('formTitle').value.trim(),
-        box: document.getElementById('formBox').value.trim(),
-        era: document.getElementById('formEra').value.trim(),
-        set: document.getElementById('formSet').value.trim(),
-        unitPrice: parseFloat(document.getElementById('formUnitPrice').value) || 0,
-        dueDate: document.getElementById('formDueDate').value,
-        options: document.getElementById('formOptions').value.trim()
-      });
-      e.target.reset();
-      showToast('Formulário publicado!', 'success');
+    // ---- Montar / editar formulário ----
+    window._fbItems = [];
+    window._fbCover = { url: '', changed: false };
+    window._fbRemovedItemIds = [];
+    const newFormItemId = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+    window.openFormBuilder = function (formId = '') {
+      const f = formId ? (window.state.publicForms || []).find(x => x.id === formId) : null;
+      document.getElementById('formBuilderHeading').textContent = f ? `🛍️ Editar formulário · ${f.title}` : '🛍️ Novo formulário';
+      document.getElementById('fbFormId').value = f?.id || '';
+      document.getElementById('fbTitle').value = f?.title || '';
+      document.getElementById('fbDescription').value = f?.description || '';
+      document.getElementById('fbBox').value = f?.box || '';
+      document.getElementById('fbEra').value = f?.era || '';
+      document.getElementById('fbSet').value = f?.set || '';
+      document.getElementById('fbCategory').innerHTML = categoryOptionsHtml(CATEGORY_BY_ID[f?.category] ? f.category : 'photocard');
+      document.getElementById('fbDueDate').value = f?.dueDate || '';
+      window._fbRemovedItemIds = [];
+      window._fbCover = { url: f?.hasCover ? formImageUrl(formImageKey(f.id, 'cover')) : '', changed: false, had: Boolean(f?.hasCover) };
+      window._fbItems = f
+        ? formItems(f).map(it => ({ id: it.id, name: it.name, price: it.price, stock: hasStockLimit(it) ? it.stock : '', image: it.hasImage ? formImageUrl(formImageKey(f.id, it.id)) : '', had: Boolean(it.hasImage), changed: false }))
+        : [{ id: newFormItemId(), name: '', price: '', stock: '', image: '', had: false, changed: false }];
+      renderFormBuilder();
+      document.getElementById('formBuilderModal').classList.remove('hidden');
+      // Fotos que ainda estavam carregando: mostra quando chegarem
+      if (f) {
+        const pend = [];
+        if (f.hasCover && !window._fbCover.url) pend.push(window.fb.getFormImage(formImageKey(f.id, 'cover')).then(u => { if (!window._fbCover.changed) window._fbCover.url = u; }));
+        window._fbItems.forEach(it => { if (it.had && !it.image) pend.push(window.fb.getFormImage(formImageKey(f.id, it.id)).then(u => { if (!it.changed) it.image = u; })); });
+        if (pend.length) Promise.all(pend).then(renderFormBuilder).catch(() => {});
+      }
+    };
+
+    function renderFormBuilder() {
+      const c = window._fbCover;
+      document.getElementById('fbCoverBox').innerHTML = c.url
+        ? `<img src="${escapeHtml(c.url)}" alt="Capa" class="w-full max-h-48 object-cover" />`
+        : (c.had && !c.changed ? 'Carregando capa...' : 'Sem capa');
+      document.getElementById('fbItemsList').innerHTML = window._fbItems.map((it, i) => `
+        <div class="grid grid-cols-12 gap-2 items-center p-2 rounded-xl bg-black/30 border border-white/10">
+          <label class="col-span-3 sm:col-span-2 cursor-pointer" title="Escolher foto do item">
+            ${it.image
+              ? `<img src="${escapeHtml(it.image)}" alt="" class="w-full aspect-square object-cover rounded-lg" />`
+              : `<div class="w-full aspect-square rounded-lg bg-white/5 border border-dashed border-white/20 flex items-center justify-center text-center text-[10px] text-ash">${it.had && !it.changed ? '⏳' : '📷<br>Foto'}</div>`}
+            <input type="file" accept="image/*" onchange="pickFormItemImage(event, ${i})" class="hidden" />
+          </label>
+          <div class="col-span-9 sm:col-span-10 grid grid-cols-2 sm:grid-cols-12 gap-2">
+            <input type="text" value="${escapeHtml(it.name)}" oninput="window._fbItems[${i}].name = this.value" placeholder="Nome do item *" class="col-span-2 sm:col-span-5 input-gothic px-2.5 py-1.5 rounded-lg" />
+            <input type="number" step="0.01" min="0" value="${escapeHtml(String(it.price ?? ''))}" oninput="window._fbItems[${i}].price = this.value" placeholder="Valor R$ *" class="sm:col-span-3 input-gothic px-2.5 py-1.5 rounded-lg" />
+            <input type="number" step="1" min="0" value="${escapeHtml(String(it.stock ?? ''))}" oninput="window._fbItems[${i}].stock = this.value" placeholder="Qtd. (vazio = sem limite)" class="sm:col-span-3 input-gothic px-2.5 py-1.5 rounded-lg" />
+            <div class="col-span-2 sm:col-span-1 flex sm:justify-end gap-1">
+              ${it.image ? `<button type="button" onclick="removeFormItemImage(${i})" class="px-2 py-1 rounded-lg bg-white/5 text-ash hover:text-white" title="Tirar a foto">🖼️✕</button>` : ''}
+              <button type="button" onclick="removeFormBuilderItem(${i})" class="px-2 py-1 rounded-lg bg-rose-950 text-rose-300" title="Tirar este item">✕</button>
+            </div>
+          </div>
+        </div>`).join('') || '<p class="text-ash">Nenhum item. Clique em "+ Item".</p>';
     }
+    window.addFormBuilderItem = function () {
+      window._fbItems.push({ id: newFormItemId(), name: '', price: '', stock: '', image: '', had: false, changed: false });
+      renderFormBuilder();
+    };
+    window.removeFormBuilderItem = function (i) {
+      const it = window._fbItems[i];
+      if (!it) return;
+      if (it.name && !confirm(`Tirar "${it.name}" do formulário?\nAs reservas que já existem continuam no site.`)) return;
+      window._fbRemovedItemIds.push(it.id);
+      window._fbItems.splice(i, 1);
+      renderFormBuilder();
+    };
+    window.pickFormItemImage = async function (e, i) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file || !window._fbItems[i]) return;
+      const url = await compressImageToDataUrl(file, false, 700);
+      if (!url) { showToast('Não deu para ler esta foto.', 'error'); return; }
+      Object.assign(window._fbItems[i], { image: url, changed: true });
+      renderFormBuilder();
+    };
+    window.removeFormItemImage = function (i) {
+      if (!window._fbItems[i]) return;
+      Object.assign(window._fbItems[i], { image: '', changed: true });
+      renderFormBuilder();
+    };
+    window.pickFormCover = async function (e) {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      const url = await compressImageToDataUrl(file, false, 1200);
+      if (!url) { showToast('Não deu para ler esta foto.', 'error'); return; }
+      window._fbCover = { url, changed: true, had: window._fbCover.had };
+      renderFormBuilder();
+    };
+    window.removeFormCover = function () {
+      window._fbCover = { url: '', changed: true, had: window._fbCover.had };
+      renderFormBuilder();
+    };
+
+    async function saveFormBuilder(e) {
+      e.preventDefault();
+      const existingId = document.getElementById('fbFormId').value;
+      const existing = existingId ? (window.state.publicForms || []).find(x => x.id === existingId) : null;
+      const items = window._fbItems.filter(it => String(it.name || '').trim());
+      if (!items.length) { showToast('Coloque pelo menos um item com nome.', 'error'); return; }
+      const semValor = items.find(it => it.price === '' || isNaN(parseFloat(it.price)));
+      if (semValor) { showToast(`Coloque o valor de "${semValor.name}".`, 'error'); return; }
+      const id = existingId || window.fb.newId('publicForms');
+      const title = document.getElementById('fbTitle').value.trim();
+      const payload = {
+        title,
+        description: document.getElementById('fbDescription').value.trim(),
+        box: document.getElementById('fbBox').value.trim(),
+        era: document.getElementById('fbEra').value.trim(),
+        set: document.getElementById('fbSet').value.trim() || title,
+        category: document.getElementById('fbCategory').value || 'photocard',
+        dueDate: document.getElementById('fbDueDate').value,
+        status: existing?.status || 'open',
+        hasCover: Boolean(window._fbCover.url),
+        items: items.map(it => ({
+          id: it.id,
+          name: String(it.name).trim(),
+          price: centavos(parseFloat(it.price)),
+          stock: it.stock === '' || it.stock === null || it.stock === undefined ? null : Math.max(0, parseInt(it.stock) || 0),
+          hasImage: Boolean(it.image)
+        })),
+        updatedAt: Date.now()
+      };
+      if (!existing) payload.createdAt = Date.now();
+      showToast('Salvando o formulário e as fotos...', 'info');
+      try {
+        await window.fb.set('publicForms', id, payload);
+        if (window._fbCover.changed) await window.fb.setFormImage(formImageKey(id, 'cover'), window._fbCover.url);
+        for (const it of items) {
+          if (it.changed) await window.fb.setFormImage(formImageKey(id, it.id), it.image);
+        }
+        // Fotos dos itens que saíram do formulário
+        for (const rid of window._fbRemovedItemIds) {
+          try { await window.fb.setFormImage(formImageKey(id, rid), ''); } catch (err) { /* já não existia */ }
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para salvar tudo. Confira a internet e tente de novo.', 'error');
+        return;
+      }
+      closeModal('formBuilderModal');
+      showToast(existing ? 'Formulário atualizado!' : 'Formulário publicado! Ele já aparece na aba "Fazer pedido".', 'success');
+    }
+
+    window.toggleFormStatus = async function (id) {
+      const f = (window.state.publicForms || []).find(x => x.id === id);
+      if (!f) return;
+      const closing = f.status !== 'closed';
+      if (closing && !confirm(`Fechar o formulário "${f.title}"?\nEle some da aba "Fazer pedido". As reservas continuam, e dá para reabrir depois.`)) return;
+      await window.fb.update('publicForms', id, { status: closing ? 'closed' : 'open' });
+      showToast(closing ? 'Formulário fechado.' : 'Formulário reaberto.', 'info');
+    };
 
     async function deletePublicForm(id) {
       const f = (window.state.publicForms || []).find(x => x.id === id) || {};
-      if (!confirm(`Remover o formulário "${f.title || ''}"?\nAs vagas que já foram reservadas continuam no site.\n\nIsso não tem volta.`)) return;
+      if (!confirm(`Remover o formulário "${f.title || ''}"?\nAs reservas que já foram feitas continuam no site.\n\nIsso não tem volta.`)) return;
       await window.fb.del('publicForms', id);
+      // Apaga também a capa e as fotos dos itens
+      const keys = [formImageKey(id, 'cover'), ...formItems(f).map(it => formImageKey(id, it.id))];
+      for (const k of keys) { try { await window.fb.setFormImage(k, ''); } catch (err) { /* ok */ } }
       showToast('Formulário removido.', 'info');
     }
 
