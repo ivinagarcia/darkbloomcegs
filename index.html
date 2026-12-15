@@ -392,6 +392,8 @@
 
     /* Várias fotos por card: miniatura com contador, capa e galeria */
     .pc-thumb { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; flex: none; }
+    /* Card marcado na grade do Admin */
+    .tile-on { border-color: rgba(244, 114, 182, 0.85); box-shadow: 0 0 0 1px rgba(244, 114, 182, 0.5); }
     .pc-thumb img { display: block; width: 100%; }
     /* Álbum, doll, lightstick...: a foto aparece inteira, sem cortar no formato de photocard */
     .pc-thumb.is-merch img { object-fit: contain; }
@@ -574,7 +576,7 @@
       <!-- Histórico de Comprovantes do Joiner -->
       <div class="gothic-card rounded-3xl p-5 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-white">🧾 Meus Comprovantes Enviados</h3>
+          <h3 class="text-sm font-bold text-white">Meus Comprovantes Enviados</h3>
           <span id="homeProofsCount" class="text-xs text-ash">0 registros</span>
         </div>
         <div id="homeJoinerProofsList" class="space-y-2"></div>
@@ -616,7 +618,7 @@
     <!-- Fretes já pedidos pela participante -->
     <section class="gothic-card rounded-3xl p-5 sm:p-6 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg font-bold text-white">🚚 Meus fretes</h2>
+        <h2 class="text-lg font-bold text-white">Meus fretes</h2>
         <span id="freightMineCount" class="text-xs text-ash"></span>
       </div>
       <div id="joinerFreightList" class="space-y-3"></div>
@@ -625,7 +627,7 @@
     <!-- Pedido novo -->
     <section class="gothic-card rounded-3xl p-5 sm:p-6 space-y-4">
       <div class="border-b border-white/10 pb-3">
-        <h2 class="text-lg font-bold text-white">📐 Pedir cálculo do frete</h2>
+        <h2 class="text-lg font-bold text-white">Pedir cálculo do frete</h2>
         <p class="text-xs text-ash">Preencha uma vez só. CPF, telefone, e-mail e endereço ficam guardados só para a administração.</p>
       </div>
       <form id="freightRequestForm" onsubmit="submitFreightRequest(event)" class="space-y-4">
@@ -716,7 +718,7 @@
     </section>
 
     <section class="gothic-card rounded-3xl p-5 sm:p-6 space-y-4">
-      <h2 class="text-lg font-bold text-white">✍️ Nova mensagem</h2>
+      <h2 class="text-lg font-bold text-white">Nova mensagem</h2>
       <form id="ticketForm" onsubmit="submitTicket(event)" class="space-y-4 text-xs">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="ticketKindOptions">
           <label class="calc-option cursor-pointer"><input type="radio" name="ticketKind" value="duvida" checked class="accent-pink-500" /><span class="ml-2"><strong>❓ Dúvida</strong></span></label>
@@ -741,7 +743,7 @@
     </section>
 
     <section class="gothic-card rounded-3xl p-5 sm:p-6 space-y-3">
-      <h2 class="text-lg font-bold text-white">📬 Minhas mensagens</h2>
+      <h2 class="text-lg font-bold text-white">Minhas mensagens</h2>
       <div id="myTicketsList" class="space-y-3"></div>
     </section>
   </main>
@@ -800,16 +802,16 @@
 
     <!-- Navegação de Abas do Admin -->
     <div class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
-      <button type="button" id="tabBtn-orders" onclick="switchAdminTab('orders')" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold bg-crimson text-white">🃏 Pedidos &amp; Caixas</button>
-      <button type="button" id="tabBtn-leftovers" onclick="switchAdminTab('leftovers')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">✨ Sobras (<span id="adminLeftoversBadge">0</span>)</button>
-      <button type="button" id="tabBtn-joiners" onclick="switchAdminTab('joiners')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">👥 Joiners (<span id="joinersCountBadge">0</span>)</button>
-      <button type="button" id="tabBtn-proofs" onclick="switchAdminTab('proofs')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🧾 Comprovantes (<span id="pendingProofsBadge">0</span>)</button>
-      <button type="button" id="tabBtn-tickets" onclick="switchAdminTab('tickets')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">❓ Dúvidas (<span id="adminTicketsBadge">0</span>)</button>
-      <button type="button" id="tabBtn-shipping" onclick="switchAdminTab('shipping')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🚚 Frete nacional (<span id="adminShipBadge">0</span>)</button>
-      <button type="button" id="tabBtn-forms" onclick="switchAdminTab('forms')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">🛍️ Formulários</button>
-      <button type="button" id="tabBtn-feedbacks" onclick="switchAdminTab('feedbacks')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">💌 Feedbacks (<span id="adminFeedbacksBadge">0</span>)</button>
-      <button type="button" id="tabBtn-rules" onclick="switchAdminTab('rules')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">📖 Regras &amp; Tutoriais</button>
-      <button type="button" id="tabBtn-settings" onclick="switchAdminTab('settings')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">⚙️ Multa, Cotações &amp; Senha</button>
+      <button type="button" id="tabBtn-orders" onclick="switchAdminTab('orders')" class="admin-tab px-4 py-2 rounded-xl text-xs font-bold bg-crimson text-white">Pedidos &amp; Caixas</button>
+      <button type="button" id="tabBtn-leftovers" onclick="switchAdminTab('leftovers')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Sobras (<span id="adminLeftoversBadge">0</span>)</button>
+      <button type="button" id="tabBtn-joiners" onclick="switchAdminTab('joiners')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Joiners (<span id="joinersCountBadge">0</span>)</button>
+      <button type="button" id="tabBtn-proofs" onclick="switchAdminTab('proofs')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Comprovantes (<span id="pendingProofsBadge">0</span>)</button>
+      <button type="button" id="tabBtn-tickets" onclick="switchAdminTab('tickets')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Dúvidas (<span id="adminTicketsBadge">0</span>)</button>
+      <button type="button" id="tabBtn-shipping" onclick="switchAdminTab('shipping')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Frete nacional (<span id="adminShipBadge">0</span>)</button>
+      <button type="button" id="tabBtn-forms" onclick="switchAdminTab('forms')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Formulários</button>
+      <button type="button" id="tabBtn-feedbacks" onclick="switchAdminTab('feedbacks')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Feedbacks (<span id="adminFeedbacksBadge">0</span>)</button>
+      <button type="button" id="tabBtn-rules" onclick="switchAdminTab('rules')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Regras &amp; Tutoriais</button>
+      <button type="button" id="tabBtn-settings" onclick="switchAdminTab('settings')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Multa, Cotações &amp; Senha</button>
     </div>
 
     <!-- ABA 1: PEDIDOS & CAIXAS -->
@@ -872,7 +874,7 @@
     <section id="adminTab-leftovers" class="hidden space-y-4">
       <div class="gothic-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <h3 class="text-base font-bold text-white">✨ Sobras Disponíveis nas CEGs</h3>
+          <h3 class="text-base font-bold text-white">Sobras Disponíveis nas CEGs</h3>
           <p class="text-ash">Atribua rapidamente os photocards que sobraram assim que uma participante reservar.</p>
         </div>
         <div class="flex items-center gap-2">
@@ -888,7 +890,7 @@
       <div class="gothic-card rounded-3xl p-5 space-y-4 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
           <div>
-            <h3 class="text-base font-bold text-white">❓ Dúvidas e reclamações</h3>
+            <h3 class="text-base font-bold text-white">Dúvidas e reclamações</h3>
             <p class="text-ash">Mensagens das participantes. A resposta aparece para ela na aba Dúvidas do site.</p>
           </div>
           <select id="adminTicketFilter" onchange="renderAdminTicketsTab(true)" class="input-gothic px-3 py-2 text-xs">
@@ -906,7 +908,7 @@
     <section id="adminTab-shipping" class="hidden space-y-4">
       <div class="gothic-card rounded-3xl p-5 space-y-4 text-xs">
         <div class="border-b border-white/10 pb-3">
-          <h3 class="text-base font-bold text-white">🚚 Frete nacional</h3>
+          <h3 class="text-base font-bold text-white">Frete nacional</h3>
           <p class="text-ash">Pedidos de cálculo das participantes. Mande as opções de envio, acompanhe o pagamento e coloque o rastreio. O rastreio aparece no painel da participante.</p>
         </div>
         <div id="admFreightFilters" class="flex flex-wrap gap-2"></div>
@@ -920,7 +922,7 @@
       <div class="gothic-card rounded-3xl p-5 space-y-4 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-base font-bold text-white">🛍️ Formulários da aba "Fazer pedido"</h3>
+            <h3 class="text-base font-bold text-white">Formulários da aba "Fazer pedido"</h3>
             <p class="text-ash">Monte como no Google Forms: capa, itens com foto, valor e quantidade disponível. Conforme as participantes reservam, a quantidade vai sendo descontada sozinha, e cada reserva vira um item na lista da CEG.</p>
           </div>
           <button type="button" onclick="openFormBuilder()" class="btn-crimson px-4 py-2 text-xs shrink-0">+ Novo formulário</button>
@@ -934,7 +936,7 @@
       <div class="gothic-card rounded-3xl p-5 space-y-3 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-base font-bold text-white">👥 Participantes (Joiners)</h3>
+            <h3 class="text-base font-bold text-white">Participantes (Joiners)</h3>
             <p class="text-ash">Filtre quem está devendo, dê baixa nos pagamentos e edite a ficha de cada uma.</p>
           </div>
           <button type="button" onclick="openJoinerModal()" class="btn-crimson px-4 py-2 text-xs">+ Novo Joiner</button>
@@ -970,7 +972,7 @@
       <!-- Mesclar joiners: junta dois cadastros da mesma pessoa -->
       <div class="gothic-card rounded-3xl p-5 space-y-3 text-xs">
         <div>
-          <h3 class="text-sm font-bold text-white">🔗 Mesclar joiners</h3>
+          <h3 class="text-sm font-bold text-white">Mesclar joiners</h3>
           <p class="text-ash">Use quando a mesma pessoa aparece com dois nomes (ex.: "luna" e "luna_twice"). Tudo do primeiro nome passa para o segundo: cards, comprovantes, fretes, créditos e feedbacks.</p>
         </div>
         <div class="flex flex-col sm:flex-row sm:items-end gap-2.5">
@@ -994,7 +996,7 @@
     <section id="adminTab-proofs" class="hidden space-y-4">
       <div class="gothic-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <h3 class="text-base font-bold text-white">🧾 Conferência de Comprovantes PIX</h3>
+          <h3 class="text-base font-bold text-white">Conferência de Comprovantes PIX</h3>
           <p class="text-ash">Aprove comprovantes para quitar os itens automaticamente ou recuse com observação.</p>
         </div>
         <select id="adminProofStatusFilter" onchange="renderAdminProofsTab()" class="input-gothic px-3 py-2 text-xs">
@@ -1010,7 +1012,7 @@
     <!-- ABA 6: REGRAS DE MULTA & CONFIGURAÇÕES -->
     <section id="adminTab-settings" class="hidden max-w-2xl">
       <form onsubmit="saveAdminSettings(event)" class="gothic-card rounded-3xl p-6 space-y-4">
-        <h3 class="text-lg font-bold text-white">⚙️ Regras de Atraso, Multas e Segurança</h3>
+        <h3 class="text-lg font-bold text-white">Regras de Atraso, Multas e Segurança</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div>
             <label class="block text-ash mb-1">Chave PIX Oficial da CEG</label>
@@ -1044,7 +1046,7 @@
         </div>
         <div class="rounded-2xl bg-black/30 border border-sky-400/25 p-4 space-y-3 text-xs">
           <div>
-            <h4 class="text-sm font-bold text-white">🧮 Cotações das Calculadoras</h4>
+            <h4 class="text-sm font-bold text-white">Cotações das Calculadoras</h4>
             <p class="text-ash mt-0.5">Quando o dólar ou o iene mudarem, troque aqui e clique em Salvar. As calculadoras do site passam a usar os novos valores na hora.</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1077,7 +1079,7 @@
       <form onsubmit="saveAdminRulesContent(event)" class="gothic-card rounded-3xl p-6 space-y-5 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
           <div>
-            <h3 class="text-lg font-bold text-white">📖 Editor de Regras da CEG &amp; Tutoriais</h3>
+            <h3 class="text-lg font-bold text-white">Editor de Regras da CEG &amp; Tutoriais</h3>
             <p class="text-ash">O conteúdo salvo aqui fica visível para todas as participantes no botão <strong>Regras &amp; Tutoriais</strong> do topo.</p>
           </div>
           <button type="button" onclick="openPublicRulesModal()" class="btn-amethyst px-3.5 py-2 rounded-xl font-semibold text-white">👁️ Pré-visualizar como Joiner</button>
@@ -1108,7 +1110,7 @@
     <section id="adminTab-feedbacks" class="hidden space-y-4">
       <div class="gothic-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
-          <h3 class="text-base font-bold text-white">💌 Mural de Feedbacks das Participantes</h3>
+          <h3 class="text-base font-bold text-white">Mural de Feedbacks das Participantes</h3>
           <p class="text-ash">Cadastre feedbacks recebidos (ex.: prints de Instagram/WhatsApp) ou gerencie os depoimentos enviados pelos joiners.</p>
         </div>
         <div class="flex items-center gap-2">
@@ -1129,7 +1131,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div>
           <span class="text-[11px] uppercase tracking-widest text-purple-300 font-bold">Comunidade Dark Bloom</span>
-          <h3 class="text-lg font-bold text-white">💌 Feedbacks das Participantes</h3>
+          <h3 class="text-lg font-bold text-white">Feedbacks das Participantes</h3>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="openFeedbackFormModal(false)" class="btn-crimson px-4 py-2 rounded-xl font-bold text-white">✍️ Deixar meu Feedback</button>
@@ -1151,7 +1153,7 @@
   <div id="feedbackFormModal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <form onsubmit="saveFeedbackSubmit(event)" class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 id="feedbackFormHeading" class="text-base font-bold text-white">💌 Enviar Feedback</h3>
+        <h3 id="feedbackFormHeading" class="text-base font-bold text-white">Enviar Feedback</h3>
         <button type="button" onclick="closeModal('feedbackFormModal')" class="text-ash hover:text-white text-base">✕</button>
       </div>
       <input type="hidden" id="editFeedbackId" />
@@ -1204,7 +1206,7 @@
     <form onsubmit="saveSetGridRows(event)" class="gothic-card rounded-3xl max-w-3xl w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <div>
-          <h3 class="text-base font-bold text-white">🃏 Criar Set (Grade de Membros &amp; Sobras)</h3>
+          <h3 class="text-base font-bold text-white">Criar Set (Grade de Membros &amp; Sobras)</h3>
           <p class="text-ash">Adicione os membros e o nome de quem pegou. Linhas sem nome viram <strong class="text-amber-200">✨ Sobras</strong> automaticamente. Basta pôr <strong class="text-white">uma foto por membro</strong>: as outras linhas do mesmo membro usam a mesma foto.</p>
         </div>
         <button type="button" onclick="closeModal('setGridModal')" class="text-ash hover:text-white text-base">✕</button>
@@ -1302,7 +1304,7 @@
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <div>
           <span class="text-[11px] uppercase tracking-widest text-amber-300 font-bold">Vagas &amp; Cards Disponíveis</span>
-          <h3 class="text-lg font-bold text-white">✨ Sobras Disponíveis nas CEGs</h3>
+          <h3 class="text-lg font-bold text-white">Sobras Disponíveis nas CEGs</h3>
         </div>
         <button type="button" onclick="closeModal('publicLeftoversModal')" class="text-ash hover:text-white text-base">✕</button>
       </div>
@@ -1329,7 +1331,7 @@
   <div id="joinerModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="saveAdminJoiner(event)" class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 id="joinerModalHeading" class="text-base font-bold text-white">👥 Cadastrar / Editar Joiner</h3>
+        <h3 id="joinerModalHeading" class="text-base font-bold text-white">Cadastrar / Editar Joiner</h3>
         <button type="button" onclick="closeModal('joinerModal')" class="text-ash hover:text-white">✕</button>
       </div>
       <input type="hidden" id="editJoinerId" />
@@ -1455,7 +1457,7 @@
   <div id="boxModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="saveAdminBox(event)" class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 class="text-base font-bold text-white">📦 Configurar Caixa</h3>
+        <h3 class="text-base font-bold text-white">Configurar Caixa</h3>
         <button type="button" onclick="closeModal('boxModal')" class="text-ash hover:text-white">✕</button>
       </div>
       <input type="hidden" id="editBoxId" />
@@ -1491,7 +1493,7 @@
   <div id="setModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <form onsubmit="saveAdminSet(event)" class="gothic-card rounded-3xl max-w-lg w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 class="text-base font-bold text-white">🃏 Configurar Set (Fotos &amp; Descrição)</h3>
+        <h3 class="text-base font-bold text-white">Configurar Set (Fotos, Descrição &amp; Vencimentos)</h3>
         <button type="button" onclick="closeModal('setModal')" class="text-ash hover:text-white">✕</button>
       </div>
       <input type="hidden" id="editSetId" />
@@ -1523,6 +1525,19 @@
           <input type="file" id="setCoverFile" accept="image/*" class="input-gothic w-full px-2 py-1.5 rounded-xl" />
         </div>
       </div>
+      <!-- Vencimentos em lote: valem para os itens deste set -->
+      <div id="setDueBox" class="rounded-2xl bg-black/30 border border-white/10 p-3 space-y-2.5">
+        <div>
+          <strong class="text-white text-sm block">Vencimentos dos itens deste set</strong>
+          <p class="text-ash">Preencha só o que quer mudar. O que ficar em branco continua como está.</p>
+        </div>
+        <div id="setDueScope" class="space-y-1"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <label class="block"><span class="text-ash block mb-1">Vencimento do item</span><input type="date" id="setDueItem" class="input-gothic w-full px-2 py-1.5 rounded-xl" /><span id="setDueItemHint" class="text-[10px] text-ash block mt-0.5"></span></label>
+          <label class="block"><span class="text-ash block mb-1">Vencimento do frete</span><input type="date" id="setDueShip" class="input-gothic w-full px-2 py-1.5 rounded-xl" /><span id="setDueShipHint" class="text-[10px] text-ash block mt-0.5"></span></label>
+          <label class="block"><span class="text-ash block mb-1">Vencimento da taxa</span><input type="date" id="setDueTax" class="input-gothic w-full px-2 py-1.5 rounded-xl" /><span id="setDueTaxHint" class="text-[10px] text-ash block mt-0.5"></span></label>
+        </div>
+      </div>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal('setModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
         <button type="submit" class="btn-amethyst px-5 py-2 rounded-xl font-bold text-white">Salvar Set</button>
@@ -1536,7 +1551,7 @@
   <div id="bulkImportModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="gothic-card rounded-3xl max-w-2xl w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 class="text-base font-bold text-white">📥 Importar Planilha (CSV, Excel/Sheets ou Colar Linhas)</h3>
+        <h3 class="text-base font-bold text-white">Importar Planilha (CSV, Excel/Sheets ou Colar Linhas)</h3>
         <button type="button" onclick="closeModal('bulkImportModal')" class="text-ash hover:text-white">✕</button>
       </div>
 
@@ -1592,7 +1607,7 @@
   <div id="proofModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <form onsubmit="submitJoinerProof(event)" class="gothic-card rounded-3xl max-w-lg w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 class="text-base font-bold text-white">🧾 Enviar Comprovante PIX</h3>
+        <h3 class="text-base font-bold text-white">Enviar Comprovante PIX</h3>
         <button type="button" onclick="closeModal('proofModal')" class="text-ash hover:text-white">✕</button>
       </div>
       <div class="p-3 rounded-2xl bg-black/35 border border-pink-400/25 flex items-center justify-between gap-2">
@@ -1666,7 +1681,7 @@
   <div id="formBuilderModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <form onsubmit="saveFormBuilder(event)" class="gothic-card rounded-3xl max-w-3xl w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 id="formBuilderHeading" class="text-base font-bold text-white">🛍️ Novo formulário</h3>
+        <h3 id="formBuilderHeading" class="text-base font-bold text-white">Novo formulário</h3>
         <button type="button" onclick="closeModal('formBuilderModal')" class="text-ash hover:text-white text-base">✕</button>
       </div>
       <input type="hidden" id="fbFormId" />
@@ -1736,7 +1751,7 @@
   <div id="installModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 my-8 text-sm">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 class="text-base font-bold text-white">📲 Instalar no celular</h3>
+        <h3 class="text-base font-bold text-white">Instalar no celular</h3>
         <button type="button" onclick="closeModal('installModal')" class="text-ash hover:text-white">✕</button>
       </div>
       <div class="flex items-center gap-3">
@@ -1758,7 +1773,7 @@
   <div id="memberPhotosModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="gothic-card rounded-3xl max-w-lg w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 id="memberPhotosTitle" class="text-base font-bold text-white">📷 Fotos por membro</h3>
+        <h3 id="memberPhotosTitle" class="text-base font-bold text-white">Fotos por membro</h3>
         <button type="button" onclick="closeModal('memberPhotosModal')" class="text-ash hover:text-white">✕</button>
       </div>
       <p class="text-ash">Escolha uma foto para cada membro. Ela vale para todos os itens daquele membro neste set, de todas as participantes e das sobras.</p>
@@ -1776,7 +1791,7 @@
   <div id="joinerPayModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="gothic-card rounded-3xl max-w-3xl w-full p-4 sm:p-6 space-y-4 my-6 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3 gap-2">
-        <h3 id="joinerPayHeading" class="text-base font-bold text-white">💳 Dar baixa</h3>
+        <h3 id="joinerPayHeading" class="text-base font-bold text-white">Dar baixa</h3>
         <button type="button" onclick="closeModal('joinerPayModal')" class="text-ash hover:text-white text-base">✕</button>
       </div>
       <div id="joinerPayInfo" class="space-y-1"></div>
@@ -1818,7 +1833,7 @@
   <div id="creditModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 my-8 text-xs">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <h3 id="creditModalHeading" class="text-base font-bold text-white">💰 Créditos</h3>
+        <h3 id="creditModalHeading" class="text-base font-bold text-white">Créditos</h3>
         <button type="button" onclick="closeModal('creditModal')" class="text-ash hover:text-white">✕</button>
       </div>
       <div id="creditModalBalance"></div>
@@ -1846,7 +1861,7 @@
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <div>
           <span class="text-[11px] uppercase tracking-widest text-pink-300 font-bold">Central de Ajuda</span>
-          <h3 class="text-lg font-bold text-white">📖 Regras da CEG &amp; Tutoriais do Portal</h3>
+          <h3 class="text-lg font-bold text-white">Regras da CEG &amp; Tutoriais do Portal</h3>
         </div>
         <button type="button" onclick="closeModal('publicRulesModal')" class="text-ash hover:text-white text-base">✕</button>
       </div>
@@ -1875,7 +1890,7 @@
       <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
         <div>
           <span class="text-[11px] uppercase tracking-widest text-pink-300 font-bold">Calculadoras</span>
-          <h3 class="text-lg font-bold text-white">🧮 Quanto vai custar?</h3>
+          <h3 class="text-lg font-bold text-white">Quanto vai custar?</h3>
           <p class="text-ash text-[13px] mt-1">Escolha a loja, digite o valor do item e veja na hora o valor final em reais.</p>
         </div>
         <button type="button" onclick="closeModal('calcModal')" class="text-ash hover:text-white text-base" aria-label="Fechar">✕</button>
@@ -3321,7 +3336,7 @@
               <div class="box-head cursor-pointer" onclick="toggleJoinerBoxCard(decodeURIComponent('${encArg(boxName)}'))">
                 <div class="box-title">
                   <span class="text-pink-300 text-sm font-bold">${isExpanded ? '▾' : '▸'}</span>
-                  <h3 class="text-white">📦 ${escapeHtml(boxName)}</h3>
+                  <h3 class="text-white">${escapeHtml(boxName)}</h3>
                   <span class="tag tag-butter">${boxItems.length} ${boxItems.length === 1 ? 'item' : 'itens'}</span>
                   <span class="tag ${boxPending > 0.01 ? 'tag-lilac' : 'tag-butter'}">${boxPending > 0.01 ? `Pendente: ${formatBRL(boxPending)}` : 'Quitada ✓'}</span>
                 </div>
@@ -4688,7 +4703,7 @@
       const all = joinerPayCharges(jp);
       const open = all.filter(c => !c.paid);
       const fineOpen = open.reduce((acc, c) => acc + c.fine, 0);
-      document.getElementById('joinerPayHeading').textContent = `💳 Dar baixa · ${semArroba(jp.handle)}`;
+      document.getElementById('joinerPayHeading').textContent = `Dar baixa · ${semArroba(jp.handle)}`;
       const credit = creditBalance(jp.handle).available;
       const review = proofsInReview(jp.handle);
       document.getElementById('joinerPayInfo').innerHTML = `
@@ -4732,12 +4747,17 @@
                 <span class="text-ash">${charges.length} cobrança(s) · ${formatBRL(chargeTotal(charges))}</span>
               </label>
               ${[...items.values()].map(({ o, charges: cs }) => `
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl bg-white/5">
-                  <span class="min-w-0">
-                    <span class="text-white font-semibold">${escapeHtml(o.itemCode || 'Item')}</span>
-                    <span class="text-ash block sm:inline">${escapeHtml([o.era, o.set].filter(Boolean).join(' · '))}</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/5">
+                  <span class="flex items-center gap-2.5 flex-1 min-w-[200px]">
+                    ${orderThumbHtml(o, 'w-12 shrink-0', itemCategory(o) === 'photocard'
+                      ? `<div class="w-12 photocard-635x85-empty flex items-center justify-center text-[9px] text-ash shrink-0">sem foto</div>`
+                      : `<div class="w-12 photocard-635x85-empty flex items-center justify-center text-base shrink-0">${categoryInfo(o).icon}</div>`, true)}
+                    <span class="min-w-0">
+                      <span class="text-white font-semibold block">${escapeHtml(o.itemCode || 'Item')}</span>
+                      <span class="text-ash block">${escapeHtml([o.era, o.set].filter(Boolean).join(' · '))}</span>
+                    </span>
                   </span>
-                  <span class="flex flex-wrap gap-1.5 sm:justify-end shrink-0">
+                  <span class="flex flex-wrap gap-1.5 justify-end">
                     ${cs.map(c => `
                       <label class="flex items-center gap-1 px-2 py-1.5 rounded-lg cursor-pointer border ${jp.sel.has(c.key) ? 'bg-pink-500/25 border-pink-400/50 text-white' : 'bg-black/30 border-white/10 text-gray-200'}">
                         <input type="checkbox" ${jp.sel.has(c.key) ? 'checked' : ''} onchange="joinerPayToggle(decodeURIComponent('${encArg(c.key)}'), this.checked)" class="accent-pink-500" />
@@ -5090,9 +5110,10 @@
               ${boxStatusSelectHtml(boxName, meta)}
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              ${adminViewToggleHtml()}
               <button type="button" onclick="openBoxModalByName(decodeURIComponent('${enc}'))" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-xs text-white">✏️ Editar caixa</button>
               <button type="button" onclick="openSetGridModal({ box: decodeURIComponent('${enc}') })" class="px-2.5 py-1 rounded-lg bg-pink-500/15 hover:bg-pink-500/25 text-xs text-pink-100 font-semibold">+ Novo set nesta caixa</button>
-              ${boxIds.length ? `<button type="button" onclick="toggleSelectGroupOrders(${JSON.stringify(boxIds).replace(/"/g, '&quot;')})" class="px-2.5 py-1 rounded-lg ${allSel ? 'bg-rose-500/25 text-rose-100' : 'bg-white/5 text-purple-300'} hover:bg-white/10 text-xs hover:text-white">${allSel ? '☑️ Desmarcar todos desta Caixa' : 'Selecionar todos desta Caixa'}</button>` : ''}
+              ${selGroupHtml('box||' + boxName, boxIds, 'desta Caixa', 'px-2.5 py-1 text-xs')}
               ${all.length ? `<button type="button" onclick="deleteEntireBoxOrders(decodeURIComponent('${enc}'))" class="px-2.5 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-900 border border-rose-500/40 text-xs font-semibold text-rose-200">🗑️ Excluir toda esta Caixa (${all.length})</button>` : ''}
             </div>
           </div>
@@ -5129,18 +5150,18 @@
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             ${setToggleBtn(key, setName, `<span class="flex flex-wrap items-center gap-2">${sMeta?.imageUrl ? `<img src="${escapeHtml(sMeta.imageUrl)}" class="w-8 h-8 rounded object-cover" />` : ''}<strong class="text-white">🃏 Set: ${escapeHtml(setName)}</strong><span class="px-2 py-0.5 rounded-full bg-white/10 text-pink-100 font-semibold">${itemsLabel(setTotal)}</span>${rows.length !== setTotal ? `<span class="text-ash">(${rows.length} no filtro)</span>` : ''}</span>`)}
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-              ${setIds.length ? `<button type="button" onclick="toggleSelectGroupOrders(${JSON.stringify(setIds).replace(/"/g, '&quot;')})" class="px-2 py-0.5 rounded-lg ${setAllSel ? 'bg-rose-500/25 text-rose-100' : 'bg-white/5 text-purple-300'} hover:bg-white/10 hover:text-white text-[11px]">${setAllSel ? '☑️ Desmarcar todos deste Set' : 'Selecionar todos deste Set'}</button>` : ''}
+              ${selGroupHtml(key, setIds, 'deste Set', 'px-2 py-0.5 text-[11px]')}
               ${setIds.length ? `<button type="button" onclick="openMemberPhotos(${args})" class="px-2 py-0.5 rounded-lg bg-pink-500/15 hover:bg-pink-500/25 text-pink-100 text-[11px] font-semibold" title="Uma foto por membro, aplicada em todos os itens daquele membro">📷 Fotos por membro</button>` : ''}
               <button type="button" onclick="openNewOrderModal(null, { box: ${args.split(', ')[0]}, era: ${args.split(', ')[1]}, set: ${args.split(', ')[2]}, category: '${mainCat}' })" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 text-white text-[11px]">+ Item</button>
-              <button type="button" onclick="openSetModal(${escapeHtml(JSON.stringify({ box: boxName, era: eraName, name: setName, ...sMeta }))})" class="text-[11px] text-amber-300 hover:underline">Editar foto/descrição do set</button>
+              <button type="button" onclick="openSetModal(${escapeHtml(JSON.stringify({ box: boxName, era: eraName, name: setName, ...sMeta }))})" class="text-[11px] text-amber-300 hover:underline">Editar foto, descrição e vencimentos do set</button>
               ${!setIds.length && sMeta ? `<button type="button" onclick="confirmDel('sets', decodeURIComponent('${encArg(sMeta.id)}'))" class="text-[11px] text-rose-300 hover:underline">✕ Apagar set vazio</button>` : ''}
             </div>
           </div>
-          <div data-setbody class="${_collapsed().has(key) ? 'hidden' : ''} divide-y divide-white/5">
-            ${!rows.length ? '<p class="text-ash text-[11px] py-2">Set sem itens ainda. Use "+ Item".</p>' : ''}
-            ${visibleRows.map(adminOrderRowHtml).join('')}
+          <div data-setbody class="${_collapsed().has(key) ? 'hidden' : ''} ${adminView() === 'grid' ? 'grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-2.5 pt-1' : 'divide-y divide-white/5'}">
+            ${!rows.length ? '<p class="col-span-full text-ash text-[11px] py-2">Set sem itens ainda. Use "+ Item".</p>' : ''}
+            ${visibleRows.map(adminView() === 'grid' ? adminOrderTileHtml : adminOrderRowHtml).join('')}
             ${remainingCount > 0 ? `
-              <div class="pt-3 text-center">
+              <div class="col-span-full pt-3 text-center">
                 <button type="button" onclick="expandAdminSetLimit(decodeURIComponent('${encArg(limitKey)}'))" class="btn-amethyst px-4 py-1.5 rounded-xl text-xs font-semibold text-white">
                   Mostrar mais ${Math.min(60, remainingCount)} itens (restam ${remainingCount})
                 </button>
@@ -5203,6 +5224,75 @@
         </div>`;
     }
 
+    // ---- Ver os itens em Lista ou em Grade (a escolha fica guardada neste aparelho) ----
+    const ADMIN_VIEW_KEY = 'dbc_admin_view';
+    function adminView() {
+      try { return localStorage.getItem(ADMIN_VIEW_KEY) === 'grid' ? 'grid' : 'list'; } catch (e) { return 'list'; }
+    }
+    window.setAdminView = function (v) {
+      try { localStorage.setItem(ADMIN_VIEW_KEY, v === 'grid' ? 'grid' : 'list'); } catch (e) { /* sem espaço: segue na lista */ }
+      renderAdminOrdersTab(true);
+    };
+    function adminViewToggleHtml() {
+      const cur = adminView();
+      const btn = (v, label) => `<button type="button" onclick="setAdminView('${v}')" aria-pressed="${cur === v}" class="px-3 py-1 rounded-md text-xs ${cur === v ? 'bg-pink-500/35 text-white font-bold' : 'text-ash hover:text-white'}">${label}</button>`;
+      return `<span class="inline-flex items-center rounded-lg bg-black/40 border border-white/10 p-0.5" title="Como mostrar os itens">${btn('list', 'Lista')}${btn('grid', 'Grade')}</span>`;
+    }
+
+    // Card marcado na grade ganha borda rosa
+    window.markTile = function (input) {
+      const tile = input.closest('[data-tile]');
+      if (!tile) return;
+      tile.classList.toggle('tile-on', input.checked);
+      tile.classList.toggle('border-white/10', !input.checked);
+    };
+
+    // Um item na grade: foto grande, nome, quem pegou e o que falta pagar
+    function adminOrderTileHtml(r) {
+      const checked = window.state.selectedOrderIds.has(r.id);
+      const fb = getOrderPendingBreakdown(r);
+      const cat = itemCategory(r);
+      const left = isLeftoverOrder(r);
+      const id = encArg(r.id);
+      // Toque no botão para trocar entre pago e em aberto
+      const parts = [
+        ['itemPaid', 'Item', r.itemPrice, fb.itemLate, fb.itemFine],
+        ['intlShippingPaid', 'Frete', r.intlShipping, fb.shipLate, fb.shipFine],
+        ['customsPaid', 'Taxa', r.customsFee, fb.taxLate, fb.taxFine]
+      ].filter(([, , v]) => (parseFloat(v) || 0) > 0);
+      const payBtns = parts.map(([field, label, v, late, fine]) => {
+        const paid = Boolean(r[field]);
+        const tip = `${label} ${formatBRL(v)}${!paid && fine > 0 ? ` + ${formatBRL(fine)} de multa` : ''} · ${paid ? 'pago (toque para voltar a em aberto)' : 'em aberto (toque para marcar pago)'}`;
+        return `<button type="button" onclick="window.fb.update('orders', decodeURIComponent('${id}'), { ${field}: ${!paid} })" title="${escapeHtml(tip)}" class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${paid ? 'bg-emerald-600/75 text-white' : late ? 'bg-rose-900/80 text-rose-100 border border-rose-400/40' : 'bg-white/10 text-gray-200'}">${paid ? '✓ ' : ''}${label}</button>`;
+      }).join('');
+      const status = left
+        ? '<span class="text-amber-200">Sobra disponível</span>'
+        : fb.pending > 0.01
+          ? `<span class="${fb.isOverdue ? 'text-rose-300 font-semibold' : 'text-ash'}">Falta ${formatBRL(fb.pending)}${fb.isOverdue ? ' · atrasado' : ''}</span>`
+          : (parts.length ? '<span class="text-emerald-300">Quitado ✓</span>' : '<span class="text-ash">Sem valor</span>');
+      return `
+        <div data-tile class="relative rounded-xl bg-black/30 border p-2 flex flex-col gap-1.5 text-[11px] min-w-0 ${checked ? 'tile-on' : 'border-white/10'}">
+          <label class="absolute top-1 left-1 z-10 rounded-md bg-black/75 p-1 cursor-pointer" title="Marcar este card">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSingleOrderSelect(decodeURIComponent('${id}'), this.checked); markTile(this)" class="accent-rose-500 w-4 h-4 block" />
+          </label>
+          ${orderThumbHtml(r, 'w-full', `<div class="w-full photocard-635x85-empty flex items-center justify-center text-ash ${cat === 'photocard' ? 'text-[10px]' : 'text-2xl'}">${cat === 'photocard' ? 'sem foto' : CATEGORY_BY_ID[cat].icon}</div>`, true)}
+          <div class="min-w-0 ${getOrderPhotoCount(r) > 1 ? 'mt-1.5' : ''}">
+            <strong class="text-white block truncate" title="${escapeHtml(r.itemCode || '')}">${escapeHtml(r.itemCode || 'Item')}</strong>
+            <span class="${left ? 'text-amber-300' : 'text-pink-300'} font-semibold block truncate">${left ? 'SOBRA' : escapeHtml(semArroba(r.joiner))}</span>
+            <span class="block text-[10px]">${status}</span>
+          </div>
+          ${payBtns ? `<div class="flex flex-wrap gap-1">${payBtns}</div>` : ''}
+          <div class="flex items-center gap-1 mt-auto pt-1 border-t border-white/5">
+            <label class="cursor-pointer px-1.5 py-0.5 rounded bg-pink-950/80 hover:bg-pink-900 text-pink-200 border border-pink-400/35 text-[10px]" title="Adicionar fotos (até ${MAX_FOTOS_POR_CARD})">
+              📷+
+              <input type="file" accept="image/*" multiple onchange="uploadSingleItemPhotocard(event, decodeURIComponent('${id}'))" class="hidden" />
+            </label>
+            <button type="button" onclick="openNewOrderModal(${escapeHtml(JSON.stringify(r))})" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px]" title="Editar item">✏️</button>
+            <button type="button" onclick="confirmDel('orders', decodeURIComponent('${id}'))" class="ml-auto px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 text-[10px]" title="Apagar item">✕</button>
+          </div>
+        </div>`;
+    }
+
     // ---- Fotos por membro: uma foto vale para todos os itens daquele membro no set ----
     window.openMemberPhotos = function (box, era, set) {
       window._mpSet = { box, era, set };
@@ -5226,7 +5316,7 @@
       if (!s) return;
       const groups = memberPhotoGroups();
       window._mpGroups = groups;
-      document.getElementById('memberPhotosTitle').textContent = `📷 Fotos por membro · ${s.set}`;
+      document.getElementById('memberPhotosTitle').textContent = `Fotos por membro · ${s.set}`;
       document.getElementById('memberPhotosList').innerHTML = groups.length ? groups.map((g, i) => {
         const withPhoto = g.orders.find(o => getOrderPhotoCount(o) > 0);
         const people = g.orders.map(o => isLeftoverOrder(o) ? 'sobra' : semArroba(o.joiner));
@@ -5289,7 +5379,38 @@
       if (checked) window.state.selectedOrderIds.add(id);
       else window.state.selectedOrderIds.delete(id);
       updateBulkToolbarUI();
+      refreshSelGroups();
     }
+
+    // Botões "Selecionar todos" e "Desmarcar todos" de cada set e caixa.
+    // "Desmarcar" aparece assim que houver um card marcado, não só quando todos estão.
+    window._selGroups = {};
+    function selGroupHtml(key, ids, where, size) {
+      window._selGroups[key] = { ids, where, size };
+      return `<span data-selgroup="${escapeHtml(key)}" class="inline-flex flex-wrap items-center gap-1.5">${selGroupInner(key)}</span>`;
+    }
+    function selGroupInner(key) {
+      const g = window._selGroups[key];
+      if (!g || !g.ids.length) return '';
+      const n = g.ids.filter(id => window.state.selectedOrderIds.has(id)).length;
+      const k = encArg(key);
+      const sel = n < g.ids.length
+        ? `<button type="button" onclick="selectOrderGroup(decodeURIComponent('${k}'), true)" class="${g.size} rounded-lg bg-white/5 text-purple-300 hover:bg-white/10 hover:text-white">Selecionar todos ${g.where}</button>`
+        : '';
+      const unsel = n > 0
+        ? `<button type="button" onclick="selectOrderGroup(decodeURIComponent('${k}'), false)" class="${g.size} rounded-lg bg-rose-500/25 text-rose-100 hover:bg-rose-500/35 font-semibold">Desmarcar todos ${g.where} (${n})</button>`
+        : '';
+      return sel + unsel;
+    }
+    function refreshSelGroups() {
+      document.querySelectorAll('[data-selgroup]').forEach(el => { el.innerHTML = selGroupInner(el.dataset.selgroup); });
+    }
+    window.selectOrderGroup = function (key, on) {
+      const g = window._selGroups[key];
+      if (!g) return;
+      g.ids.forEach(id => { if (on) window.state.selectedOrderIds.add(id); else window.state.selectedOrderIds.delete(id); });
+      renderAdminOrdersTab(true);
+    };
 
     function toggleSelectGroupOrders(ids) {
       const allSelected = ids.every(id => window.state.selectedOrderIds.has(id));
@@ -5587,11 +5708,89 @@
       document.getElementById('setDescInput').value = setObj?.description || '';
       document.getElementById('setImageFile').value = '';
       document.getElementById('setCoverFile').value = '';
+      // Guarda qual set foi aberto: os vencimentos valem para os itens dele, mesmo se o nome for mudado no campo
+      window._setDue = { box: setObj?.box || '', era: setObj?.era || '', name: setObj?.name || '', scope: null };
+      ['setDueItem', 'setDueShip', 'setDueTax'].forEach(i => { document.getElementById(i).value = ''; });
+      renderSetDueSection();
       document.getElementById('setModal').classList.remove('hidden');
+    }
+
+    // ---- Vencimentos em lote dentro da janela do set ----
+    const SET_DUE_FIELDS = [['item', 'setDueItem', 'Item'], ['ship', 'setDueShip', 'Frete'], ['tax', 'setDueTax', 'Taxa']];
+    function setDueAllOrders() {
+      const s = window._setDue;
+      if (!s || !s.name) return [];
+      return window.state.orders.filter(o => (o.box || 'Caixa Geral') === (s.box || 'Caixa Geral')
+        && (o.era || 'Era Geral') === (s.era || 'Era Geral') && (o.set || 'Set Geral') === s.name);
+    }
+    function setDueTargets() {
+      const all = setDueAllOrders();
+      if (window._setDue?.scope !== 'marked') return all;
+      return all.filter(o => window.state.selectedOrderIds.has(o.id));
+    }
+    window.setDueScope = function (v) {
+      window._setDue.scope = v;
+      renderSetDueSection();
+    };
+    function renderSetDueSection() {
+      const s = window._setDue;
+      const all = setDueAllOrders();
+      const marked = all.filter(o => window.state.selectedOrderIds.has(o.id));
+      // Se há itens marcados neste set, já começa valendo só para eles
+      if (s.scope === null) s.scope = marked.length ? 'marked' : 'all';
+      if (!marked.length) s.scope = 'all';
+      const scopeEl = document.getElementById('setDueScope');
+      const off = !all.length;
+      SET_DUE_FIELDS.forEach(([, id]) => { document.getElementById(id).disabled = off; });
+      if (off) {
+        scopeEl.innerHTML = `<p class="text-amber-200">${s.name ? 'Este set ainda não tem itens.' : 'Depois que o set tiver itens, os vencimentos podem ser mudados aqui.'}</p>`;
+        SET_DUE_FIELDS.forEach(([, id]) => { document.getElementById(id + 'Hint').textContent = ''; });
+        return;
+      }
+      const opt = (v, label) => `<label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="setDueScopeRadio" value="${v}" ${s.scope === v ? 'checked' : ''} onchange="setDueScope('${v}')" class="accent-pink-500" /><span class="text-white">${label}</span></label>`;
+      scopeEl.innerHTML = `<span class="text-ash block">Aplicar em:</span>`
+        + opt('all', `Todos os ${all.length} ${all.length === 1 ? 'item' : 'itens'} do set`)
+        + (marked.length ? opt('marked', `Só ${marked.length === 1 ? 'o item marcado' : `os ${marked.length} itens marcados`}`) : '');
+      // Mostra o vencimento que os itens têm hoje
+      const targets = setDueTargets();
+      SET_DUE_FIELDS.forEach(([k, id]) => {
+        const vals = [...new Set(targets.map(o => getDues(o)[k] || ''))];
+        const filled = vals.filter(Boolean);
+        let txt;
+        if (vals.length === 1) txt = filled.length ? `Hoje: ${formatDateBR(filled[0])}` : 'Hoje: sem vencimento';
+        else txt = `Hoje: ${filled.length} ${filled.length === 1 ? 'data' : 'datas diferentes'}${vals.includes('') ? ' e alguns sem vencimento' : ''}`;
+        document.getElementById(id + 'Hint').textContent = txt;
+      });
+    }
+    // Grava os vencimentos preenchidos. Devolve quantos itens mudaram, ou null se a pessoa cancelou.
+    async function applySetDues() {
+      const vals = {};
+      SET_DUE_FIELDS.forEach(([k, id]) => { const v = document.getElementById(id).value; if (v) vals[k] = v; });
+      if (!Object.keys(vals).length) return 0;
+      const targets = setDueTargets();
+      const patches = [];
+      targets.forEach(o => {
+        const d = getDues(o);
+        const nd = { ...d, ...vals };
+        if (nd.item !== d.item || nd.ship !== d.ship || nd.tax !== d.tax || o.dueDate) {
+          patches.push([o.id, { dueItem: nd.item, dueShipping: nd.ship, dueCustoms: nd.tax, dueDate: '' }]);
+        }
+      });
+      if (!patches.length) return 0;
+      const lines = SET_DUE_FIELDS.filter(([k]) => vals[k]).map(([k, , l]) => `${l}: ${formatDateBR(vals[k])}`).join('\n');
+      const quem = window._setDue.scope === 'marked' ? 'marcado(s) do set' : 'do set';
+      if (!confirm(`Mudar o vencimento de ${patches.length} item(ns) ${quem} "${window._setDue.name}"?\n\n${lines}`)) return null;
+      for (let i = 0; i < patches.length; i += 25) {
+        await Promise.all(patches.slice(i, i + 25).map(([oid, p]) => window.fb.update('orders', oid, p)));
+      }
+      return patches.length;
     }
 
     async function saveAdminSet(e) {
       e.preventDefault();
+      // Primeiro os vencimentos: se a pessoa cancelar, nada é salvo e a janela continua aberta
+      const duesChanged = await applySetDues();
+      if (duesChanged === null) return;
       const id = document.getElementById('editSetId').value;
       const existing = id ? window.state.setsMeta.find(s => s.id === id) : null;
       const imgFile = document.getElementById('setImageFile').files?.[0];
@@ -5615,7 +5814,7 @@
         await window.fb.add('boxes', { name: payload.box, status: 'em andamento', notes: '' });
       }
       closeModal('setModal');
-      showToast('Set salvo com sucesso!', 'success');
+      showToast(duesChanged ? `Set salvo. Vencimento mudado em ${duesChanged} item(ns).` : 'Set salvo com sucesso!', 'success');
     }
 
     function renderAdminCatalogTab() {
@@ -5863,8 +6062,8 @@
 
     function openFeedbackFormModal(isAdmin = false, fbObj = null) {
       document.getElementById('feedbackFormHeading').textContent = fbObj
-        ? '✏️ Editar Feedback'
-        : isAdmin ? '💌 Cadastrar Feedback (Admin)' : '✍️ Deixar meu Feedback';
+        ? 'Editar Feedback'
+        : isAdmin ? 'Cadastrar Feedback (Admin)' : 'Deixar meu Feedback';
       document.getElementById('editFeedbackId').value = fbObj?.id || '';
       document.getElementById('feedbackIsAdminSource').value = isAdmin ? '1' : '0';
       document.getElementById('fbAuthorInput').value = fbObj
@@ -6245,6 +6444,9 @@
       // Janela de créditos aberta: atualiza saldo e histórico na hora
       const creditModalEl = document.getElementById('creditModal');
       if (creditModalEl && !creditModalEl.classList.contains('hidden')) renderCreditModal();
+      // Janela de dar baixa aberta: atualiza valores e fotos que acabaram de chegar
+      const payModalEl = document.getElementById('joinerPayModal');
+      if (payModalEl && !payModalEl.classList.contains('hidden') && window.state.isAdminAuthenticated) renderJoinerPayModal();
     };
 
     // -----------------------------------------------------------------------
@@ -6451,7 +6653,7 @@
         home.innerHTML = !handle ? '' : `
           <section class="gothic-card rounded-3xl p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-white">🚚 Meu frete nacional</h3>
+              <h3 class="text-sm font-bold text-white">Meu frete nacional</h3>
               <button type="button" onclick="navigateTo('shipping')" class="px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-400/35 text-orange-200 text-xs font-semibold hover:text-white">${shown.length ? 'Pedir outro frete →' : 'Pedir cálculo do frete →'}</button>
             </div>
             ${(shown.length + legacy.length)
@@ -7118,7 +7320,7 @@
     function renderCreditModal() {
       const handle = window.state.creditModalJoiner;
       if (!handle) return;
-      document.getElementById('creditModalHeading').textContent = `💰 Créditos · ${semArroba(handle)}`;
+      document.getElementById('creditModalHeading').textContent = `Créditos · ${semArroba(handle)}`;
       const bal = creditBalance(handle);
       document.getElementById('creditModalBalance').innerHTML = `
         <div class="rounded-2xl p-3 bg-emerald-950/25 border border-emerald-500/30">
@@ -7206,7 +7408,7 @@
 
     window.openFormBuilder = function (formId = '') {
       const f = formId ? (window.state.publicForms || []).find(x => x.id === formId) : null;
-      document.getElementById('formBuilderHeading').textContent = f ? `🛍️ Editar formulário · ${f.title}` : '🛍️ Novo formulário';
+      document.getElementById('formBuilderHeading').textContent = f ? `Editar formulário · ${f.title}` : 'Novo formulário';
       document.getElementById('fbFormId').value = f?.id || '';
       document.getElementById('fbTitle').value = f?.title || '';
       document.getElementById('fbDescription').value = f?.description || '';
