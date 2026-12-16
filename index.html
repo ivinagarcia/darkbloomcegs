@@ -61,7 +61,25 @@
       --holo: linear-gradient(125deg, #FF79B0 0%, #B983FF 36%, #6EE7F9 68%, #FFD875 100%);
     }
 
+    /* Aviso "Atualizando seus dados…" (embaixo, no meio, acima de tudo menos das janelas) */
+    .sync-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 45;
+      display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 24px); width: max-content;
+      padding: 8px 12px; border-radius: 18px; font-size: 12px; font-weight: 600; line-height: 1.3;
+      background: rgba(18, 12, 28, .94); border: 1px solid rgba(255, 156, 196, .35); color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+    .sync-pill.hidden { display: none; }
+    .sync-pill.is-warn { border-color: rgba(251, 191, 36, .55); }
+    .sync-pill.is-ok { border-color: rgba(52, 211, 153, .55); }
+    .sync-pill .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: #FF79B0; animation: syncspin .8s linear infinite; flex-shrink: 0; }
+    .sync-pill button { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: #FF4F87; color: #fff; font-weight: 700; }
+    @keyframes syncspin { to { transform: rotate(360deg); } }
+
+    /* Janela que nunca passa do tamanho da tela (no celular, a altura visível muda com a barra do navegador) */
+    .sheet-modal { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+    @media (min-width: 640px) { .sheet-modal { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); } }
+
     body {
+      /* Nada empurra a página para os lados no celular (a tela não fica "solta" ao arrastar) */
+      overflow-x: hidden;
       background-color: var(--bg);
       color: var(--ink);
       font-family: 'Plus Jakarta Sans', sans-serif;
@@ -194,6 +212,36 @@
     .fine-detail ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; }
     .fine-detail li { display: flex; justify-content: space-between; gap: 10px; }
     .fine-detail li b { color: #ffd6e5; white-space: nowrap; }
+
+    /* Abas da participante: "Por caixa" e "Todas as compras em grade" */
+    .home-view-tabs { display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: rgba(0,0,0,.3); border: 1px solid var(--line-hi); width: fit-content; max-width: 100%; }
+    .home-view-tabs button { padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--ink-dim); white-space: nowrap; }
+    .home-view-tabs button:hover { color: #fff; }
+    .home-view-tabs button[aria-selected="true"] { background: var(--pink); color: #160711; }
+    @media (max-width: 420px) { .home-view-tabs { width: 100%; } .home-view-tabs button { flex: 1; padding: 8px 8px; white-space: normal; line-height: 1.2; } }
+
+    /* Card da grade de compras da participante */
+    .buy-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px; border-radius: 16px; background: var(--surface-hi); border: 1px solid rgba(255,255,255,.08); }
+    .buy-tile .pc-thumb, .buy-tile .set-cover { width: 100%; }
+    .buy-tile .set-cover { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
+    .buy-tile .set-cover img { display: block; width: 100%; }
+    .buy-tile .set-cover-tag { position: absolute; left: 6px; top: 6px; font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; pointer-events: none; }
+    /* Sobras: foto do set no lugar da foto do card (miniatura pequena, etiqueta embaixo) */
+    .leftover-set-cover { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; flex-shrink: 0; }
+    .leftover-set-cover img { display: block; width: 100%; }
+    .leftover-set-cover span { position: absolute; left: 2px; right: 2px; bottom: 3px; font-size: 8.5px; line-height: 1.2; font-weight: 800; padding: 1px 2px; border-radius: 999px; background: rgba(0,0,0,.75); color: #fff; text-align: center; pointer-events: none; }
+    .buy-tile strong { font-family: var(--display); font-size: 14px; font-weight: 700; color: #fff; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .buy-tile .meta { font-size: 11.5px; color: var(--ink-dim); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .where-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; width: fit-content; max-width: 100%; }
+    .where-chip i { width: 6px; height: 6px; border-radius: 999px; background: currentColor; flex: none; }
+    .where-buying { background: rgba(185,131,255,.14); color: #D8BEFF; border: 1px solid rgba(185,131,255,.3); }
+    .where-warehouse { background: rgba(255,216,117,.13); color: var(--butter); border: 1px solid rgba(255,216,117,.3); }
+    .where-transit { background: rgba(56,189,248,.13); color: #9BDCFB; border: 1px solid rgba(56,189,248,.32); }
+    .where-arrived { background: rgba(61,227,165,.12); color: var(--mint); border: 1px solid rgba(61,227,165,.3); }
+    .buy-pay { font-size: 11.5px; font-weight: 700; }
+    .buy-pay.is-due { color: var(--pink-soft); }
+    .buy-pay.is-paid { color: var(--mint); }
+    .buy-pay small { display: block; font-weight: 600; color: #ff8fb3; }
 
     /* Barra de filtros */
     .toolbar select { padding: 9px 12px; font-size: 12.5px; font-weight: 600; border-radius: 12px; }
@@ -439,6 +487,8 @@
 
   <!-- Toast de Feedback (sem alert()) -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+  <!-- Aviso de atualização: aparece enquanto a tela mostra a cópia guardada no aparelho -->
+  <div id="syncPill" class="sync-pill hidden" role="status" aria-live="polite"></div>
 
   <!-- ===================================================================== -->
   <!-- BARRA SUPERIOR                                                        -->
@@ -569,9 +619,15 @@
       <!-- Frete nacional: pedidos, escolha, pagamento e rastreio -->
       <div id="homeFreightCard"></div>
 
+      <!-- Duas formas de ver os itens: por caixa (com pagamentos) ou todas as compras em grade -->
+      <div class="home-view-tabs" role="tablist" aria-label="Como ver os seus itens">
+        <button type="button" id="homeTabBoxes" role="tab" aria-selected="true" onclick="setHomeItemsView('boxes')">Por caixa</button>
+        <button type="button" id="homeTabGrid" role="tab" aria-selected="false" onclick="setHomeItemsView('grid')">Todas as compras em grade</button>
+      </div>
+
       <!-- Barra de filtros e botão de comprovante -->
       <div class="gothic-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 toolbar">
-        <div class="flex flex-wrap items-center gap-2 flex-1">
+        <div id="homeBoxFilters" class="flex flex-wrap items-center gap-2 flex-1">
           <input type="search" id="homeSearchBoxInput" oninput="renderHomeJoinerView()" placeholder="Buscar caixa..." class="input-gothic px-3 py-2 text-xs min-w-[150px]" />
           <select id="homeFilterBox" onchange="onHomeBoxFilterChange()" class="input-gothic"><option value="">Todas as Caixas</option></select>
           <select id="homeFilterEra" onchange="onHomeEraFilterChange()" class="input-gothic"><option value="">Todas as Eras</option></select>
@@ -582,7 +638,24 @@
             <option value="paid">Quitados</option>
           </select>
         </div>
-        <div class="flex flex-wrap gap-2 shrink-0">
+        <!-- Filtros da grade: tipo de item, caixa e onde o item está -->
+        <div id="homeGridFilters" class="hidden flex-1 min-w-0">
+          <div class="grid grid-cols-1 min-[480px]:grid-cols-3 gap-2">
+            <label class="block min-w-0">
+              <span class="text-[11px] uppercase tracking-wider text-pink-300 font-bold block mb-1">Tipo de item</span>
+              <select id="homeGridType" onchange="renderHomeGrid()" class="input-gothic w-full"></select>
+            </label>
+            <label class="block min-w-0">
+              <span class="text-[11px] uppercase tracking-wider text-pink-300 font-bold block mb-1">Caixa</span>
+              <select id="homeGridBox" onchange="renderHomeGrid()" class="input-gothic w-full"></select>
+            </label>
+            <label class="block min-w-0">
+              <span class="text-[11px] uppercase tracking-wider text-pink-300 font-bold block mb-1">Onde está</span>
+              <select id="homeGridWhere" onchange="renderHomeGrid()" class="input-gothic w-full"></select>
+            </label>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 max-w-full">
           <button type="button" onclick="openHelpFor()" class="px-4 py-2 rounded-full text-xs font-semibold text-cyan-200 bg-cyan-500/10 border border-cyan-400/35 hover:border-cyan-400/70 hover:text-white">
             ❓ Dúvida ou item sem baixa
           </button>
@@ -594,6 +667,12 @@
 
       <!-- Caixas expansíveis -> Eras -> Sets -> Photocards -->
       <div id="homeHierarchyContainer" class="space-y-4"></div>
+
+      <!-- Todas as compras em grade (aba "Todas as compras em grade") -->
+      <div id="homeGridView" class="hidden space-y-3">
+        <p id="homeGridSummary" class="text-xs text-ash"></p>
+        <div id="homeGridContainer" class="grid grid-cols-2 min-[520px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+      </div>
 
       <!-- Histórico de Comprovantes do Joiner -->
       <div class="gothic-card rounded-3xl p-5 space-y-3">
@@ -1356,28 +1435,32 @@
   <!-- ===================================================================== -->
   <!-- MODAL: SOBRAS DISPONÍVEIS (PORTAL PÚBLICO)                            -->
   <!-- ===================================================================== -->
-  <div id="publicLeftoversModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="gothic-card rounded-3xl max-w-4xl w-full p-6 space-y-4 my-8 text-xs">
-      <div class="flex items-center justify-between border-b border-white/10 pb-3">
-        <div>
-          <span class="text-[11px] uppercase tracking-widest text-amber-300 font-bold">Vagas &amp; Cards Disponíveis</span>
-          <h3 class="text-lg font-bold text-white">Sobras Disponíveis nas CEGs</h3>
+  <!-- Sobras: a janela sempre cabe na tela (título e Fechar à vista); só a lista de cards rola -->
+  <div id="publicLeftoversModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="sheet-modal gothic-card rounded-3xl max-w-4xl w-full min-w-0 p-4 sm:p-6 flex flex-col gap-3 sm:gap-4 text-xs">
+      <div class="flex items-center justify-between gap-3 border-b border-white/10 pb-2 sm:pb-3 shrink-0">
+        <div class="min-w-0">
+          <span class="hidden sm:inline text-[11px] uppercase tracking-widest text-amber-300 font-bold">Vagas &amp; Cards Disponíveis</span>
+          <h3 class="text-base sm:text-lg font-bold text-white">Sobras Disponíveis nas CEGs</h3>
         </div>
-        <button type="button" onclick="closeModal('publicLeftoversModal')" class="text-ash hover:text-white text-base">✕</button>
+        <button type="button" onclick="closeModal('publicLeftoversModal')" aria-label="Fechar" class="shrink-0 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white text-base">✕</button>
       </div>
 
-      <div class="flex flex-col sm:flex-row gap-2">
-        <input type="search" id="publicLeftoverSearch" oninput="renderPublicLeftoversModal()" placeholder="Buscar membro, set, era ou caixa..." class="input-gothic flex-1 px-3.5 py-2 rounded-xl text-xs" />
-        <select id="publicLeftoverBoxFilter" onchange="renderPublicLeftoversModal()" class="input-gothic px-3 py-2 rounded-xl text-xs">
+      <div class="grid grid-cols-[1fr_auto] sm:flex gap-2 shrink-0">
+        <input type="search" id="publicLeftoverSearch" oninput="renderPublicLeftoversModal()" placeholder="Buscar membro ou set" title="Busca por membro, set, era ou caixa" class="input-gothic flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs" />
+        <select id="publicLeftoverBoxFilter" onchange="renderPublicLeftoversModal()" aria-label="Caixa" class="input-gothic min-w-0 max-w-[9.5rem] sm:max-w-none px-3 py-2 rounded-xl text-xs">
           <option value="">Todas as Caixas</option>
         </select>
       </div>
+      <p id="publicLeftoversCount" class="text-ash shrink-0"></p>
 
-      <div id="publicLeftoversGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-1"></div>
+      <div id="publicLeftoversScroll" class="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1">
+        <div id="publicLeftoversGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
 
-      <div class="flex justify-between items-center pt-2 border-t border-white/10">
-        <span class="text-ash">Gostou de alguma sobra? Clique em <strong class="text-white">Copiar Pedido</strong> e envie para a ADM reservar no seu nome!</span>
-        <button type="button" onclick="closeModal('publicLeftoversModal')" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Fechar</button>
+      <div class="flex justify-between items-center gap-2 pt-2 border-t border-white/10 shrink-0">
+        <span class="text-ash text-[11px] sm:text-xs leading-snug min-w-0">Gostou? Toque em <strong class="text-white">Copiar Pedido</strong> e envie para a ADM reservar no seu nome.</span>
+        <button type="button" onclick="closeModal('publicLeftoversModal')" class="btn-crimson shrink-0 px-4 sm:px-5 py-2 rounded-xl font-bold text-white">Fechar</button>
       </div>
     </div>
   </div>
@@ -2130,7 +2213,7 @@
   <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, getDoc, onSnapshot, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, getDoc, onSnapshot, deleteField, disableNetwork, enableNetwork } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import { getAuth, signInAnonymously, onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
     // ---- ConexÃ£o com o banco de dados da Dark Bloom ----
@@ -2154,7 +2237,9 @@
     // Conta principal do Admin (é a mesma que está nas regras do Firestore). Além dela, só entram
     // as staffs que ela pôs na Equipe. Qualquer outra conta de e-mail é recusada na hora.
     const ADMIN_UID = 'lykKEVeqvyatfqhozgoX5OK1iql1';
-    const LOCAL_BACKUP_KEY = TEST_MODE ? 'dark_bloom_teste_v1' : 'dark_bloom_firebase_cache_v3';
+    // v4: a cópia do aparelho não guarda mais as fotos dos sets. A v3 tinha 8,6 MB, não cabia no celular
+    // (iPhone para em uns 5 MB), e o app reaberto mostrava uma cópia velha de dias atrás.
+    const LOCAL_BACKUP_KEY = TEST_MODE ? 'dark_bloom_teste_v1' : 'dark_bloom_firebase_cache_v4';
     let db = null;
     let auth = null;
     let currentUser = null;
@@ -2210,37 +2295,47 @@
     // Campos pessoais da ficha da joiner: ficam só na parte do Admin ("joinerPrivate")
     const JOINER_PRIVATE_FIELDS = ['contact', 'notes', 'phone', 'cpf', 'email', 'fullName', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'cep', 'firstName', 'lastName', 'whatsapp', 'social'];
     // A cópia antiga (v2) chegou a guardar um CPF que estava na parte pública: apaga ela de todos os aparelhos
-    try { if (!TEST_MODE) localStorage.removeItem('dark_bloom_firebase_cache_v2'); } catch (e) { /* ok */ }
+    try { if (!TEST_MODE) { localStorage.removeItem('dark_bloom_firebase_cache_v2'); localStorage.removeItem('dark_bloom_firebase_cache_v3'); } } catch (e) { /* ok */ }
+    // Foto guardada como texto (data:image...): fica fora da cópia do aparelho; chega com os dados ao vivo
+    const withoutPhotos = (list) => (list || []).map(d => {
+      const c = { ...d };
+      Object.keys(c).forEach(f => { if (typeof c[f] === 'string' && c[f].startsWith('data:')) delete c[f]; });
+      return c;
+    });
     let backupTimer = null;
     function persistLocalBackup() {
       clearTimeout(backupTimer);
       backupTimer = setTimeout(() => {
         try {
-          const data = { settings: { ...window.state.settings } };
+          const data = { savedAt: Date.now(), settings: { ...window.state.settings } };
           delete data.settings.contactEmail; // e-mail antigo das configurações: não fica guardado no navegador
-          PUBLIC_KEYS.forEach(k => { data[k] = window.state[k]; });
+          PUBLIC_KEYS.forEach(k => { data[k] = withoutPhotos(window.state[k]); });
           data.joinersMeta = (window.state.joinersMeta || []).map(j => {
             const c = { ...j };
             JOINER_PRIVATE_FIELDS.forEach(f => { delete c[f]; });
             return c;
           });
           localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(data));
-        } catch (e) { /* sem espaço no navegador: tudo bem, os dados continuam no Firebase */ }
+        } catch (e) {
+          // Não coube: apaga a cópia anterior, para o app nunca abrir mostrando dado velho
+          try { localStorage.removeItem(LOCAL_BACKUP_KEY); } catch (e2) { /* ok */ }
+        }
       }, 400);
     }
 
     window.persistLocalBackup = persistLocalBackup;
 
+    // Devolve a hora em que a cópia foi salva (0 se não havia cópia)
     function restoreAnyLocalBackup() {
       try {
         const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
-        if (!raw) return false;
+        if (!raw) return 0;
         const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.orders)) return false;
+        if (!parsed || !Array.isArray(parsed.orders)) return 0;
         PUBLIC_KEYS.forEach(k => { if (Array.isArray(parsed[k])) window.state[k] = window.cleanDocList(parsed[k]); });
         if (parsed.settings) window.state.settings = { ...window.state.settings, ...parsed.settings };
-        return true;
-      } catch (e) { return false; }
+        return Number(parsed.savedAt) || 1;
+      } catch (e) { return 0; }
     }
 
     const SEED_ORDERS = [
@@ -2527,7 +2622,9 @@
         if (typeof showToast === 'function') showToast('Modo de teste: dados de exemplo, nada é gravado no Firebase.', 'info');
         return;
       }
-      restoreAnyLocalBackup();
+      const backupAt = restoreAnyLocalBackup();
+      // Aviso "Atualizando…" até os dados ao vivo chegarem (a tela pode estar mostrando a cópia do aparelho)
+      if (typeof window.syncStarted === 'function') window.syncStarted(backupAt);
       refresh();
       try {
         if (!DARK_BLOOM_FIREBASE) throw new Error('Configuração do Firebase ausente');
@@ -2582,18 +2679,48 @@
     function listen(colName, stateKey, sort) {
       return onSnapshot(
         colRef(colName),
+        // Avisa também quando a conexão cai ou volta, para o site saber se o que mostra está em dia
+        { includeMetadataChanges: true },
         (snap) => {
+          window.markSync?.(stateKey, !snap.metadata.fromCache);
+          window._loadedCols = window._loadedCols || {};
+          // Só mudou a situação da conexão (nenhum registro novo): não precisa redesenhar a tela
+          if (window._loadedCols[stateKey] && !snap.docChanges().length) return;
           // O código do registro vem por último: um campo "id" escrito dentro do dado não substitui o verdadeiro
           const list = snap.docs.filter(d => SAFE_DOC_ID.test(d.id)).map(d => normalizeDoc({ ...d.data(), id: d.id }));
           window.state[stateKey] = sort ? list.sort(byNewest) : list;
-          window._loadedCols = window._loadedCols || {};
           window._loadedCols[stateKey] = true;
           persistLocalBackup();
           refresh();
         },
-        (err) => console.warn(`Aviso ${colName}:`, err.code || err.message)
+        (err) => {
+          console.warn(`Aviso ${colName}:`, err.code || err.message);
+          window.markSyncError?.(stateKey, err);
+        }
       );
     }
+
+    // App do celular: ao voltar do fundo depois de mais de 1 minuto, reconecta com a base de dados.
+    // Sem isso, a conexão às vezes "dorme" e a tela fica com os dados da última vez.
+    // A reconexão só busca o que mudou desde então (não baixa tudo de novo se foi há pouco tempo).
+    let hiddenAt = 0;
+    let resyncing = false;
+    async function resyncData() {
+      if (TEST_MODE || !db || !listenersStarted || resyncing) return;
+      resyncing = true;
+      window.syncStarted?.(0, true);
+      try { await disableNetwork(db); await enableNetwork(db); }
+      catch (e) { console.warn('Reconexão:', e?.code || e); }
+      finally { resyncing = false; }
+    }
+    window.resyncData = resyncData;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > 60000) resyncData();
+      hiddenAt = 0;
+    });
+    // Página que o navegador guardou inteira e devolveu (botão voltar, troca de app)
+    window.addEventListener('pageshow', (e) => { if (e.persisted) resyncData(); });
 
     // O que todo mundo vê
     function attachPublicListeners() {
@@ -2735,6 +2862,77 @@
       document.getElementById(id).classList.add('hidden');
     }
 
+    // ---- Aviso "Atualizando seus dados…" ----
+    // Ao abrir o app, a tela mostra na hora a cópia guardada no aparelho e busca os dados ao vivo.
+    // Até os dados ao vivo chegarem, um aviso fica embaixo da tela, para ninguém achar que já está tudo em dia.
+    const SYNC_KEYS = ['orders', 'proofStatus', 'boxesMeta'];
+    const sync = { active: false, fresh: {}, startedAt: 0, backupAt: 0, error: '', timers: [] };
+    function brWhen(ts) {
+      const tz = { timeZone: 'America/Sao_Paulo' };
+      const day = (d) => d.toLocaleDateString('pt-BR', tz);
+      const d = new Date(ts);
+      const hour = d.toLocaleTimeString('pt-BR', { ...tz, hour: '2-digit', minute: '2-digit' });
+      return day(d) === day(new Date()) ? `hoje, ${hour}` : `${day(d).slice(0, 5)}, ${hour}`;
+    }
+    // backupAt: hora da cópia que está na tela (0 = nenhuma). quiet: só mostra se demorar (volta do fundo)
+    window.syncStarted = function (backupAt = 0, quiet = false) {
+      sync.timers.forEach(clearTimeout);
+      sync.timers = [];
+      sync.active = true;
+      sync.error = '';
+      sync.backupAt = backupAt > 1 ? backupAt : 0;
+      sync.startedAt = Date.now();
+      SYNC_KEYS.forEach(k => { sync.fresh[k] = false; });
+      if (quiet) document.getElementById('syncPill')?.classList.add('hidden');
+      else renderSyncPill();
+      sync.timers.push(setTimeout(renderSyncPill, quiet ? 900 : 0));
+      sync.timers.push(setTimeout(renderSyncPill, 14500)); // passou do tempo: avisa que a internet está lenta
+    };
+    window.markSync = function (key, fresh) {
+      if (!SYNC_KEYS.includes(key)) return;
+      sync.fresh[key] = fresh;
+      if (fresh) sync.error = '';
+      // A conexão caiu depois de tudo em dia (ex.: celular ficou sem sinal): volta a avisar se demorar
+      if (!fresh && !sync.active && sync.startedAt) { window.syncStarted(0, true); return; }
+      if (sync.active && SYNC_KEYS.every(k => sync.fresh[k])) finishSync();
+    };
+    window.markSyncError = function (key, err) {
+      if (!SYNC_KEYS.includes(key)) return;
+      sync.error = err?.code || 'erro';
+      sync.active = true;
+      renderSyncPill();
+    };
+    function finishSync() {
+      sync.active = false;
+      sync.timers.forEach(clearTimeout);
+      sync.timers = [];
+      const el = document.getElementById('syncPill');
+      if (!el || el.classList.contains('hidden')) return;
+      el.className = 'sync-pill is-ok';
+      el.innerHTML = '<span>Dados atualizados ✓</span>';
+      sync.timers.push(setTimeout(() => el.classList.add('hidden'), 1800));
+    }
+    function renderSyncPill() {
+      const el = document.getElementById('syncPill');
+      if (!el) return;
+      if (!sync.active) { el.classList.add('hidden'); return; }
+      const slow = Date.now() - sync.startedAt > 14000;
+      const offline = navigator.onLine === false;
+      let msg;
+      if (sync.error === 'resource-exhausted') msg = 'A base de dados chegou ao limite de hoje. Estes dados podem estar desatualizados.';
+      else if (sync.error) msg = 'Não deu para atualizar. Estes dados podem estar desatualizados.';
+      else if (offline) msg = 'Sem internet. Estes dados podem estar desatualizados.';
+      else if (slow) msg = 'A internet está lenta. Ainda atualizando seus dados…';
+      else msg = sync.backupAt ? `Atualizando seus dados… (na tela: cópia de ${brWhen(sync.backupAt)})` : 'Atualizando seus dados…';
+      const warn = Boolean(sync.error) || offline || slow;
+      const spinning = !sync.error && !offline;
+      el.className = 'sync-pill' + (warn ? ' is-warn' : '');
+      el.innerHTML = `${spinning ? '<span class="spin" aria-hidden="true"></span>' : ''}<span>${escapeHtml(msg)}</span>`
+        + (warn ? '<button type="button" onclick="location.reload()">Tentar de novo</button>' : '');
+    }
+    window.addEventListener('online', renderSyncPill);
+    window.addEventListener('offline', renderSyncPill);
+
     function setLightboxGalleryControls(count, admin) {
       document.getElementById('lightboxPrev').classList.toggle('hidden', count < 2);
       document.getElementById('lightboxNext').classList.toggle('hidden', count < 2);
@@ -2818,27 +3016,34 @@
     }
 
     // Pede ao Firebase as fotos que faltam, só dos cards que estão aparecendo
-    const photoWanted = new Set();
+    const photoWanted = new Map();  // código do card -> quantas fotos ele diz ter
     const photoLoading = new Set();
+    // Já tentou buscar: não pede de novo por 1 minuto (card que diz ter foto, mas a foto não está gravada,
+    // ficaria pedindo sem parar a cada vez que a tela se redesenha)
+    const photoTried = new Map();   // código do card -> { count, at }
     let photoTimer = null;
+    function photoRecentlyTried(o) {
+      const t = photoTried.get(o.id);
+      return Boolean(t) && t.count === (parseInt(o.photoCount) || 0) && Date.now() - t.at < 60000;
+    }
     function requestOrderPhotos(o) {
       const count = parseInt(o?.photoCount) || 0;
-      if (!o || !o.id || !count || photoLoading.has(o.id)) return;
+      if (!o || !o.id || !count || photoLoading.has(o.id) || photoRecentlyTried(o)) return;
       const cached = window.state.cardPhotos?.[o.id];
       if (Array.isArray(cached) && cached.length === count) return;
-      photoWanted.add(o.id);
+      photoWanted.set(o.id, count);
       clearTimeout(photoTimer);
       photoTimer = setTimeout(flushPhotoRequests, 30);
     }
     async function flushPhotoRequests() {
-      const ids = [...photoWanted];
+      const wanted = [...photoWanted];
       photoWanted.clear();
-      if (!ids.length || !window.fb?.getPhotos) return;
-      ids.forEach(id => photoLoading.add(id));
-      await Promise.all(ids.map(async (id) => {
+      if (!wanted.length || !window.fb?.getPhotos) return;
+      wanted.forEach(([id]) => photoLoading.add(id));
+      await Promise.all(wanted.map(async ([id, count]) => {
         try { window.state.cardPhotos[id] = await window.fb.getPhotos(id); }
         catch (e) { console.warn('Foto não carregou:', id, e?.code || e); }
-        finally { photoLoading.delete(id); }
+        finally { photoLoading.delete(id); photoTried.set(id, { count, at: Date.now() }); }
       }));
       if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
     }
@@ -2866,6 +3071,8 @@
       const count = getOrderPhotoCount(o);
       if (!count) return emptyHtml;
       if ((parseInt(o.photoCount) || 0) !== imgs.length) requestOrderPhotos(o);
+      // Já buscou e a foto não veio: mostra o quadro vazio em vez de "carregando" para sempre
+      if (!imgs.length && photoTried.has(o.id) && !photoLoading.has(o.id)) return emptyHtml;
       const label = count > 1 ? `Ver as ${count} fotos` : 'Ampliar foto';
       return `<button type="button" onclick="openOrderGallery(decodeURIComponent('${encArg(o.id)}'), 0, ${admin ? 'true' : 'false'})" class="pc-thumb ${itemCategory(o) !== 'photocard' ? 'is-merch' : ''} ${sizeClass}" title="${label}">
         ${imgs.length
@@ -3341,6 +3548,141 @@
       return BOX_STEPS.includes(s) ? s : (BOX_STEP_ALIASES[s] || s);
     }
 
+    // ---- Aba "Todas as compras em grade" (tela da participante) ----
+    // Onde o item está vem da etapa da caixa dele
+    const WHERE_GROUPS = [
+      { key: 'buying', label: 'Sendo comprado', steps: ['abertas', 'em andamento'] },
+      { key: 'warehouse', label: 'No armazém internacional', steps: ['na warehouse'] },
+      { key: 'transit', label: 'A caminho do Brasil', steps: ['a caminho'] },
+      { key: 'arrived', label: 'Já chegou ao Brasil', steps: ['em mãos', 'concluídas'] }
+    ];
+    function whereOf(o) {
+      const st = normalizeBoxStatus(window.state.boxesMeta.find(b => b.name === o.box)?.status);
+      const g = WHERE_GROUPS.find(w => w.steps.includes(st));
+      if (g) return { key: g.key, label: g.label, cls: g.key };
+      // Etapa escrita de outro jeito no Admin: mostra como está
+      return { key: 'other:' + st, label: st.charAt(0).toUpperCase() + st.slice(1), cls: 'buying' };
+    }
+    function homeItemsView() {
+      if (!window._homeItemsView) {
+        try { window._homeItemsView = localStorage.getItem('dbc_home_view') === 'grid' ? 'grid' : 'boxes'; }
+        catch (e) { window._homeItemsView = 'boxes'; }
+      }
+      return window._homeItemsView;
+    }
+    function applyHomeItemsView() {
+      const grid = homeItemsView() === 'grid';
+      document.getElementById('homeBoxFilters')?.classList.toggle('hidden', grid);
+      document.getElementById('homeGridFilters')?.classList.toggle('hidden', !grid);
+      document.getElementById('homeHierarchyContainer')?.classList.toggle('hidden', grid);
+      document.getElementById('homeGridView')?.classList.toggle('hidden', !grid);
+      document.getElementById('homeTabBoxes')?.setAttribute('aria-selected', String(!grid));
+      document.getElementById('homeTabGrid')?.setAttribute('aria-selected', String(grid));
+    }
+    window.setHomeItemsView = function (view) {
+      window._homeItemsView = view === 'grid' ? 'grid' : 'boxes';
+      try { localStorage.setItem('dbc_home_view', window._homeItemsView); } catch (e) { /* ok */ }
+      applyHomeItemsView();
+      if (window._homeItemsView === 'grid') renderHomeGrid();
+    };
+    window.clearHomeGridFilters = function () {
+      ['homeGridType', 'homeGridBox', 'homeGridWhere'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      renderHomeGrid();
+    };
+    window.showMoreHomeGrid = function () {
+      window._homeGridLimit = (window._homeGridLimit || 60) + 60;
+      renderHomeGrid();
+    };
+
+    window.renderHomeGrid = function renderHomeGrid() {
+      const container = document.getElementById('homeGridContainer');
+      const handle = window.state.activeJoiner;
+      if (!container || !handle) return;
+      // Todas as compras dela (a cobrança do frete nacional fica no quadro do frete)
+      const items = getJoinerOrders(handle).filter(o => !isFreightOrder(o)).sort(byEntryOrder)
+        .map(o => ({ o, cat: itemCategory(o), box: o.box || 'Sem caixa', where: whereOf(o) }));
+
+      const typeSel = document.getElementById('homeGridType');
+      const boxSel = document.getElementById('homeGridBox');
+      const whereSel = document.getElementById('homeGridWhere');
+      const types = CATEGORIES.filter(c => items.some(it => it.cat === c.id));
+      const boxes = [...new Set(items.map(it => it.box))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const wheres = [];
+      WHERE_GROUPS.forEach(g => { if (items.some(it => it.where.key === g.key)) wheres.push({ key: g.key, label: g.label }); });
+      items.forEach(it => { if (it.where.key.startsWith('other:') && !wheres.some(w => w.key === it.where.key)) wheres.push({ key: it.where.key, label: it.where.label }); });
+      // Filtro escolhido que não existe mais (ex.: trocou de nome) volta para "todos"
+      const want = {
+        type: types.some(c => c.id === typeSel.value) ? typeSel.value : '',
+        box: boxes.includes(boxSel.value) ? boxSel.value : '',
+        where: wheres.some(w => w.key === whereSel.value) ? whereSel.value : ''
+      };
+      const match = (it, skip) => (skip === 'type' || !want.type || it.cat === want.type)
+        && (skip === 'box' || !want.box || it.box === want.box)
+        && (skip === 'where' || !want.where || it.where.key === want.where);
+      // Cada opção mostra quantos itens tem, já com os outros dois filtros
+      const count = (skip, pred) => items.filter(it => match(it, skip) && pred(it)).length;
+      const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+      typeSel.innerHTML = `<option value="">Todos os tipos (${count('type', () => true)})</option>`
+        + types.map(c => `<option value="${c.id}">${escapeHtml(cap(c.plural))} (${count('type', it => it.cat === c.id)})</option>`).join('');
+      boxSel.innerHTML = `<option value="">Todas as caixas (${count('box', () => true)})</option>`
+        + boxes.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)} (${count('box', it => it.box === b)})</option>`).join('');
+      whereSel.innerHTML = `<option value="">Em qualquer etapa (${count('where', () => true)})</option>`
+        + wheres.map(w => `<option value="${escapeHtml(w.key)}">${escapeHtml(w.label)} (${count('where', it => it.where.key === w.key)})</option>`).join('');
+      typeSel.value = want.type;
+      boxSel.value = want.box;
+      whereSel.value = want.where;
+
+      const list = items.filter(it => match(it));
+      const filtering = Boolean(want.type || want.box || want.where);
+      const summary = document.getElementById('homeGridSummary');
+      if (summary) {
+        summary.innerHTML = items.length
+          ? `Mostrando <strong class="text-white">${list.length}</strong> de ${items.length} ${items.length === 1 ? 'item' : 'itens'}. Toque na foto para ampliar.${filtering ? ` <button type="button" onclick="clearHomeGridFilters()" class="text-pink-300 font-semibold hover:underline ml-1">Limpar filtros</button>` : ''}`
+          : '';
+      }
+      if (!items.length) {
+        container.innerHTML = `<div class="col-span-full gothic-card rounded-3xl p-8 text-center text-sm text-ash">Nenhuma compra registrada ainda.</div>`;
+        return;
+      }
+      if (!list.length) {
+        container.innerHTML = `<div class="col-span-full gothic-card rounded-3xl p-8 text-center text-sm text-ash">Nenhum item com esses filtros. <button type="button" onclick="clearHomeGridFilters()" class="text-pink-300 font-semibold hover:underline">Limpar filtros</button></div>`;
+        return;
+      }
+
+      const limit = window._homeGridLimit || 60;
+      const tile = ({ o, cat, where }) => {
+        const b = getOrderPendingBreakdown(o);
+        const info = categoryInfo(o);
+        // Card sem foto própria: mostra a foto do set, com o aviso de que é do set
+        const sMeta = window.state.setsMeta.find(s => s.box === o.box && s.era === o.era && s.name === o.set);
+        const empty = sMeta?.imageUrl
+          ? `<button type="button" class="set-cover" onclick="openImageLightbox(decodeURIComponent('${encArg(sMeta.imageUrl)}'), decodeURIComponent('${encArg(o.set || '')}'))" title="Ampliar a foto do set">
+               <img src="${escapeHtml(sMeta.imageUrl)}" class="photocard-635x85" alt="${escapeHtml(o.set || '')}" loading="lazy" />
+               <span class="set-cover-tag">Foto do set</span>
+             </button>`
+          : `<div class="w-full photocard-635x85-empty flex items-center justify-center text-ash ${cat === 'photocard' ? 'text-[11px]' : 'text-3xl'}">${cat === 'photocard' ? 'sem foto' : info.icon}</div>`;
+        const pay = b.pending > 0.01
+          ? `<span class="buy-pay is-due">Falta ${formatBRL(b.basePending)}${b.fine > 0.009 ? `<small>+ ${formatBRL(b.fine)} de multa</small>` : ''}</span>`
+          : `<span class="buy-pay is-paid">Quitado ✓</span>`;
+        return `
+          <article class="buy-tile">
+            ${orderThumbHtml(o, 'w-full', empty)}
+            <div class="min-w-0 space-y-1 ${getOrderPhotoCount(o) > 1 ? 'mt-1.5' : ''}">
+              <strong title="${escapeHtml(o.itemCode || '')}">${escapeHtml(o.itemCode || 'Item')}</strong>
+              ${o.cardDesc ? `<span class="meta" title="${escapeHtml(o.cardDesc)}">${escapeHtml(o.cardDesc)}</span>` : ''}
+              <span class="meta" title="${escapeHtml(`${info.label}${o.set ? ' · ' + o.set : ''}`)}">${escapeHtml(info.label)}${o.set ? ` · ${escapeHtml(o.set)}` : ''}</span>
+              <span class="meta" title="${escapeHtml(o.box || '')}">${escapeHtml(o.box || 'Sem caixa')}</span>
+              <span class="where-chip where-${where.cls}"><i></i>${escapeHtml(where.label)}</span>
+              ${pay}
+            </div>
+          </article>`;
+      };
+      container.innerHTML = list.slice(0, limit).map(tile).join('')
+        + (list.length > limit
+          ? `<div class="col-span-full text-center"><button type="button" onclick="showMoreHomeGrid()" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-white">Mostrar mais (faltam ${list.length - limit})</button></div>`
+          : '');
+    };
+
     function getJoinerOrders(handle) {
       const q = (handle || '').trim().toLowerCase();
       if (!q) return [];
@@ -3770,6 +4112,10 @@
           `;
         }).join('');
       }
+
+      // Aba escolhida: por caixa ou todas as compras em grade
+      applyHomeItemsView();
+      if (homeItemsView() === 'grid') renderHomeGrid();
 
       // Histórico de Comprovantes do Joiner
       const myProofs = (window.state.proofStatus || []).filter(p => (p.joiner || '').toLowerCase() === handle.toLowerCase());
@@ -4364,6 +4710,9 @@
       Object.entries(typed).forEach(([id, v]) => { const el = document.getElementById(id); if (el && !el.value) el.value = v; });
     }
 
+    // Sobras: mostra aos poucos (as fotos de cada card só são pedidas quando o card aparece),
+    // para não baixar centenas de fotos de uma vez no celular
+    const LEFTOVERS_PAGE = 24;
     function openPublicLeftoversModal() {
       const leftovers = window.state.orders.filter(isLeftoverOrder);
       const boxes = [...new Set(leftovers.map(o => o.box).filter(Boolean))];
@@ -4371,9 +4720,25 @@
       sel.innerHTML = '<option value="">Todas as Caixas</option>' + boxes.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
       renderPublicLeftoversModal();
       document.getElementById('publicLeftoversModal').classList.remove('hidden');
+      const scroller = document.getElementById('publicLeftoversScroll');
+      if (scroller) scroller.scrollTop = 0;
+    }
+    window.showMorePublicLeftovers = function () {
+      window._leftoversLimit = (window._leftoversLimit || LEFTOVERS_PAGE) + LEFTOVERS_PAGE;
+      renderPublicLeftoversModal(true);
+    };
+    function publicLeftoversOpen() {
+      return !document.getElementById('publicLeftoversModal')?.classList.contains('hidden');
     }
 
-    function renderPublicLeftoversModal() {
+    // keepPage: true quando só chegou foto ou dado novo (não volta para o começo da lista)
+    function renderPublicLeftoversModal(keepPage = false) {
+      if (!keepPage) {
+        window._leftoversLimit = LEFTOVERS_PAGE;
+        const scroller = document.getElementById('publicLeftoversScroll');
+        if (scroller) scroller.scrollTop = 0;
+      }
+      const limit = window._leftoversLimit || LEFTOVERS_PAGE;
       const q = (document.getElementById('publicLeftoverSearch')?.value || '').trim().toLowerCase();
       const bx = document.getElementById('publicLeftoverBoxFilter')?.value || '';
       const list = window.state.orders.filter(o => isLeftoverOrder(o) &&
@@ -4381,20 +4746,32 @@
         (!q || [o.itemCode, o.cardDesc, o.box, o.era, o.set].some(v => (v || '').toLowerCase().includes(q)))
       );
 
+      const countEl = document.getElementById('publicLeftoversCount');
+      if (countEl) countEl.textContent = list.length
+        ? `${list.length} ${list.length === 1 ? 'sobra disponível' : 'sobras disponíveis'}${list.length > limit ? ` · mostrando ${limit}` : ''}`
+        : '';
       const grid = document.getElementById('publicLeftoversGrid');
       if (list.length === 0) {
-        grid.innerHTML = `<div class="sm:col-span-3 p-8 text-center text-ash">Nenhuma sobra disponível com esse filtro no momento.</div>`;
+        grid.innerHTML = `<div class="col-span-full p-8 text-center text-ash">Nenhuma sobra disponível com esse filtro no momento.</div>`;
         return;
       }
 
-      grid.innerHTML = list.map(o => {
+      grid.innerHTML = list.slice(0, limit).map(o => {
+        // Sobra sem foto própria: usa a foto do set (com o aviso), senão o quadro "SOBRA"
+        const sMeta = window.state.setsMeta.find(s => s.box === o.box && s.era === o.era && s.name === o.set);
+        const noPhoto = sMeta?.imageUrl
+          ? `<button type="button" class="leftover-set-cover w-16" onclick="openImageLightbox(decodeURIComponent('${encArg(sMeta.imageUrl)}'), decodeURIComponent('${encArg(o.set || '')}'))" title="Ampliar a foto do set">
+               <img src="${escapeHtml(sMeta.imageUrl)}" class="photocard-635x85" alt="${escapeHtml(o.set || '')}" loading="lazy" />
+               <span>Foto do set</span>
+             </button>`
+          : `<div class="w-16 photocard-635x85-empty flex items-center justify-center text-[9px] text-amber-200 text-center shrink-0">63,5×85<br/>SOBRA</div>`;
         const price = leftoverPrices(o);
         const breakdown = leftoverBreakdownText(o);
         const claimMsg = `Oi! Quero pegar a sobra: ${o.itemCode} (${o.set} - ${o.era} / ${o.box}) - ${formatBRL(price.total)}${breakdown ? ` (${breakdown})` : ''}`;
         return `
           <div class="rounded-2xl bg-black/35 border border-amber-400/25 p-3.5 flex flex-col justify-between gap-3">
             <div class="flex gap-3">
-              ${orderThumbHtml(o, 'w-16', `<div class="w-16 photocard-635x85-empty flex items-center justify-center text-[9px] text-amber-200 text-center shrink-0">63,5×85<br/>SOBRA</div>`)}
+              ${orderThumbHtml(o, 'w-16', noPhoto)}
               <div class="min-w-0 flex-1 space-y-1">
                 <span class="inline-block px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-bold">DISPONÍVEL</span>
                 <strong class="text-white text-sm block truncate">${escapeHtml(o.itemCode)}</strong>
@@ -4412,7 +4789,9 @@
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + (list.length > limit
+        ? `<div class="col-span-full text-center py-1"><button type="button" onclick="showMorePublicLeftovers()" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 font-semibold text-white">Mostrar mais sobras (faltam ${list.length - limit})</button></div>`
+        : '');
     }
 
     function copyLeftoverClaim(text) {
@@ -4495,7 +4874,7 @@
       if (!window.state.isAdminAuthenticated || window._privacyRunning) return;
       const loaded = window._loadedCols || {};
       const ready = window.state.isFirebase
-        ? (loaded.joinerPrivate && loaded.nationalShipments && loaded.joinersMeta && loaded.cepQuotes && loaded.orders)
+        ? (loaded.joinerPrivate && loaded.nationalShipments && loaded.joinersMeta && loaded.cepQuotes && loaded.orders && loaded.setsMeta)
         : true;
       if (!ready) {
         if (attempt < 40) setTimeout(() => window.protectPrivateData(attempt + 1), 1500);
@@ -4552,7 +4931,28 @@
       if (fichas || ceps) {
         showToast(`🔒 Dados pessoais protegidos: ${fichas} ficha(s) de joiner e ${ceps} CEP(s) de frete agora ficam só com a administração.`, 'success');
       }
+      await dedupeSetCovers();
     };
+
+    // Capa do set igual à foto do set: apaga a cópia (a capa usa a foto do set quando fica vazia).
+    // Cada foto estava gravada duas vezes e todo mundo baixava as duas ao abrir o site (combinado com o André em 16/12/2026).
+    async function dedupeSetCovers() {
+      if (!window.state.isAdminAuthenticated || window._coverDedupeRunning) return;
+      const dupes = (window.state.setsMeta || []).filter(s => s.coverUrl && s.coverUrl === s.imageUrl);
+      if (!dupes.length) return;
+      window._coverDedupeRunning = true;
+      let done = 0;
+      try {
+        for (let i = 0; i < dupes.length; i += 10) {
+          await Promise.all(dupes.slice(i, i + 10).map(s => window.fb.update('sets', s.id, { coverUrl: '' }).then(() => { done++; })));
+        }
+      } catch (err) {
+        console.error('Limpeza das fotos repetidas dos sets:', err);
+      } finally {
+        window._coverDedupeRunning = false;
+      }
+      if (done) showToast(`Fotos repetidas apagadas em ${done} set(s). O site ficou mais leve para abrir.`, 'success');
+    }
     const JOINER_PRIVATE_FIELDS_UI = ['contact', 'notes', 'phone', 'cpf', 'email', 'fullName', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'cep', 'firstName', 'lastName', 'whatsapp', 'social'];
 
     function getAllUnifiedJoiners() {
@@ -6887,7 +7287,9 @@
         name: document.getElementById('setNameInput').value.trim(),
         description: document.getElementById('setDescInput').value.trim(),
         imageUrl,
-        coverUrl
+        // Capa igual à foto do set não é gravada duas vezes (a capa usa a foto do set quando está vazia).
+        // Cada foto repetida deixava o site mais pesado para todo mundo abrir.
+        coverUrl: coverUrl && coverUrl !== imageUrl ? coverUrl : ''
       };
       if (id) await window.fb.update('sets', id, payload);
       else await window.fb.add('sets', payload);
@@ -7454,6 +7856,8 @@
       if (!window.state) return;
       window._fineVersion = (window._fineVersion || 0) + 1; // dados mudaram: refaz a conta das multas
       syncAdminButton();
+      // Janela das Sobras aberta: redesenha para as fotos que acabaram de chegar aparecerem
+      if (publicLeftoversOpen()) renderPublicLeftoversModal(true);
       const activeOrders = window.state.orders.filter(o => !isLeftoverOrder(o));
       const leftoverOrders = window.state.orders.filter(isLeftoverOrder);
       const fromOrders = activeOrders.map(o => o.joiner).filter(Boolean);
