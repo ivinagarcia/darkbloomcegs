@@ -539,6 +539,9 @@
         <button type="button" data-install-btn onclick="openInstallModal()" class="px-3 py-1 rounded-full bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/35 text-pink-200 font-semibold transition">
           Instalar no celular
         </button>
+        <button type="button" onclick="openSignupModal()" class="px-3 py-1 rounded-full bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/35 text-purple-200 font-semibold transition">
+          Fazer meu cadastro
+        </button>
       </div>
     </section>
 
@@ -548,6 +551,8 @@
       <div id="homeDueAlert" class="hidden"></div>
       <!-- Aviso: a administração respondeu uma dúvida -->
       <div id="homeTicketAlert" class="hidden"></div>
+      <!-- Aviso: falta o cadastro (nome, sobrenome e WhatsApp) -->
+      <div id="homeSignupAlert" class="hidden"></div>
       <div id="homeJoinerSummary" class="summary-strip"></div>
       <!-- Créditos da participante (aparece quando ela tem ou já teve crédito) -->
       <div id="homeCreditCard" class="hidden"></div>
@@ -952,13 +957,18 @@
             <h3 class="text-base font-bold text-white">Participantes (Joiners)</h3>
             <p class="text-ash">Filtre quem está devendo, dê baixa nos pagamentos e edite a ficha de cada uma.</p>
           </div>
-          <button type="button" onclick="openJoinerModal()" class="btn-crimson px-4 py-2 text-xs">+ Novo Joiner</button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="copySignupLink()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold" title="Link para mandar no grupo: abre direto o formulário de cadastro">Copiar link do cadastro</button>
+            <button type="button" onclick="openJoinerModal()" class="btn-crimson px-4 py-2 text-xs">+ Novo Joiner</button>
+          </div>
         </div>
+        <!-- Cadastros enviados pelas joiners, esperando aprovação -->
+        <div id="adminSignupsBox"></div>
         <!-- Filtros da lista de joiners -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
           <label class="col-span-2 lg:col-span-1">
             <span class="text-purple-200 block mb-1">Buscar</span>
-            <input type="search" id="adminJoinerSearch" oninput="renderAdminJoinersTab()" placeholder="Nome, contato ou observação..." class="input-gothic w-full px-3 py-2 rounded-xl" />
+            <input type="search" id="adminJoinerSearch" oninput="renderAdminJoinersTab()" placeholder="Nome, sobrenome, WhatsApp, @..." class="input-gothic w-full px-3 py-2 rounded-xl" />
           </label>
           <label>
             <span class="text-purple-200 block mb-1">Situação</span>
@@ -1357,9 +1367,27 @@
         <label class="text-ash block mb-1">Apelido (opcional)</label>
         <input type="text" id="joinerDisplayNameInput" placeholder="Luna" class="input-gothic w-full px-3 py-2 rounded-xl" />
       </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-ash block mb-1">Nome</label>
+          <input type="text" id="joinerFirstNameInput" autocomplete="off" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">Sobrenome</label>
+          <input type="text" id="joinerLastNameInput" autocomplete="off" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">WhatsApp</label>
+          <input type="tel" id="joinerWhatsInput" oninput="maskPhoneInput(this)" placeholder="(11) 99999-9999" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1">@ do Instagram ou Twitter</label>
+          <input type="text" id="joinerSocialInput" autocomplete="off" placeholder="@usuario" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        </div>
+      </div>
       <div>
-        <label class="text-ash block mb-1">WhatsApp / Instagram / Contato</label>
-        <input type="text" id="joinerContactInput" placeholder="(11) 99999-9999 ou @insta" class="input-gothic w-full px-3 py-2 rounded-xl" />
+        <label class="text-ash block mb-1">Outro contato</label>
+        <input type="text" id="joinerContactInput" placeholder="Outro telefone, e-mail..." class="input-gothic w-full px-3 py-2 rounded-xl" />
       </div>
       <div>
         <label class="text-ash block mb-1">Observações / Endereço de Envio</label>
@@ -1370,6 +1398,101 @@
         <button type="submit" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Salvar Joiner</button>
       </div>
     </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CADASTRO DA JOINER (a própria participante preenche)          -->
+  <!-- ===================================================================== -->
+  <div id="signupModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <form id="signupForm" onsubmit="submitSignup(event)" class="gothic-card rounded-3xl max-w-md w-full p-6 space-y-4 my-8 text-xs" novalidate>
+      <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white">Meu cadastro</h3>
+          <p class="text-ash mt-0.5">Leva 1 minuto. Seus dados ficam só com a administração e não aparecem no site.</p>
+        </div>
+        <button type="button" onclick="closeModal('signupModal')" class="text-ash hover:text-white">✕</button>
+      </div>
+      <div>
+        <label class="text-ash block mb-1" for="suHandle">Seu nome no grupo (o mesmo dos pedidos) *</label>
+        <input type="text" id="suHandle" list="homeNamesDatalist" autocomplete="off" maxlength="60" placeholder="Ex.: Luna" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-ash block mb-1" for="suFirst">Nome *</label>
+          <input type="text" id="suFirst" autocomplete="given-name" maxlength="60" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="text-ash block mb-1" for="suLast">Sobrenome *</label>
+          <input type="text" id="suLast" autocomplete="family-name" maxlength="80" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="text-ash block mb-1" for="suWhats">WhatsApp (DDD + número) *</label>
+        <input type="tel" id="suWhats" autocomplete="tel-national" inputmode="numeric" maxlength="15" oninput="maskPhoneInput(this)" placeholder="(11) 99999-9999" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm font-mono" />
+        <span class="text-[11px] text-ash block mt-0.5">Só o DDD e o número, sem o +55. Ex.: 11 99999-9999</span>
+      </div>
+      <div>
+        <label class="text-ash block mb-1" for="suSocial">@ do Instagram ou Twitter *</label>
+        <input type="text" id="suSocial" autocomplete="off" autocapitalize="none" maxlength="60" placeholder="@usuario" class="input-gothic w-full px-3 py-2.5 rounded-xl text-sm" />
+      </div>
+      <p id="signupError" class="hidden text-rose-300 font-semibold"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('signupModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
+        <button type="submit" id="signupSubmitBtn" class="btn-crimson px-5 py-2 rounded-xl font-bold text-white">Enviar cadastro</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ITENS DE UMA JOINER (pôr item novo, dar uma sobra, tirar item) -->
+  <!-- ===================================================================== -->
+  <div id="joinerItemsModal" class="fixed inset-0 z-40 hidden bg-black/80 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+    <div class="gothic-card rounded-3xl max-w-2xl w-full p-5 space-y-4 my-6 text-xs">
+      <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+        <div>
+          <h3 id="jiHeading" class="text-base font-bold text-white">Itens</h3>
+          <p id="jiCount" class="text-ash mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeModal('joinerItemsModal')" class="text-ash hover:text-white text-lg">✕</button>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="addItemForJoiner()" class="btn-crimson px-4 py-2 text-xs">+ Item novo para ela</button>
+        <button type="button" onclick="toggleJiLeftovers()" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 font-semibold">+ Dar uma sobra para ela</button>
+      </div>
+      <div id="jiLeftBox" class="hidden rounded-2xl bg-amber-500/5 border border-amber-400/25 p-3 space-y-2">
+        <input type="search" id="jiLeftSearch" oninput="renderJiLeftovers()" placeholder="Buscar sobra por nome, caixa ou set..." class="input-gothic w-full px-3 py-2 rounded-xl" />
+        <div id="jiLeftList" class="space-y-1.5 max-h-80 overflow-y-auto pr-1"></div>
+      </div>
+      <div id="jiList" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: REMOVER ITEM (tirar da joiner = vira sobra, ou apagar de vez)  -->
+  <!-- ===================================================================== -->
+  <div id="removeItemModal" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="gothic-card rounded-3xl max-w-md w-full p-5 space-y-4 my-6 text-xs">
+      <div class="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+        <h3 class="text-base font-bold text-white">Remover item</h3>
+        <button type="button" onclick="closeModal('removeItemModal')" class="text-ash hover:text-white text-lg">✕</button>
+      </div>
+      <div id="rmItemInfo"></div>
+      <div id="rmItemRelease" class="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-3 space-y-2">
+        <button type="button" id="rmItemReleaseBtn" onclick="releaseItemToLeftover()" class="w-full px-4 py-2.5 rounded-xl bg-amber-500/30 hover:bg-amber-500/40 text-amber-50 font-bold">Tirar da joiner (vira sobra)</button>
+        <p class="text-amber-100/80">O item continua na caixa e vai para as Sobras, para outra pessoa pegar. Os pagamentos dele voltam para "em aberto".</p>
+        <label id="rmItemCreditRow" class="hidden flex items-start gap-2 text-emerald-200 font-semibold cursor-pointer">
+          <input type="checkbox" id="rmItemCredit" class="mt-0.5 accent-emerald-500" />
+          <span id="rmItemCreditText"></span>
+        </label>
+      </div>
+      <div class="rounded-2xl bg-rose-950/40 border border-rose-500/30 p-3 space-y-2">
+        <button type="button" onclick="deleteItemForGood()" class="w-full px-4 py-2.5 rounded-xl bg-rose-900 hover:bg-rose-800 text-rose-50 font-bold">Apagar o item de vez</button>
+        <p class="text-rose-200/80">Some do site. Isso não tem volta.</p>
+      </div>
+      <div class="flex justify-end">
+        <button type="button" onclick="closeModal('removeItemModal')" class="px-4 py-2 rounded-xl border border-white/10 text-ash">Cancelar</button>
+      </div>
+    </div>
   </div>
 
   <!-- ===================================================================== -->
@@ -1384,8 +1507,8 @@
       <input type="hidden" id="editOrderId" />
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="text-ash block mb-1">Participante *</label>
-          <input type="text" id="ordJoiner" list="joinersDatalist" required placeholder="luna_twice" class="input-gothic w-full px-3 py-2 rounded-xl" />
+          <label class="text-ash block mb-1">Participante (vazio = Sobra)</label>
+          <input type="text" id="ordJoiner" list="joinersDatalist" placeholder="luna_twice" class="input-gothic w-full px-3 py-2 rounded-xl" />
         </div>
         <div>
           <label class="text-ash block mb-1">Nome do item / membro *</label>
@@ -2015,6 +2138,7 @@
       cepQuotes: [],         // frete nacional: pedido, opções, escolha e rastreio (público)
       shipmentTracking: [],  // público: envios do sistema antigo
       nationalShipments: [], // só o Admin carrega (tem CPF e endereço)
+      joinerSignups: [],     // só o Admin carrega: cadastros enviados pelas joiners (nome, sobrenome, WhatsApp)
       credits: [],           // créditos das participantes (+ dado pelo Admin, − usado em pagamento)
       tickets: [],           // dúvidas e reclamações das participantes, com a resposta do Admin
       publicForms: [],       // formulários da aba "Fazer pedido"
@@ -2048,7 +2172,7 @@
     // Comprovantes, CPF, endereços, contatos e observações nunca ficam guardados no navegador.
     const PUBLIC_KEYS = ['orders', 'joinersMeta', 'boxesMeta', 'setsMeta', 'proofStatus', 'feedbacks', 'cepQuotes', 'shipmentTracking', 'publicForms', 'credits', 'tickets'];
     // Campos pessoais da ficha da joiner: ficam só na parte do Admin ("joinerPrivate")
-    const JOINER_PRIVATE_FIELDS = ['contact', 'notes', 'phone', 'cpf', 'email', 'fullName', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'cep'];
+    const JOINER_PRIVATE_FIELDS = ['contact', 'notes', 'phone', 'cpf', 'email', 'fullName', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'cep', 'firstName', 'lastName', 'whatsapp', 'social'];
     // A cópia antiga (v2) chegou a guardar um CPF que estava na parte pública: apaga ela de todos os aparelhos
     try { if (!TEST_MODE) localStorage.removeItem('dark_bloom_firebase_cache_v2'); } catch (e) { /* ok */ }
     let backupTimer = null;
@@ -2197,6 +2321,8 @@
       newId(colName) {
         return isLocal() ? 'mem_' + crypto.randomUUID() : doc(colRef(colName)).id;
       },
+      // Diz se o que for gravado agora chega ao Firebase (no modo de teste, sempre sim)
+      canSend() { return TEST_MODE || !isLocal(); },
       async add(colName, data) {
         const clean = { ...data, createdAt: data.createdAt || Date.now() };
         if (isLocal()) {
@@ -2429,6 +2555,7 @@
       adminUnsubs.push(listen('proofs', 'proofs', true));
       adminUnsubs.push(listen('nationalShipments', 'nationalShipments', true));
       adminUnsubs.push(listen('joinerPrivate', 'joinerPrivate'));
+      adminUnsubs.push(listen('joinerSignups', 'joinerSignups'));
       // Depois que tudo carregar, leva para a parte privada o que ainda estiver na parte pública
       if (typeof window.protectPrivateData === 'function') window.protectPrivateData();
     }
@@ -2438,6 +2565,7 @@
       window.state.proofs = [];
       window.state.nationalShipments = [];
       window.state.joinerPrivate = [];
+      window.state.joinerSignups = [];
     }
 
     function loadMemoryFallback() {
@@ -2743,9 +2871,12 @@
     });
 
     // ---- Cálculo de Multas por Vencimento (Item, Frete e Taxa separados) ----
+    // Sobra = card sem dono: campo vazio ou escrito "sobra"/"disponível".
+    // Com o nome de uma joiner, o card é dela, mesmo que tenha ficado a marca antiga de sobra
+    // (a versão anterior do "Editar" trocava o nome, mas esquecia de tirar essa marca).
     function isLeftoverOrder(order) {
       const j = (order?.joiner || '').trim().toLowerCase();
-      return Boolean(order?.isLeftover) || !j || j === '@' || j === 'sobra' || j === '@sobra' || j === 'disponivel' || j === 'disponível';
+      return !j || j === '@' || j === 'sobra' || j === '@sobra' || j === 'disponivel' || j === 'disponível';
     }
 
     function getDues(order) {
@@ -3299,6 +3430,7 @@
       // Aviso de vencimento perto, créditos e frete nacional da participante
       renderDueSoonAlert(allOrders);
       renderHomeTicketAlert(handle);
+      renderHomeSignupAlert(handle);
       renderHomeCreditCard(handle);
       renderJoinerFreightSections();
 
@@ -3734,6 +3866,7 @@
         ${taskTile('duvidas', 'text-cyan-300', 'Dúvidas sem resposta', (window.state.tickets || []).filter(t => t.status === 'open').length, 'Responder')}
         ${taskTile('frete', 'text-orange-300', 'Fretes para resolver', freightTodo, 'Abrir fretes')}
         ${taskTile('sobras', 'text-amber-300', 'Sobras disponíveis', `${leftoversCount} card(s)`, 'Ver sobras')}
+        ${taskTile('cadastros', 'text-purple-200', 'Cadastros para aprovar', (window.state.joinerSignups || []).filter(s => s.status === 'pending').length, 'Conferir cadastros')}
       `;
 
       // Sync Admin filter dropdowns
@@ -3929,6 +4062,9 @@
     function renderAdminLeftoversTab() {
       const container = document.getElementById('adminLeftoversList');
       if (!container) return;
+      // Não redesenha enquanto a administração digita o nome de quem pegou a sobra
+      const ae = document.activeElement;
+      if (container.contains(ae) && ae.tagName === 'INPUT') return;
       const q = (document.getElementById('adminLeftoverSearch')?.value || '').trim().toLowerCase();
       const leftovers = window.state.orders.filter(o => isLeftoverOrder(o) && (
         !q || [o.itemCode, o.cardDesc, o.box, o.era, o.set].some(v => (v || '').toLowerCase().includes(q))
@@ -3939,7 +4075,7 @@
         return;
       }
 
-      container.innerHTML = leftovers.map(o => `
+      const html = leftovers.map(o => `
         <div class="gothic-card rounded-2xl p-4 space-y-3 text-xs flex flex-col justify-between border border-amber-400/25">
           <div class="flex gap-3">
             ${orderThumbHtml(o, 'w-14', `<div class="w-14 photocard-635x85-empty flex items-center justify-center text-[9px] text-amber-200 text-center shrink-0">SOBRA</div>`, true)}
@@ -3962,18 +4098,34 @@
           </div>
         </div>
       `).join('');
+      keepTypedNames(container, () => { container.innerHTML = html; });
     }
 
     // inputId: o campo de onde vem o nome (aba Sobras ou direto na lista de Pedidos & Caixas)
     async function assignLeftoverToJoiner(orderId, inputId = '') {
       const inp = document.getElementById(inputId || ('assignInput-' + orderId));
       const handle = handleFromTyped(inp?.value || '');
-      if (!handle) {
+      if (!handle || isLeftoverOrder({ joiner: handle })) {
         showToast('Digite o nome da participante que pegou esta sobra.', 'error');
+        inp?.focus();
         return;
       }
-      await window.fb.update('orders', orderId, { joiner: handle, isLeftover: false });
+      try {
+        await window.fb.update('orders', orderId, { joiner: handle, isLeftover: false });
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para atribuir. Confira a internet e tente de novo.', 'error');
+        return;
+      }
       showToast(`Sobra atribuída para ${semArroba(handle)}!`, 'success');
+    }
+
+    // Guarda o nome digitado nos campos "Atribuir" quando a lista se redesenha (chegou dado novo)
+    function keepTypedNames(container, render) {
+      const typed = {};
+      container.querySelectorAll('input[id^="assignInput-"], input[id^="assignInline-"]').forEach(i => { if (i.value) typed[i.id] = i.value; });
+      render();
+      Object.entries(typed).forEach(([id, v]) => { const el = document.getElementById(id); if (el && !el.value) el.value = v; });
     }
 
     function openPublicLeftoversModal() {
@@ -4040,11 +4192,60 @@
     // ---- Ficha privada da joiner (contato e observações): só o Admin lê ----
     // Fica na gaveta "joinerPrivate", com o mesmo código da ficha pública. A ficha pública guarda só o nome.
     function joinerPrivateOf(id) {
-      if (!id) return { contact: '', notes: '' };
+      const empty = { contact: '', notes: '', firstName: '', lastName: '', whatsapp: '', social: '', cadastroAt: 0 };
+      if (!id) return empty;
       const pub = (window.state.joinersMeta || []).find(j => j.id === id) || {};
       const priv = (window.state.joinerPrivate || []).find(p => p.id === id) || {};
-      return { contact: priv.contact || pub.contact || '', notes: priv.notes || pub.notes || '' };
+      return {
+        ...empty,
+        contact: priv.contact || pub.contact || '',
+        notes: priv.notes || pub.notes || '',
+        firstName: priv.firstName || '',
+        lastName: priv.lastName || '',
+        whatsapp: priv.whatsapp || '',
+        social: priv.social || '',
+        cadastroAt: priv.cadastroAt || 0
+      };
     }
+    // Número de WhatsApp pronto para o link (55 + DDD + número). Sem número válido, devolve ''.
+    // Também aceita contatos antigos que já tinham o 55 na frente.
+    function waNumber(raw) {
+      const d = nationalDigits(raw);
+      return (d.length === 10 || d.length === 11) ? '55' + d : '';
+    }
+    // Só o DDD + número: tira o 55 do Brasil e o 0 da operadora, se a pessoa colou com eles
+    function nationalDigits(raw) {
+      let d = String(raw || '').replace(/\D/g, '');
+      if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+      return d.replace(/^0+/, '');
+    }
+    // WhatsApp do cadastro: só DDD + número (10 ou 11 números)
+    function validWhats(raw) {
+      const d = nationalDigits(raw);
+      return d.length === 10 || d.length === 11;
+    }
+    // Máscara do celular: DDD + número, no formato (11) 99999-9999
+    window.maskPhoneInput = function (el) {
+      const raw = el.value.trim();
+      let d = raw.replace(/\D/g, '');
+      if (raw.startsWith('+')) {
+        if (d.length <= 2) return; // ainda digitando o +55
+        if (d.startsWith('55')) d = d.slice(2);
+      }
+      d = nationalDigits(d).slice(0, 11);
+      let out = d;
+      if (d.length > 2) out = `(${d.slice(0, 2)}) ${d.slice(2)}`;
+      if (d.length > 6) out = `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
+      el.value = out;
+    };
+    // Abre a conversa no WhatsApp com a joiner (sem mensagem pronta)
+    window.chamarNoWhatsApp = function (handle) {
+      const meta = window.state.joinersMeta.find(j => sameJoiner(j.handle, handle));
+      const pv = joinerPrivateOf(meta?.id);
+      const phone = waNumber(pv.whatsapp) || waNumber(pv.contact);
+      if (!phone) { showToast('Essa joiner ainda não tem WhatsApp no cadastro.', 'error'); return; }
+      window.open(`https://wa.me/${phone}`, '_blank', 'noopener');
+    };
 
     // Mostra só o começo do CEP na parte pública (ex.: 01310-***). O CEP completo fica no envio, que só o Admin lê.
     function maskCep(cep) {
@@ -4116,7 +4317,7 @@
         showToast(`🔒 Dados pessoais protegidos: ${fichas} ficha(s) de joiner e ${ceps} CEP(s) de frete agora ficam só com a administração.`, 'success');
       }
     };
-    const JOINER_PRIVATE_FIELDS_UI = ['contact', 'notes', 'phone', 'cpf', 'email', 'fullName', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'cep'];
+    const JOINER_PRIVATE_FIELDS_UI = ['contact', 'notes', 'phone', 'cpf', 'email', 'fullName', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'cep', 'firstName', 'lastName', 'whatsapp', 'social'];
 
     function getAllUnifiedJoiners() {
       const map = new Map();
@@ -4127,15 +4328,15 @@
           id: j.id,
           handle: j.handle,
           displayName: j.displayName || '',
-          contact: priv.contact,
-          notes: priv.notes
+          cadastroOk: j.cadastroOk === true,
+          ...priv
         });
       });
       window.state.orders.forEach(o => {
         if (!o.joiner || isLeftoverOrder(o)) return;
         const key = o.joiner.toLowerCase();
         if (!map.has(key)) {
-          map.set(key, { id: '', handle: o.joiner, displayName: '', contact: '', notes: '' });
+          map.set(key, { id: '', handle: o.joiner, displayName: '', cadastroOk: false, ...joinerPrivateOf('') });
         }
       });
       return Array.from(map.values()).sort((a, b) => a.handle.localeCompare(b.handle));
@@ -4328,6 +4529,10 @@
         const sel = document.getElementById('adminTicketFilter');
         if (sel) sel.value = 'open';
         switchAdminTab('tickets');
+      } else if (task === 'cadastros') {
+        switchAdminTab('joiners');
+        setTimeout(() => document.getElementById('adminSignupsBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+        return;
       }
       document.getElementById('tabBtn-orders')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
@@ -4389,10 +4594,9 @@
         `Seu link pessoal (abre direto no seu nome; dá para salvar como app no celular): ${site}`,
         'Lá você vê tudo, copia o PIX com o valor certo e envia o comprovante.'
       ].filter((l, i, arr) => l !== '' || arr[i - 1] !== '').join('\n');
-      // Número do contato (se tiver um celular com DDD); sem número, o WhatsApp pede para escolher a conversa
-      const digits = String(joinerPrivateOf(meta?.id).contact || '').replace(/\D/g, '');
-      const phone = (digits.length === 10 || digits.length === 11) ? '55' + digits
-        : ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) ? digits : '';
+      // Número do WhatsApp do cadastro (ou do contato antigo); sem número, o WhatsApp pede para escolher a conversa
+      const pv = joinerPrivateOf(meta?.id);
+      const phone = waNumber(pv.whatsapp) || waNumber(pv.contact);
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
     };
 
@@ -4482,7 +4686,12 @@
           fromMetas.forEach(fm => {
             const fp = joinerPrivateOf(fm.id);
             if (!toMeta.displayName && !patch.displayName && fm.displayName) patch.displayName = fm.displayName;
+            if (!toMeta.cadastroOk && fm.cadastroOk) patch.cadastroOk = true;
             if (!toPriv.contact && !privPatch.contact && fp.contact) privPatch.contact = fp.contact;
+            // Cadastro (nome, sobrenome, WhatsApp, @): o que faltar no nome que fica vem do repetido
+            ['firstName', 'lastName', 'whatsapp', 'social', 'cadastroAt'].forEach(f => {
+              if (!toPriv[f] && !privPatch[f] && fp[f]) privPatch[f] = fp[f];
+            });
             if (fp.notes && fp.notes !== toPriv.notes) privPatch.notes = [privPatch.notes ?? toPriv.notes, fp.notes].filter(Boolean).join(' · ');
           });
           if (Object.keys(patch).length) await window.fb.update('joiners', toMeta.id, patch);
@@ -4517,8 +4726,478 @@
       ['late', 'Com atraso (multa)'],
       ['review', 'Comprovante em análise'],
       ['paid', 'Quitadas'],
-      ['empty', 'Sem itens']
+      ['empty', 'Sem itens'],
+      ['nocad', 'Sem cadastro'],
+      ['cad', 'Com cadastro']
     ];
+    // Cadastro feito = tem nome, sobrenome, @ e WhatsApp na ficha (ou foi aprovado pelo formulário)
+    function hasCadastro(j) {
+      return Boolean(j.cadastroOk || (j.firstName && j.lastName && j.social && waNumber(j.whatsapp)));
+    }
+
+    // -----------------------------------------------------------------------
+    // CADASTRO DA JOINER: ela preenche, a administração aprova ou recusa
+    // -----------------------------------------------------------------------
+    const SIGNUP_SENT_KEY = 'dbc_cadastro_enviado';
+    // WhatsApp sempre no formato (11) 99999-9999
+    function formatWhats(raw) {
+      const d = nationalDigits(raw);
+      if (d.length < 10 || d.length > 11) return String(raw || '').trim();
+      return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
+    }
+    // @ do Instagram ou Twitter: aceita "usuario", "@usuario" ou o link do perfil
+    function normalizeSocial(raw) {
+      let s = String(raw || '').trim();
+      const m = s.match(/(?:instagram\.com|twitter\.com|x\.com)\/@?([A-Za-z0-9._]+)/i);
+      if (m) s = m[1];
+      s = s.replace(/^@+/, '').replace(/\s+/g, '');
+      return s ? '@' + s : '';
+    }
+    // @ válido: letras, números, ponto e _ (como no Instagram e no Twitter)
+    function validSocial(s) {
+      return /^@[A-Za-z0-9._]{2,30}$/.test(String(s || ''));
+    }
+    function signupSentMap() {
+      try { return JSON.parse(localStorage.getItem(SIGNUP_SENT_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function signupSentFor(handle) {
+      return signupSentMap()[String(handle || '').trim().toLowerCase()] || 0;
+    }
+    function markSignupSent(handle) {
+      const m = signupSentMap();
+      m[String(handle || '').trim().toLowerCase()] = Date.now();
+      try { localStorage.setItem(SIGNUP_SENT_KEY, JSON.stringify(m)); } catch (e) { /* ok */ }
+    }
+    function signupLink() {
+      return `${location.origin}${location.pathname}?cadastro`;
+    }
+    window.copySignupLink = function () {
+      copyText(signupLink(), 'Link do cadastro');
+    };
+
+    window.openSignupModal = function () {
+      document.getElementById('signupError').classList.add('hidden');
+      const h = window.state.activeJoiner;
+      const handleEl = document.getElementById('suHandle');
+      if (h) handleEl.value = portalNameFor(h);
+      else if (!handleEl.value) handleEl.value = (document.getElementById('homeJoinerInput')?.value || '').trim();
+      document.getElementById('signupModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById(handleEl.value ? 'suFirst' : 'suHandle')?.focus(), 60);
+    };
+
+    window.submitSignup = async function (e) {
+      if (e) e.preventDefault();
+      const errEl = document.getElementById('signupError');
+      const fail = (msg, id) => {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+        if (id) document.getElementById(id)?.focus();
+      };
+      errEl.classList.add('hidden');
+      const val = (id) => document.getElementById(id).value.trim().replace(/\s+/g, ' ');
+      const typed = val('suHandle').replace(/^@+/, '');
+      const firstName = val('suFirst');
+      const lastName = val('suLast');
+      const whatsRaw = val('suWhats');
+      const social = normalizeSocial(document.getElementById('suSocial').value);
+      if (!typed) return fail('Escreva seu nome no grupo (o mesmo que aparece nos seus pedidos).', 'suHandle');
+      if (firstName.length < 2) return fail('Escreva seu nome.', 'suFirst');
+      if (lastName.length < 2) return fail('Escreva seu sobrenome.', 'suLast');
+      if (!validWhats(whatsRaw)) return fail('Confira o WhatsApp: escreva o DDD e o número, por exemplo (11) 99999-9999.', 'suWhats');
+      if (!validSocial(social)) return fail('Escreva seu @ do Instagram ou do Twitter (só letras, números, ponto e _).', 'suSocial');
+      const found = resolvePortalSearch(typed);
+      if (found.ambiguous) return fail('Tem mais de uma pessoa com esse nome. Escolha o seu na lista que aparece enquanto você digita.', 'suHandle');
+      const handle = found.handle;
+      const known = window.state.joinersMeta.some(j => sameJoiner(j.handle, handle)) || getJoinerOrders(handle).length > 0;
+      if (!window.fb?.canSend?.()) return fail('O site ainda está conectando. Espere uns segundos e toque em "Enviar cadastro" de novo.');
+      const btn = document.getElementById('signupSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+      try {
+        await window.fb.add('joinerSignups', {
+          handleTyped: typed,
+          handle,
+          isNew: !known,
+          firstName,
+          lastName,
+          whatsapp: formatWhats(whatsRaw),
+          social,
+          status: 'pending',
+          createdAt: Date.now()
+        });
+      } catch (err) {
+        console.error(err);
+        return fail('Não deu para enviar. Confira a internet e tente de novo.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar cadastro';
+      }
+      markSignupSent(handle);
+      ['suFirst', 'suLast', 'suWhats', 'suSocial'].forEach(id => { document.getElementById(id).value = ''; });
+      closeModal('signupModal');
+      showToast('Cadastro enviado! A administração vai conferir e confirmar.', 'success');
+      if (window.state.activeJoiner) renderHomeSignupAlert(window.state.activeJoiner);
+    };
+
+    // Aviso no painel da participante: falta o cadastro, ou ele já foi enviado
+    function renderHomeSignupAlert(handle) {
+      const el = document.getElementById('homeSignupAlert');
+      if (!el) return;
+      const meta = window.state.joinersMeta.find(j => sameJoiner(j.handle, handle));
+      if (!handle || meta?.cadastroOk) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+      el.classList.remove('hidden');
+      if (signupSentFor(handle)) {
+        el.innerHTML = `
+          <div class="rounded-2xl px-4 py-3 bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-gray-200">Cadastro enviado. A administração vai conferir em breve.</span>
+            <button type="button" onclick="openSignupModal()" class="text-pink-300 font-semibold hover:underline">Corrigir meus dados</button>
+          </div>`;
+        return;
+      }
+      el.innerHTML = `
+        <div class="rounded-2xl p-4 bg-purple-500/10 border border-purple-400/40 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <strong class="text-purple-100 text-sm block">Falta o seu cadastro</strong>
+            <span class="text-xs text-gray-200">Nome, sobrenome, @ e WhatsApp, para a administração falar com você. Leva 1 minuto.</span>
+          </div>
+          <button type="button" onclick="openSignupModal()" class="btn-crimson px-4 py-2 text-xs">Fazer meu cadastro</button>
+        </div>`;
+    }
+
+    // ---- Admin: cadastros para aprovar ----
+    function signupWhen(ms) {
+      if (!ms) return '';
+      try {
+        return new Date(ms).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return ''; }
+    }
+    function waLinkHtml(whats, label) {
+      const n = waNumber(whats);
+      if (!n) return escapeHtml(whats || '');
+      return `<a href="https://wa.me/${n}" target="_blank" rel="noopener noreferrer" class="underline hover:text-white">${escapeHtml(label || whats)}</a>`;
+    }
+    function renderAdminSignups() {
+      const box = document.getElementById('adminSignupsBox');
+      if (!box) return;
+      const all = window.state.joinerSignups || [];
+      // Guarda o que já foi digitado no campo "Nome no site" (a lista se redesenha quando chega dado novo)
+      const typedNow = {};
+      box.querySelectorAll('[data-su-name]').forEach(inp => { typedNow[inp.dataset.suName] = inp.value; });
+      const pend = all.filter(s => s.status === 'pending').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      const done = all.filter(s => s.status !== 'pending').sort((a, b) => (b.decidedAt || b.createdAt || 0) - (a.decidedAt || a.createdAt || 0));
+      const semCad = getAllUnifiedJoiners().filter(j => !hasCadastro(j)).length;
+      const header = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <strong class="text-white text-sm">Cadastros para aprovar (${pend.length})</strong>
+          <span class="text-ash">${semCad} joiner(s) ainda sem cadastro · mande o link do cadastro no grupo</span>
+        </div>`;
+      const card = (s) => {
+        const typed = typedNow[s.id] ?? semArroba(s.handle || s.handleTyped || '');
+        const res = resolvePortalSearch(typed);
+        const meta = res.handle ? window.state.joinersMeta.find(j => sameJoiner(j.handle, res.handle)) : null;
+        const exists = Boolean(meta) || (res.handle && getJoinerOrders(res.handle).length > 0);
+        const old = joinerPrivateOf(meta?.id);
+        const diffs = [];
+        if (old.whatsapp && old.whatsapp.replace(/\D/g, '') !== String(s.whatsapp || '').replace(/\D/g, '')) diffs.push(`WhatsApp ${old.whatsapp}`);
+        if ((old.firstName || old.lastName) && `${old.firstName} ${old.lastName}`.trim().toLowerCase() !== `${s.firstName} ${s.lastName}`.trim().toLowerCase()) diffs.push(`Nome ${`${old.firstName} ${old.lastName}`.trim()}`);
+        return `
+          <div class="rounded-2xl p-3 bg-purple-500/10 border border-purple-400/30 space-y-2">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <strong class="text-white text-sm block">${escapeHtml(`${s.firstName || ''} ${s.lastName || ''}`.trim())}</strong>
+                <span class="text-green-200 block">WhatsApp: ${waLinkHtml(s.whatsapp)}</span>
+                ${s.social ? `<span class="text-purple-200 block">${escapeHtml(s.social)}</span>` : ''}
+              </div>
+              <span class="text-ash">Enviado ${escapeHtml(signupWhen(s.createdAt))}</span>
+            </div>
+            <label class="block">
+              <span class="text-purple-200 block mb-1">Nome no site (o dos pedidos)</span>
+              <input type="text" data-su-name="${escapeHtml(s.id)}" list="joinersDatalist" value="${escapeHtml(typed)}" oninput="refreshSignupHint('${escapeHtml(s.id)}')" class="input-gothic w-full px-3 py-2 rounded-xl" />
+            </label>
+            <div data-su-hint="${escapeHtml(s.id)}" class="${exists ? 'text-emerald-300' : 'text-amber-200'} font-semibold">
+              ${res.ambiguous ? 'Tem mais de uma joiner com esse nome: escreva o @ dela.' : exists ? `Joiner encontrada: ${escapeHtml(semArroba(res.handle))}` : 'Esse nome ainda não existe no site: ao aprovar, vira uma joiner nova.'}
+            </div>
+            ${diffs.length ? `<div class="text-amber-200">A ficha dela já tem ${escapeHtml(diffs.join(' · '))}. Ao aprovar, troca pelos dados novos (o WhatsApp antigo vai para as observações).</div>` : ''}
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="approveSignup('${escapeHtml(s.id)}')" class="btn-crimson px-4 py-1.5 text-xs">Aprovar</button>
+              <button type="button" onclick="rejectSignup('${escapeHtml(s.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-950 text-rose-300 font-semibold">Recusar</button>
+              ${waNumber(s.whatsapp) ? `<a href="https://wa.me/${waNumber(s.whatsapp)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-green-600/80 hover:bg-green-600 text-white font-semibold">Chamar no WhatsApp</a>` : ''}
+            </div>
+          </div>`;
+      };
+      const doneRow = (s) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-white/5">
+          <span><strong class="text-white">${escapeHtml(semArroba(s.handle || s.handleTyped || ''))}</strong> · ${escapeHtml(`${s.firstName || ''} ${s.lastName || ''}`.trim())} · ${escapeHtml(s.whatsapp || '')}</span>
+          <span class="flex items-center gap-2">
+            <span class="${s.status === 'approved' ? 'text-emerald-300' : 'text-rose-300'} font-semibold">${s.status === 'approved' ? 'Aprovado' : 'Recusado'} ${escapeHtml(signupWhen(s.decidedAt))}</span>
+            ${s.status === 'rejected' ? `<button type="button" onclick="reopenSignup('${escapeHtml(s.id)}')" class="text-pink-300 hover:underline">Voltar para aprovar</button>` : ''}
+          </span>
+        </div>`;
+      box.innerHTML = `
+        <div class="space-y-2 pt-1">
+          ${header}
+          ${pend.length ? `<div class="grid md:grid-cols-2 xl:grid-cols-3 gap-2">${pend.map(card).join('')}</div>` : '<p class="text-ash">Nenhum cadastro esperando aprovação.</p>'}
+          ${done.length ? `<details class="rounded-xl bg-white/5 px-3 py-2"><summary class="cursor-pointer text-purple-200 font-semibold">Já conferidos (${done.length})</summary><div class="mt-1">${done.slice(0, 50).map(doneRow).join('')}</div></details>` : ''}
+        </div>`;
+    }
+    // Atualiza só o aviso "Joiner encontrada" enquanto o Admin digita o nome
+    window.refreshSignupHint = function (id) {
+      const inp = document.querySelector(`[data-su-name="${CSS.escape(id)}"]`);
+      const hint = document.querySelector(`[data-su-hint="${CSS.escape(id)}"]`);
+      if (!inp || !hint) return;
+      const res = resolvePortalSearch(inp.value);
+      const exists = res.handle && (window.state.joinersMeta.some(j => sameJoiner(j.handle, res.handle)) || getJoinerOrders(res.handle).length > 0);
+      hint.className = `${exists ? 'text-emerald-300' : 'text-amber-200'} font-semibold`;
+      hint.textContent = !inp.value.trim() ? 'Escreva o nome dela no site.'
+        : res.ambiguous ? 'Tem mais de uma joiner com esse nome: escreva o @ dela.'
+        : exists ? `Joiner encontrada: ${semArroba(res.handle)}` : 'Esse nome ainda não existe no site: ao aprovar, vira uma joiner nova.';
+    };
+
+    window.approveSignup = async function (id) {
+      const s = (window.state.joinerSignups || []).find(x => x.id === id);
+      if (!s) return;
+      const inp = document.querySelector(`[data-su-name="${CSS.escape(id)}"]`);
+      const typed = (inp ? inp.value : semArroba(s.handle || '')).trim().replace(/^@+/, '');
+      if (!typed) { showToast('Escreva o nome dela no site.', 'error'); inp?.focus(); return; }
+      const res = resolvePortalSearch(typed);
+      if (res.ambiguous) { showToast('Tem mais de uma joiner com esse nome: escreva o @ dela.', 'error'); inp?.focus(); return; }
+      const handle = res.handle;
+      const meta = window.state.joinersMeta.find(j => sameJoiner(j.handle, handle));
+      const exists = Boolean(meta) || getJoinerOrders(handle).length > 0;
+      if (!exists && !confirm(`"${semArroba(handle)}" ainda não existe no site.\n\nCriar uma joiner nova com esse nome?`)) return;
+      try {
+        let jid = meta?.id;
+        if (jid) await window.fb.update('joiners', jid, { cadastroOk: true });
+        else {
+          jid = window.fb.newId('joiners');
+          await window.fb.set('joiners', jid, { handle, displayName: '', cadastroOk: true });
+        }
+        const old = joinerPrivateOf(jid);
+        const priv = {
+          handle,
+          firstName: s.firstName || '',
+          lastName: s.lastName || '',
+          whatsapp: formatWhats(s.whatsapp),
+          social: s.social || old.social || '',
+          cadastroAt: s.createdAt || Date.now()
+        };
+        // WhatsApp antigo diferente: guarda nas observações, para não perder
+        const oldDigits = String(old.whatsapp || '').replace(/\D/g, '');
+        if (oldDigits && oldDigits !== String(priv.whatsapp).replace(/\D/g, '')) {
+          priv.notes = [old.notes, `WhatsApp anterior: ${old.whatsapp}`].filter(Boolean).join(' · ');
+        }
+        await window.fb.set('joinerPrivate', jid, priv);
+        await window.fb.update('joinerSignups', id, { status: 'approved', decidedAt: Date.now(), joinerId: jid, handle });
+        showToast(`Cadastro de ${semArroba(handle)} aprovado.`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para aprovar. Confira a internet e tente de novo.', 'error');
+      }
+    };
+
+    window.rejectSignup = async function (id) {
+      const s = (window.state.joinerSignups || []).find(x => x.id === id);
+      if (!s) return;
+      const nome = `${s.firstName || ''} ${s.lastName || ''}`.trim() || semArroba(s.handle || '');
+      if (!confirm(`Recusar o cadastro de ${nome}?\n\nEle não é apagado: fica em "Já conferidos" e dá para voltar atrás.`)) return;
+      try {
+        await window.fb.update('joinerSignups', id, { status: 'rejected', decidedAt: Date.now() });
+        showToast('Cadastro recusado.', 'info');
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para recusar. Confira a internet e tente de novo.', 'error');
+      }
+    };
+    window.reopenSignup = async function (id) {
+      try {
+        await window.fb.update('joinerSignups', id, { status: 'pending', decidedAt: 0 });
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para voltar o cadastro. Tente de novo.', 'error');
+      }
+    };
+
+    // Link do cadastro (…/?cadastro): abre o formulário direto
+    function openSignupFromLink() {
+      const url = new URL(location.href);
+      if (!url.searchParams.has('cadastro')) return;
+      url.searchParams.delete('cadastro');
+      try { history.replaceState(null, '', url.toString()); } catch (e) { /* ok */ }
+      window.openSignupModal();
+    }
+
+    // -----------------------------------------------------------------------
+    // REMOVER ITEM: tirar da joiner (vira sobra) ou apagar de vez
+    // -----------------------------------------------------------------------
+    function paidAmountOf(o) {
+      const v = (o.itemPaid ? parseFloat(o.itemPrice) || 0 : 0)
+        + (o.intlShippingPaid ? parseFloat(o.intlShipping) || 0 : 0)
+        + (o.customsPaid ? parseFloat(o.customsFee) || 0 : 0);
+      return Math.round(v * 100) / 100;
+    }
+    const emptyThumb = (w) => `<div class="${w} photocard-635x85-empty"></div>`;
+    window.askRemoveItem = function (id) {
+      const o = window.state.orders.find(x => x.id === id);
+      if (!o) return;
+      window._rmItem = id;
+      const left = isLeftoverOrder(o);
+      const paid = paidAmountOf(o);
+      const who = semArroba(o.joiner);
+      document.getElementById('rmItemInfo').innerHTML = `
+        <div class="flex items-start gap-3">
+          ${orderThumbHtml(o, 'w-14 shrink-0', emptyThumb('w-14 shrink-0'), true)}
+          <div class="min-w-0">
+            <strong class="text-white text-sm block">${escapeHtml(o.itemCode || 'Item')}</strong>
+            <span class="text-ash block">${escapeHtml([o.box, o.era, o.set].filter(Boolean).join(' · '))}</span>
+            <span class="${left ? 'text-amber-300' : 'text-pink-300'} font-semibold block">${left ? 'Sobra disponível' : `De ${escapeHtml(who)}`}</span>
+          </div>
+        </div>`;
+      document.getElementById('rmItemRelease').classList.toggle('hidden', left);
+      if (!left) {
+        document.getElementById('rmItemReleaseBtn').textContent = `Tirar de ${who} (vira sobra)`;
+        document.getElementById('rmItemCreditRow').classList.toggle('hidden', paid <= 0.009);
+        document.getElementById('rmItemCredit').checked = false;
+        document.getElementById('rmItemCreditText').textContent = `Ela já pagou ${formatBRL(paid)} deste item. Devolver esse valor como crédito para ela.`;
+      }
+      document.getElementById('removeItemModal').classList.remove('hidden');
+    };
+    window.releaseItemToLeftover = async function () {
+      const o = window.state.orders.find(x => x.id === window._rmItem);
+      if (!o || isLeftoverOrder(o)) return;
+      const who = o.joiner;
+      const paid = paidAmountOf(o);
+      const giveCredit = paid > 0.009 && document.getElementById('rmItemCredit').checked;
+      try {
+        await window.fb.update('orders', o.id, {
+          joiner: '', isLeftover: true,
+          itemPaid: false, intlShippingPaid: false, customsPaid: false,
+          releasedFrom: who, releasedPaid: paid, releasedAt: Date.now()
+        });
+        if (giveCredit) {
+          await window.fb.add('credits', { joiner: who, amount: paid, reason: `Desistência: ${o.itemCode || 'item'} (${[o.set, o.box].filter(Boolean).join(' · ')})`, addedByAdmin: true, createdAt: Date.now() });
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para tirar o item. Confira a internet e tente de novo.', 'error');
+        return;
+      }
+      window.state.selectedOrderIds?.delete(o.id);
+      closeModal('removeItemModal');
+      showToast(`Item tirado de ${semArroba(who)}: agora está nas Sobras${giveCredit ? `, e ela ganhou ${formatBRL(paid)} de crédito` : ''}.`, 'success');
+    };
+    window.deleteItemForGood = async function () {
+      const o = window.state.orders.find(x => x.id === window._rmItem);
+      if (!o) return;
+      if (!confirm(`Apagar "${o.itemCode || 'item'}" de vez?\n\nIsso não tem volta.`)) return;
+      try {
+        await window.fb.del('orders', o.id);
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para apagar. Confira a internet e tente de novo.', 'error');
+        return;
+      }
+      window.state.selectedOrderIds?.delete(o.id);
+      closeModal('removeItemModal');
+      showToast('Item apagado.', 'info');
+    };
+
+    // -----------------------------------------------------------------------
+    // ITENS DE UMA JOINER (aba Joiners): pôr item novo, dar uma sobra, tirar item
+    // -----------------------------------------------------------------------
+    window._ji = null;
+    function joinerItemsOf(handle) {
+      return window.state.orders.filter(o => !isLeftoverOrder(o) && !isFreightOrder(o) && sameJoiner(o.joiner, handle)).sort(byEntryOrder);
+    }
+    window.openJoinerItems = function (handle) {
+      window._ji = { handle };
+      document.getElementById('jiLeftSearch').value = '';
+      document.getElementById('jiLeftBox').classList.add('hidden');
+      renderJoinerItemsModal();
+      document.getElementById('joinerItemsModal').classList.remove('hidden');
+    };
+    window.openOrderById = function (id) {
+      const o = window.state.orders.find(x => x.id === id);
+      if (o) openNewOrderModal(o);
+    };
+    window.addItemForJoiner = function () {
+      const handle = window._ji?.handle;
+      if (!handle) return;
+      // Já vem com a caixa, a era e o set do último item dela (dá para trocar)
+      const last = joinerItemsOf(handle).slice(-1)[0];
+      openNewOrderModal(null, { joiner: handle, box: last?.box || '', era: last?.era || '', set: last?.set || '', category: last ? itemCategory(last) : 'photocard' });
+    };
+    function renderJoinerItemsModal() {
+      const st = window._ji;
+      if (!st) return;
+      const items = joinerItemsOf(st.handle);
+      document.getElementById('jiHeading').textContent = `Itens de ${semArroba(st.handle)}`;
+      document.getElementById('jiCount').textContent = items.length ? `${items.length} ${items.length === 1 ? 'item' : 'itens'} · ${categoryCountsText(items)}` : 'Ela ainda não tem itens.';
+      const byBox = {};
+      items.forEach(o => { const b = o.box || 'Caixa Geral'; (byBox[b] = byBox[b] || []).push(o); });
+      document.getElementById('jiList').innerHTML = Object.entries(byBox).map(([bx, list]) => `
+        <div class="space-y-1.5">
+          <div class="text-purple-200 font-bold">${escapeHtml(bx)} <span class="text-ash font-normal">(${list.length})</span></div>
+          ${list.map(o => {
+            const b = getOrderPendingBreakdown(o);
+            const oid = encArg(o.id);
+            return `
+              <div class="flex flex-wrap items-center gap-2.5 rounded-xl bg-black/30 border border-white/10 p-2">
+                ${orderThumbHtml(o, 'w-10 shrink-0', emptyThumb('w-10 shrink-0'), true)}
+                <div class="flex-1 min-w-[150px]">
+                  <strong class="text-white block break-words">${escapeHtml(o.itemCode || 'Item')}</strong>
+                  <span class="text-ash block">${escapeHtml([o.era, o.set].filter(Boolean).join(' · '))}</span>
+                  <span class="${b.pending > 0.01 ? 'text-rose-300' : 'text-emerald-300'} block">${b.pending > 0.01 ? `Falta ${formatBRL(b.pending)}` : 'Quitado ✓'}</span>
+                </div>
+                <div class="flex gap-1.5 shrink-0 ml-auto">
+                  <button type="button" onclick="openOrderById(decodeURIComponent('${oid}'))" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white">Editar</button>
+                  <button type="button" onclick="askRemoveItem(decodeURIComponent('${oid}'))" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300 font-semibold">Remover</button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>`).join('');
+      if (!document.getElementById('jiLeftBox').classList.contains('hidden')) renderJiLeftovers();
+    }
+    window.toggleJiLeftovers = function () {
+      const box = document.getElementById('jiLeftBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        renderJiLeftovers();
+        document.getElementById('jiLeftSearch').focus();
+      }
+    };
+    window.renderJiLeftovers = function () {
+      const q = (document.getElementById('jiLeftSearch').value || '').trim().toLowerCase();
+      const all = window.state.orders.filter(isLeftoverOrder);
+      const list = all.filter(o => !q || [o.itemCode, o.cardDesc, o.box, o.era, o.set].some(v => String(v || '').toLowerCase().includes(q)));
+      const LIMIT = 40;
+      const shown = list.slice(0, LIMIT);
+      document.getElementById('jiLeftList').innerHTML = shown.length
+        ? shown.map(o => `
+          <div class="flex flex-wrap items-center gap-2.5 rounded-xl bg-black/30 border border-amber-400/20 p-2">
+            ${orderThumbHtml(o, 'w-10 shrink-0', emptyThumb('w-10 shrink-0'), true)}
+            <div class="flex-1 min-w-[150px]">
+              <strong class="text-white block break-words">${escapeHtml(o.itemCode || 'Item')}</strong>
+              <span class="text-ash block">${escapeHtml([o.box, o.set].filter(Boolean).join(' · '))}</span>
+              <span class="text-amber-200 block">${formatBRL(leftoverPrices(o).total)}</span>
+            </div>
+            <button type="button" onclick="giveLeftoverTo(decodeURIComponent('${encArg(o.id)}'))" class="px-3 py-1.5 rounded-lg bg-amber-500/30 hover:bg-amber-500/40 text-amber-50 font-semibold shrink-0 ml-auto">Dar para ela</button>
+          </div>`).join('') + (list.length > LIMIT ? `<p class="text-ash">Mostrando ${LIMIT} de ${list.length}. Use a busca para achar a sobra.</p>` : '')
+        : `<p class="text-ash">${all.length ? 'Nenhuma sobra com essa busca.' : 'Não há sobras agora.'}</p>`;
+    };
+    window.giveLeftoverTo = async function (id) {
+      const handle = window._ji?.handle;
+      const o = window.state.orders.find(x => x.id === id);
+      if (!handle || !o) return;
+      if (!isLeftoverOrder(o)) { showToast('Essa sobra já foi para outra pessoa.', 'error'); return; }
+      try {
+        await window.fb.update('orders', id, { joiner: handle, isLeftover: false });
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para dar a sobra. Confira a internet e tente de novo.', 'error');
+        return;
+      }
+      showToast(`"${o.itemCode || 'Item'}" agora é de ${semArroba(handle)}.`, 'success');
+    };
 
     // Itens de cada joiner (sem as sobras), montado uma vez por desenho da aba
     function ordersByJoiner() {
@@ -4587,12 +5266,18 @@
         if (s === 'review') return r.review;
         if (s === 'paid') return r.orders.length > 0 && r.st.pending <= 0.01;
         if (s === 'empty') return r.orders.length === 0;
+        if (s === 'nocad') return !hasCadastro(r.j);
+        if (s === 'cad') return hasCadastro(r.j);
         return true;
       };
+      const qDigits = q.replace(/\D/g, '');
       const base = rows.filter(r =>
-        (!q || [r.j.handle, r.j.displayName, r.j.contact, r.j.notes].some(v => String(v || '').toLowerCase().includes(q)))
+        (!q || [r.j.handle, r.j.displayName, r.j.contact, r.j.notes, r.j.firstName, r.j.lastName, `${r.j.firstName} ${r.j.lastName}`, r.j.social, r.j.whatsapp]
+          .some(v => String(v || '').toLowerCase().includes(q))
+          || (qDigits.length >= 4 && String(r.j.whatsapp || '').replace(/\D/g, '').includes(qDigits)))
         && (!box || r.orders.length > 0)
       );
+      renderAdminSignups();
       // O menu "Situação" mostra quantas joiners tem em cada opção
       if (statusSel) {
         statusSel.innerHTML = JOINER_STATUS.map(([v, label]) => `<option value="${v}">${label} (${base.filter(r => matchStatus(r, v)).length})</option>`).join('');
@@ -4610,6 +5295,7 @@
       if (sumEl) sumEl.textContent = `${list.length} joiner(s)${box ? ` na caixa ${box}` : ''} · ${formatBRL(totalOpen)} em aberto${nLate ? ` · ${nLate} com atraso` : ''}`;
 
       if (!document.getElementById('joinerPayModal')?.classList.contains('hidden')) renderJoinerPayModal();
+      if (!document.getElementById('joinerItemsModal')?.classList.contains('hidden')) renderJoinerItemsModal();
 
       if (list.length === 0) {
         container.innerHTML = `<div class="gothic-card rounded-2xl p-8 text-center text-xs text-ash md:col-span-3">Nenhuma joiner com esses filtros.</div>`;
@@ -4625,7 +5311,8 @@
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <strong class="text-pink-300 text-sm block">${escapeHtml((j.handle || '').replace(/^@+/, ''))}</strong>
-                  ${j.displayName ? `<span class="text-white font-semibold">${escapeHtml(j.displayName)}</span>` : ''}
+                  ${j.displayName ? `<span class="text-white font-semibold block">${escapeHtml(j.displayName)}</span>` : ''}
+                  ${j.firstName || j.lastName ? `<span class="text-gray-200 block">${escapeHtml(`${j.firstName} ${j.lastName}`.trim())}</span>` : ''}
                 </div>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${pending > 0.01 ? 'bg-rose-950/80 text-rose-300 border border-rose-500/35' : 'bg-emerald-950/70 text-emerald-300 border border-emerald-500/30'}">
                   ${pending > 0.01 ? formatBRL(pending) : (orders.length ? 'Quitado ✓' : 'Sem itens')}
@@ -4637,8 +5324,12 @@
               ${review ? `<div class="text-purple-200 font-semibold">📄 Comprovante em análise</div>` : ''}
               <div class="text-ash">${orders.length ? escapeHtml(categoryCountsText(orders)) : 'Nenhum item'}</div>
               ${orders.length ? `<button type="button" onclick="openJoinerPayModal(decodeURIComponent('${encArg(j.handle)}'))" class="mt-1.5 w-full btn-crimson py-2 text-xs">💳 Dar baixa nos pagamentos</button>` : ''}
+              <button type="button" onclick="openJoinerItems(decodeURIComponent('${encArg(j.handle)}'))" class="mt-1.5 w-full py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-50 font-semibold">Pôr ou tirar itens${orders.length ? ` (${orders.length})` : ''}</button>
               ${creditEntriesFor(j.handle).length ? `<div class="text-emerald-300 font-semibold">💰 Crédito: ${formatBRL(creditBalance(j.handle).available)}</div>` : ''}
-              ${j.contact ? `<div class="text-purple-200">📱 ${escapeHtml(j.contact)}</div>` : ''}
+              ${j.whatsapp ? `<div class="text-green-200">WhatsApp: ${waNumber(j.whatsapp) ? `<a href="https://wa.me/${waNumber(j.whatsapp)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-white">${escapeHtml(j.whatsapp)}</a>` : escapeHtml(j.whatsapp)}</div>` : ''}
+              ${j.social ? `<div class="text-purple-200">${escapeHtml(j.social)}</div>` : ''}
+              ${!hasCadastro(j) ? `<div><span class="inline-block px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200 text-[11px] font-semibold">Sem cadastro</span></div>` : ''}
+              ${j.contact ? `<div class="text-purple-200">Outro contato: ${escapeHtml(j.contact)}</div>` : ''}
               ${j.notes ? `<div class="text-ash italic line-clamp-2">${escapeHtml(j.notes)}</div>` : ''}
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
@@ -4646,6 +5337,7 @@
                 <button type="button" onclick="inspectJoinerInPortal(decodeURIComponent('${encArg(j.handle)}'))" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white">Ver no Portal</button>
                 <button type="button" onclick="openCreditModal(decodeURIComponent('${encArg(j.handle)}'))" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 font-semibold">💰 Créditos</button>
                 <button type="button" onclick="copyPersonalLink(decodeURIComponent('${encArg(j.handle)}'))" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ash hover:text-white" title="Copia o link que abre o site direto no nome dela">🔗 Link</button>
+                ${waNumber(j.whatsapp) || waNumber(j.contact) ? `<button type="button" onclick="chamarNoWhatsApp(decodeURIComponent('${encArg(j.handle)}'))" class="px-2.5 py-1 rounded-lg bg-green-600/80 hover:bg-green-600 text-white font-semibold" title="Abre a conversa com ela no WhatsApp">Chamar no WhatsApp</button>` : ''}
                 ${pending > 0.01 ? `<button type="button" onclick="cobrarNoWhatsApp(decodeURIComponent('${encArg(j.handle)}'))" class="px-2.5 py-1 rounded-lg bg-green-500/15 hover:bg-green-500/25 text-green-200 font-semibold" title="Abre o WhatsApp com a mensagem de cobrança pronta">💬 Cobrar</button>` : ''}
               </span>
               <div class="flex gap-1.5">
@@ -4882,6 +5574,10 @@
       document.getElementById('joinerDisplayNameInput').value = j?.displayName || '';
       document.getElementById('joinerContactInput').value = j?.contact || '';
       document.getElementById('joinerNotesInput').value = j?.notes || '';
+      document.getElementById('joinerFirstNameInput').value = j?.firstName || '';
+      document.getElementById('joinerLastNameInput').value = j?.lastName || '';
+      document.getElementById('joinerWhatsInput').value = j?.whatsapp || '';
+      document.getElementById('joinerSocialInput').value = j?.social || '';
       document.getElementById('joinerModal').classList.remove('hidden');
     }
 
@@ -4903,8 +5599,24 @@
       const privado = {
         handle,
         contact: document.getElementById('joinerContactInput').value.trim(),
-        notes: document.getElementById('joinerNotesInput').value.trim()
+        notes: document.getElementById('joinerNotesInput').value.trim(),
+        firstName: document.getElementById('joinerFirstNameInput').value.trim(),
+        lastName: document.getElementById('joinerLastNameInput').value.trim(),
+        whatsapp: formatWhats(document.getElementById('joinerWhatsInput').value),
+        social: normalizeSocial(document.getElementById('joinerSocialInput').value)
       };
+      if (privado.whatsapp && !validWhats(privado.whatsapp)) {
+        showToast('WhatsApp: escreva o DDD e o número, por exemplo (11) 99999-9999.', 'error');
+        document.getElementById('joinerWhatsInput').focus();
+        return;
+      }
+      if (privado.social && !validSocial(privado.social)) {
+        showToast('@: use só letras, números, ponto e _ (ex.: @ana.souza).', 'error');
+        document.getElementById('joinerSocialInput').focus();
+        return;
+      }
+      // Ficha com nome, sobrenome, @ e WhatsApp: conta como cadastro feito
+      payload.cadastroOk = Boolean(privado.firstName && privado.lastName && privado.social && validWhats(privado.whatsapp));
 
       let jid = id;
       if (id) {
@@ -5020,9 +5732,11 @@
       const open = window._admOpenBox;
       const boxExists = open && (window.state.orders.some(o => (o.box || 'Caixa Geral') === open) || window.state.boxesMeta.some(b => b.name === open));
       if (open && !boxExists) window._admOpenBox = '';
-      listEl.innerHTML = window._admOpenBox
-        ? adminBoxDetailHtml(window._admOpenBox, filtered.filter(o => (o.box || 'Caixa Geral') === window._admOpenBox), filtersOn)
-        : adminBoxGridHtml(filtered, filtersOn);
+      keepTypedNames(listEl, () => {
+        listEl.innerHTML = window._admOpenBox
+          ? adminBoxDetailHtml(window._admOpenBox, filtered.filter(o => (o.box || 'Caixa Geral') === window._admOpenBox), filtersOn)
+          : adminBoxGridHtml(filtered, filtersOn);
+      });
     }
 
     // ---- Blocos das caixas ----
@@ -5125,6 +5839,7 @@
             <div class="flex flex-wrap items-center gap-2">
               ${adminViewToggleHtml()}
               <button type="button" onclick="openBoxModalByName(decodeURIComponent('${enc}'))" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-xs text-white">✏️ Editar caixa</button>
+              <button type="button" onclick="openNewOrderModal(null, { box: decodeURIComponent('${enc}') })" class="px-2.5 py-1 rounded-lg bg-pink-500/15 hover:bg-pink-500/25 text-xs text-pink-100 font-semibold" title="Cadastra um item novo nesta caixa (escolha a era e o set)">+ Adicionar item</button>
               <button type="button" onclick="openSetGridModal({ box: decodeURIComponent('${enc}') })" class="px-2.5 py-1 rounded-lg bg-pink-500/15 hover:bg-pink-500/25 text-xs text-pink-100 font-semibold">+ Novo set nesta caixa</button>
               ${selGroupHtml('box||' + boxName, boxIds, 'desta Caixa', 'px-2.5 py-1 text-xs')}
               ${all.length ? `<button type="button" onclick="deleteEntireBoxOrders(decodeURIComponent('${enc}'))" class="px-2.5 py-1 rounded-lg bg-rose-950/90 hover:bg-rose-900 border border-rose-500/40 text-xs font-semibold text-rose-200">🗑️ Excluir toda esta Caixa (${all.length})</button>` : ''}
@@ -5165,13 +5880,13 @@
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               ${selGroupHtml(key, setIds, 'deste Set', 'px-2 py-0.5 text-[11px]')}
               ${setIds.length ? `<button type="button" onclick="openMemberPhotos(${args})" class="px-2 py-0.5 rounded-lg bg-pink-500/15 hover:bg-pink-500/25 text-pink-100 text-[11px] font-semibold" title="Uma foto por membro, aplicada em todos os itens daquele membro">📷 Fotos por membro</button>` : ''}
-              <button type="button" onclick="openNewOrderModal(null, { box: ${args.split(', ')[0]}, era: ${args.split(', ')[1]}, set: ${args.split(', ')[2]}, category: '${mainCat}' })" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 text-white text-[11px]">+ Item</button>
+              <button type="button" onclick="openNewOrderModal(null, { box: ${args.split(', ')[0]}, era: ${args.split(', ')[1]}, set: ${args.split(', ')[2]}, category: '${mainCat}' })" class="px-2.5 py-0.5 rounded-lg bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/40 text-pink-50 font-semibold text-[11px]" title="Cadastra um item novo neste set (com ou sem joiner)">+ Adicionar item</button>
               <button type="button" onclick="openSetModal(${escapeHtml(JSON.stringify({ box: boxName, era: eraName, name: setName, ...sMeta }))})" class="text-[11px] text-amber-300 hover:underline">Editar foto, descrição e vencimentos do set</button>
               ${!setIds.length && sMeta ? `<button type="button" onclick="confirmDel('sets', decodeURIComponent('${encArg(sMeta.id)}'))" class="text-[11px] text-rose-300 hover:underline">✕ Apagar set vazio</button>` : ''}
             </div>
           </div>
           <div data-setbody class="${_collapsed().has(key) ? 'hidden' : ''} ${adminView() === 'grid' ? 'grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-2.5 pt-1' : 'divide-y divide-white/5'}">
-            ${!rows.length ? '<p class="col-span-full text-ash text-[11px] py-2">Set sem itens ainda. Use "+ Item".</p>' : ''}
+            ${!rows.length ? '<p class="col-span-full text-ash text-[11px] py-2">Set sem itens ainda. Use "+ Adicionar item".</p>' : ''}
             ${visibleRows.map(adminView() === 'grid' ? adminOrderTileHtml : adminOrderRowHtml).join('')}
             ${remainingCount > 0 ? `
               <div class="col-span-full pt-3 text-center">
@@ -5232,7 +5947,7 @@
             <label class="flex items-center gap-1"><input type="checkbox" ${r.intlShippingPaid ? 'checked' : ''} onchange="window.fb.update('orders', '${r.id}', { intlShippingPaid: this.checked })" class="accent-emerald-500" /> Frete (${formatBRL(r.intlShipping)})${fineHint(fb.shipFine, fb.shipLate)}</label>
             <label class="flex items-center gap-1"><input type="checkbox" ${r.customsPaid ? 'checked' : ''} onchange="window.fb.update('orders', '${r.id}', { customsPaid: this.checked })" class="accent-emerald-500" /> Taxa (${formatBRL(r.customsFee)})${fineHint(fb.taxFine, fb.taxLate)}</label>
             <button type="button" onclick="openNewOrderModal(${escapeHtml(JSON.stringify(r))})" class="px-2 py-1 rounded bg-white/10 hover:bg-white/20" title="Editar item">✏️</button>
-            <button type="button" onclick="confirmDel('orders', '${r.id}')" class="px-2 py-1 rounded bg-rose-950 text-rose-300" title="Apagar item">✕</button>
+            <button type="button" onclick="askRemoveItem(decodeURIComponent('${encArg(r.id)}'))" class="px-2 py-1 rounded bg-rose-950 text-rose-300 font-semibold" title="Tirar da joiner (vira sobra) ou apagar">Remover</button>
           </div>
         </div>`;
     }
@@ -5301,7 +6016,7 @@
               <input type="file" accept="image/*" multiple onchange="uploadSingleItemPhotocard(event, decodeURIComponent('${id}'))" class="hidden" />
             </label>
             <button type="button" onclick="openNewOrderModal(${escapeHtml(JSON.stringify(r))})" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px]" title="Editar item">✏️</button>
-            <button type="button" onclick="confirmDel('orders', decodeURIComponent('${id}'))" class="ml-auto px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 text-[10px]" title="Apagar item">✕</button>
+            <button type="button" onclick="askRemoveItem(decodeURIComponent('${id}'))" class="ml-auto px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 text-[10px] font-semibold" title="Tirar da joiner (vira sobra) ou apagar">Remover</button>
           </div>
         </div>`;
     }
@@ -5594,7 +6309,8 @@
       const base = ord || prefill || {};
       document.getElementById('orderModalHeading').textContent = ord ? 'Editar Item' : 'Cadastrar Novo Item';
       document.getElementById('editOrderId').value = ord ? ord.id : '';
-      document.getElementById('ordJoiner').value = ord ? semArroba(ord.joiner) : '';
+      // Sobra aparece com o campo vazio; "+ Item novo para ela" já vem com o nome da joiner
+      document.getElementById('ordJoiner').value = ord ? (isLeftoverOrder(ord) ? '' : semArroba(ord.joiner)) : semArroba(base.joiner || '');
       document.getElementById('ordItemCode').value = ord ? (ord.itemCode || '') : '';
       document.getElementById('ordCardDesc').value = ord ? (ord.cardDesc || '') : '';
       document.getElementById('ordCategory').value = ord ? itemCategory(ord) : (CATEGORY_BY_ID[base.category] ? base.category : 'photocard');
@@ -5651,6 +6367,8 @@
         intlShippingPaid: document.getElementById('ordShipPaid').checked,
         customsPaid: document.getElementById('ordTaxPaid').checked
       };
+      // Sem participante = Sobra; com participante, deixa de ser sobra
+      payload.isLeftover = isLeftoverOrder({ joiner: payload.joiner });
       const fotos = window.pendingOrderModalPhotos.slice();
       const fotosMudaram = window.pendingOrderModalPhotosChanged;
       let savedId = id;
@@ -7836,6 +8554,9 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openAdminFromLink);
     else openAdminFromLink();
+    // Link do cadastro (?cadastro): abre o formulário depois que o nome guardado foi recuperado
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(openSignupFromLink, 0));
+    else setTimeout(openSignupFromLink, 0);
 
     // Altura do topo do site, para a barra de ações em lote ficar presa logo abaixo dele.
     // No celular e no tablet o topo não fica preso, então a barra encosta no alto da tela.
