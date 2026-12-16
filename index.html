@@ -184,6 +184,16 @@
     .due-amount.has-debt { color: var(--pink-soft); }
     .due-amount.is-clear { color: var(--mint); }
     .due-sub { font-size: 12px; color: var(--ink-dim); margin-top: 4px; }
+    /* Saldo da participante separado: itens, frete, taxa e multa */
+    .due-parts { list-style: none; margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line-hi); display: grid; gap: 4px; }
+    .due-parts li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-dim); }
+    .due-parts li b { color: #fff; font-weight: 700; white-space: nowrap; }
+    .due-parts li.is-fine, .due-parts li.is-fine b { color: #ff8fb3; }
+    .fine-detail { margin-top: 6px; font-size: 12px; color: var(--ink-dim); }
+    .fine-detail summary { cursor: pointer; color: #ff8fb3; font-weight: 600; }
+    .fine-detail ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; }
+    .fine-detail li { display: flex; justify-content: space-between; gap: 10px; }
+    .fine-detail li b { color: #ffd6e5; white-space: nowrap; }
 
     /* Barra de filtros */
     .toolbar select { padding: 9px 12px; font-size: 12.5px; font-weight: 600; border-radius: 12px; }
@@ -814,8 +824,11 @@
       </div>
     </div>
 
+    <!-- Valores pendentes por etapa (item, frete, taxa da RF, multa) e quantas joiners devem cada uma -->
+    <div id="adminPendingRow"></div>
+
     <!-- Métricas Globais -->
-    <div id="adminMetricsRow" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3"></div>
+    <div id="adminMetricsRow" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3"></div>
 
     <!-- Navegação de Abas do Admin -->
     <div class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
@@ -2339,6 +2352,12 @@
       refresh();
     }
 
+    // Card marcado como pago: guarda junto a parte da multa que foi paga (veja fineCollectedPatch)
+    const withFineRecord = (colName, id, data) =>
+      (colName === 'orders' && data && typeof window.fineCollectedPatch === 'function')
+        ? { ...data, ...window.fineCollectedPatch(id, data) }
+        : data;
+
     window.fb = {
       // Gera um código novo para um documento (usado quando duas gavetas guardam o mesmo item)
       newId(colName) {
@@ -2357,10 +2376,12 @@
         return ref.id;
       },
       async set(colName, id, data) {
+        data = withFineRecord(colName, id, data);
         if (isLocal(id)) { localUpsert(colName, id, data, true); return; }
         await setDoc(docRef(colName, id), data, { merge: true });
       },
       async update(colName, id, data) {
+        data = withFineRecord(colName, id, data);
         if (isLocal(id)) { localUpsert(colName, id, data, true); return; }
         await updateDoc(docRef(colName, id), data);
       },
@@ -2944,17 +2965,135 @@
     }
 
     // ---- Multa por atraso ----
-    // Regra: depois do vencimento, cada cobrança em aberto (item, frete ou taxa) ganha
-    // R$ 1,00 por dia de atraso (valor ajustável no Admin). O atraso conta a partir do
-    // dia seguinte ao vencimento, pela data de Brasília. Quando a cobrança é marcada
-    // como paga, a multa sai da conta.
+    // Regra (combinada em 16/12/2026): R$ 1,00 por dia de atraso (valor ajustável no Admin)
+    // para cada VENCIMENTO em aberto. Um vencimento = uma joiner + um tipo de cobrança
+    // (item, frete internacional, taxa da RF ou frete nacional) + uma data de vencimento.
+    // Ex.: frete inter. 2 dias atrasado (R$ 2) + taxa da RF 5 dias atrasada (R$ 5) = R$ 7,
+    // tenha ela 1 card ou 10 cards com esses vencimentos. Dois vencimentos do mesmo tipo
+    // (ex.: item de 15/10 e item de 25/10) são duas multas.
+    // O atraso conta a partir do dia seguinte ao vencimento, pela data de Brasília.
+    // A multa do vencimento é dividida em partes iguais entre os cards ainda em aberto nele,
+    // para cada card mostrar a sua parte. Quando a cobrança é marcada como paga, a parte dela sai da conta.
     function getLateFeePerDay() {
       const v = parseFloat(window.state?.settings?.lateFeePerDay);
       return Number.isFinite(v) && v >= 0 ? v : 1;
     }
 
+    const BR_DATE_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
     function hojeBrasilia() {
-      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      return BR_DATE_FMT.format(new Date());
+    }
+
+    // Data do vencimento sempre como 2026-11-20 (para juntar 20/11/2026 e 2026-11-20 no mesmo vencimento)
+    function dueDayKey(due) {
+      const str = String(due || '').trim();
+      let mt = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (mt) return `${mt[1]}-${mt[2]}-${mt[3]}`;
+      if ((mt = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return `${mt[3]}-${mt[2].padStart(2, '0')}-${mt[1].padStart(2, '0')}`;
+      return str;
+    }
+
+    // Monta os vencimentos atrasados de todo mundo e a parte da multa de cada card.
+    // Refeito quando os dados mudam (refreshAllViews), quando o dia vira ou quando a regra muda no Admin.
+    const FINE_PARTS = [['item', 'itemPrice', 'itemPaid'], ['ship', 'intlShipping', 'intlShippingPaid'], ['tax', 'customsFee', 'customsPaid']];
+    // Parte da multa que já foi paga junto com cada cobrança (gravada no card quando ela é marcada como paga)
+    const FINE_PAID_FIELD = { item: 'itemFinePaid', ship: 'shipFinePaid', tax: 'taxFinePaid' };
+    let fineCache = null;
+
+    // Chamado antes de gravar um card: se uma cobrança passa para "paga", guarda a parte da multa que ela tinha.
+    // Assim, se a joiner paga só parte dos cards de um vencimento atrasado, o resto não paga a mesma multa de novo.
+    // Se a cobrança volta para "em aberto", a parte guardada é zerada.
+    window.fineCollectedPatch = function (id, data) {
+      const patch = {};
+      const o = (window.state?.orders || []).find(x => x.id === id);
+      if (!o) return patch;
+      FINE_PARTS.forEach(([part, , paidKey]) => {
+        const field = FINE_PAID_FIELD[part];
+        if (!(paidKey in data) || (field in data)) return;
+        const nowPaid = Boolean(data[paidKey]);
+        if (nowPaid === Boolean(o[paidKey])) return;
+        const sh = nowPaid ? lateFineGroups().shares.get(`${id}|${part}`) : null;
+        patch[field] = sh ? sh.fine : 0;
+      });
+      return patch;
+    };
+    function lateFineGroups() {
+      const orders = window.state?.orders || [];
+      const today = hojeBrasilia();
+      const perDay = getLateFeePerDay();
+      const grace = parseInt(window.state?.settings?.graceDays) || 0;
+      const c = fineCache;
+      if (c && c.version === window._fineVersion && c.orders === orders && c.len === orders.length
+        && c.today === today && c.perDay === perDay && c.grace === grace) return c;
+      const groups = new Map();
+      orders.forEach(o => {
+        const d = getDues(o);
+        FINE_PARTS.forEach(([part, valKey, paidKey]) => {
+          const val = parseFloat(o[valKey]) || 0;
+          if (val <= 0 || !d[part]) return;
+          // Sobra não tem dona: conta card por card
+          const who = isLeftoverOrder(o) ? 'sobra:' + o.id : String(o.joiner || '').trim().toLowerCase();
+          // A cobrança do frete nacional usa o campo do item, mas é outro tipo de cobrança
+          const kind = (part === 'item' && isFreightOrder(o)) ? 'natl' : part;
+          const key = `${who}|${kind}|${dueDayKey(d[part])}`;
+          const group = () => {
+            if (!groups.has(key)) groups.set(key, { who, kind, due: dueDayKey(d[part]), days: 0, full: 0, collected: 0, fine: 0, members: [] });
+            return groups.get(key);
+          };
+          if (o[paidKey]) {
+            // Card já pago: a parte da multa que ele pagou sai da multa do vencimento
+            const got = parseFloat(o[FINE_PAID_FIELD[part]]) || 0;
+            if (got > 0) group().collected += got;
+            return;
+          }
+          const days = diasDeAtraso(d[part], today) - grace;
+          if (days <= 0) return;
+          const g = group();
+          g.days = days;
+          g.members.push(`${o.id}|${part}`);
+        });
+      });
+      const shares = new Map();
+      groups.forEach((g, key) => {
+        if (!g.members.length) { groups.delete(key); return; } // vencimento todo pago
+        g.full = Math.round(perDay * g.days * 100) / 100;
+        const cents = Math.max(0, Math.round(perDay * g.days * 100) - Math.round(g.collected * 100));
+        g.fine = cents / 100;
+        const n = g.members.length;
+        const base = Math.floor(cents / n);
+        let extra = cents - base * n; // os centavos que sobram da divisão vão nos primeiros cards
+        g.members.forEach(m => {
+          shares.set(m, { fine: (base + (extra > 0 ? 1 : 0)) / 100, days: g.days });
+          if (extra > 0) extra--;
+        });
+      });
+      fineCache = { version: window._fineVersion, orders, len: orders.length, today, perDay, grace, groups, shares };
+      return fineCache;
+    }
+
+    // Uma cobrança do card (part: 'item', 'ship' ou 'tax'): quanto falta e a parte da multa do vencimento dela
+    function chargeFine(order, part, amount, isPaid, dueStr) {
+      const val = parseFloat(amount) || 0;
+      const unpaid = (!isPaid && val > 0) ? val : 0;
+      if (!unpaid || !dueStr) return { unpaid, fine: 0, late: false, days: 0 };
+      const sh = order?.id ? lateFineGroups().shares.get(`${order.id}|${part}`) : null;
+      if (sh) return { unpaid, fine: sh.fine, late: true, days: sh.days };
+      // Card que não está na lista (ex.: cópia temporária na tela): conta sozinho
+      return calcFeeFine(amount, isPaid, dueStr);
+    }
+
+    // Vencimentos atrasados da dona desses cards, para mostrar de onde vem a multa
+    function lateFinesOf(orders) {
+      const who = new Set((orders || []).filter(o => !isLeftoverOrder(o)).map(o => String(o.joiner || '').trim().toLowerCase()));
+      return [...lateFineGroups().groups.values()].filter(g => who.has(g.who))
+        .sort((a, b) => b.days - a.days || a.kind.localeCompare(b.kind));
+    }
+    const FINE_KIND_LABEL = { item: 'Item', ship: 'Frete internacional', tax: 'Taxa da RF', natl: 'Frete nacional' };
+    // Ex.: "Taxa da RF · venceu 28/02/2025 · 656 dias (já pagou R$ 200,00 de R$ 656,00)"
+    function fineGroupText(g, html) {
+      const esc = html ? escapeHtml : (s) => s;
+      const paid = g.collected > 0.009 ? ` (já pagou ${formatBRL(g.collected)} de ${formatBRL(g.full)})` : '';
+      return `${FINE_KIND_LABEL[g.kind] || 'Cobrança'} · venceu ${esc(formatDateBR(g.due))} · ${g.days} ${g.days === 1 ? 'dia' : 'dias'}${paid}`;
     }
 
     // Aceita a data como 2026-11-20 (campo de data) ou 20/11/2026 (planilha importada)
@@ -2991,14 +3130,14 @@
       const quando = grace > 0
         ? `depois de ${grace} ${grace === 1 ? 'dia' : 'dias'} de tolerância após o vencimento`
         : 'após o vencimento';
-      return `<strong>Multa por atraso:</strong> ${quando}, ${formatBRL(perDay)} por dia de atraso em cada cobrança em aberto.`;
+      return `<strong>Multa por atraso:</strong> ${quando}, ${formatBRL(perDay)} por dia de atraso em cada vencimento em aberto. Item, frete internacional e taxa da RF contam separados, e os cards com o mesmo vencimento contam uma vez só. Ex.: frete 2 dias atrasado + taxa da RF 5 dias atrasada = ${formatBRL(perDay * 7)} de multa.`;
     }
 
     function getOrderPendingBreakdown(order) {
       const d = getDues(order);
-      const item = calcFeeFine(order.itemPrice, order.itemPaid, d.item);
-      const ship = calcFeeFine(order.intlShipping, order.intlShippingPaid, d.ship);
-      const tax = calcFeeFine(order.customsFee, order.customsPaid, d.tax);
+      const item = chargeFine(order, 'item', order.itemPrice, order.itemPaid, d.item);
+      const ship = chargeFine(order, 'ship', order.intlShipping, order.intlShippingPaid, d.ship);
+      const tax = chargeFine(order, 'tax', order.customsFee, order.customsPaid, d.tax);
       const basePending = item.unpaid + ship.unpaid + tax.unpaid;
       const fine = item.fine + ship.fine + tax.fine;
       const daysLate = Math.max(item.days, ship.days, tax.days);
@@ -3452,12 +3591,14 @@
       const cardOrders = allOrders.filter(o => !isFreightOrder(o)).sort(byEntryOrder);
       const meta = window.state.joinersMeta.find(j => (j.handle || '').toLowerCase() === handle.toLowerCase());
 
-      let totalPending = 0, totalFines = 0, totalItems = cardOrders.length;
-      allOrders.forEach(o => {
-        const b = getOrderPendingBreakdown(o);
-        totalPending += b.pending;
-        totalFines += b.fine;
-      });
+      // Saldo separado: valor dos itens, frete, taxa da RF e multa (a multa nunca fica misturada no valor do item)
+      const st = payStats(allOrders);
+      const totalPending = st.pending, totalFines = st.fine, totalItems = cardOrders.length;
+      const dueParts = [
+        ['Itens', st.item], ['Frete internacional', st.ship], ['Taxa da RF', st.tax], ['Frete nacional', st.natl]
+      ].filter(([, v]) => v > 0.009);
+      if (totalFines > 0.009) dueParts.push(['Multa por atraso', totalFines, 'is-fine']);
+      const lateFines = totalFines > 0.009 ? lateFinesOf(allOrders).filter(g => g.fine > 0.009) : [];
 
       const isClear = totalItems > 0 && totalPending <= 0.01;
       const fineRule = fineRuleText();
@@ -3474,7 +3615,14 @@
         <div class="due-box ${isClear ? 'is-clear' : ''}">
           <span class="due-label">${isClear ? 'Situação Financeira' : 'Saldo Pendente Total'}</span>
           <div class="due-amount ${isClear ? 'is-clear' : 'has-debt'}">${isClear ? '100% Quitado ✓' : formatBRL(totalPending)}</div>
-          <span class="due-sub">${totalFines > 0 ? `Inclui ${formatBRL(totalFines)} de multa por atraso` : (isClear ? 'Nenhum valor em aberto' : 'Valores em dia')}</span>
+          ${!isClear && dueParts.length
+            ? `<ul class="due-parts">${dueParts.map(([label, v, cls]) => `<li class="${cls || ''}"><span>${label}</span><b>${formatBRL(v)}</b></li>`).join('')}</ul>`
+            : `<span class="due-sub">${isClear ? 'Nenhum valor em aberto' : 'Valores em dia'}</span>`}
+          ${lateFines.length ? `
+            <details class="fine-detail">
+              <summary>Ver de onde vem a multa</summary>
+              <ul>${lateFines.map(g => `<li><span>${fineGroupText(g, true)}</span><b>${formatBRL(g.fine)}</b></li>`).join('')}</ul>
+            </details>` : ''}
           ${fineRule ? `<div class="fine-note" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/></svg><span>${fineRule}</span></div>` : ''}
         </div>
       `;
@@ -3529,7 +3677,9 @@
           const status = normalizeBoxStatus(bMeta?.status);
           const stepIdx = Math.max(0, BOX_STEPS.indexOf(status));
           const boxItems = Object.values(eras).flatMap(s => Object.values(s).flat());
-          const boxPending = boxItems.reduce((acc, o) => acc + getOrderPendingBreakdown(o).pending, 0);
+          const boxSt = payStats(boxItems);
+          const boxPending = boxSt.pending;
+          const boxPendingText = `Pendente: ${formatBRL(boxSt.pending - boxSt.fine)}${boxSt.fine > 0.009 ? ` + ${formatBRL(boxSt.fine)} de multa` : ''}`;
           const isExpanded = window._expandedBoxKeys.has(boxName) || Boolean(boxSearch || boxF || eraF || setF);
 
           return `
@@ -3539,7 +3689,7 @@
                   <span class="text-pink-300 text-sm font-bold">${isExpanded ? '▾' : '▸'}</span>
                   <h3 class="text-white">${escapeHtml(boxName)}</h3>
                   <span class="tag tag-butter">${boxItems.length} ${boxItems.length === 1 ? 'item' : 'itens'}</span>
-                  <span class="tag ${boxPending > 0.01 ? 'tag-lilac' : 'tag-butter'}">${boxPending > 0.01 ? `Pendente: ${formatBRL(boxPending)}` : 'Quitada ✓'}</span>
+                  <span class="tag ${boxPending > 0.01 ? 'tag-lilac' : 'tag-butter'}">${boxPending > 0.01 ? escapeHtml(boxPendingText) : 'Quitada ✓'}</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="status"><i></i>${escapeHtml(status)}</span>
@@ -3604,8 +3754,8 @@
                                 </div>
                                 <div class="item-bal">
                                   <span>Saldo</span>
-                                  <strong class="${b.pending > 0.01 ? 'is-due' : 'is-paid'}">${b.pending > 0.01 ? formatBRL(b.pending) : 'Quitado ✓'}</strong>
-                                  ${b.fine > 0 ? `<small>+${formatBRL(b.fine)} multa</small>` : ''}
+                                  <strong class="${b.pending > 0.01 ? 'is-due' : 'is-paid'}">${b.pending > 0.01 ? formatBRL(b.basePending) : 'Quitado ✓'}</strong>
+                                  ${b.fine > 0.009 ? `<small>+ ${formatBRL(b.fine)} de multa</small>` : ''}
                                 </div>
                               </div>
                             `;
@@ -3879,23 +4029,54 @@
       renderAdminPanel();
     }
 
+    // Valores pendentes separados por etapa (sem as sobras) e quantas joiners devem cada uma.
+    // Cada quadro abre a aba Joiners já filtrada por essa etapa.
+    function renderAdminPendingRow() {
+      const el = document.getElementById('adminPendingRow');
+      if (!el) return;
+      const rows = joinerPayRows();
+      const total = (k) => rows.reduce((acc, r) => acc + r.st[k], 0);
+      const count = (s) => rows.filter(r => joinerMatchesStatus(r, s)).length;
+      const devem = (n, what) => `<strong>${n}</strong> ${n === 1 ? 'joiner deve' : 'joiners devem'} ${what}`;
+      const stages = [
+        { key: 'item', label: 'Item', value: total('item'), color: 'text-pink-200', hint: n => devem(n, 'item') },
+        { key: 'ship', label: 'Frete internacional', value: total('ship'), color: 'text-sky-300', hint: n => devem(n, 'frete') },
+        { key: 'tax', label: 'Taxa da RF', value: total('tax'), color: 'text-amber-200', hint: n => devem(n, 'taxa') },
+        { key: 'late', label: 'Multa por atraso', value: total('fine'), color: 'text-rose-300', hint: n => `<strong>${n}</strong> ${n === 1 ? 'joiner' : 'joiners'} com atraso` }
+      ];
+      // Frete nacional só aparece quando tem alguma cobrança dele em aberto
+      const natl = total('natl');
+      if (natl > 0.009) stages.splice(3, 0, { key: 'natl', label: 'Frete nacional', value: natl, color: 'text-orange-300', hint: n => devem(n, 'frete nacional') });
+      const nOpen = count('open');
+      el.innerHTML = `
+        <div class="gothic-card rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h3 class="text-sm font-bold text-white">Valores pendentes <span class="text-ash font-normal text-xs">(sem contar as sobras)</span></h3>
+            <button type="button" onclick="goAdminTask('pend-open')" class="text-xs text-ash hover:text-white text-left">Total a receber: <strong class="text-rose-200 text-sm">${formatBRL(total('pending'))}</strong> · ${devem(nOpen, 'algum valor')} →</button>
+          </div>
+          <div class="grid grid-cols-2 ${stages.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3">
+            ${stages.map(s => `
+              <button type="button" onclick="goAdminTask('pend-${s.key}')" class="rounded-2xl p-3.5 text-left bg-black/25 border border-white/10 hover:border-pink-400/50 transition group">
+                <span class="text-[11px] ${s.color} uppercase font-semibold">${s.label}</span>
+                <div class="text-lg font-bold ${s.color} mt-0.5">${formatBRL(s.value)}</div>
+                <span class="text-[11px] text-gray-200 group-hover:text-white">${s.hint(count(s.key))} →</span>
+              </button>`).join('')}
+          </div>
+        </div>`;
+    }
+
     function renderAdminPanel() {
       if (!window.state.isAdminAuthenticated) return;
 
       // Global metrics (exclui sobras ainda não atribuídas dos valores a receber)
-      let totalExpected = 0, totalReceived = 0, totalPending = 0, totalFines = 0;
+      let totalExpected = 0;
       const leftoversCount = window.state.orders.filter(isLeftoverOrder).length;
       window.state.orders.forEach(o => {
         if (isLeftoverOrder(o)) return;
         const b = getOrderPendingBreakdown(o);
-        const item = parseFloat(o.itemPrice) || 0;
-        const ship = parseFloat(o.intlShipping) || 0;
-        const tax = parseFloat(o.customsFee) || 0;
-        totalExpected += item + ship + tax + b.fine;
-        totalReceived += (o.itemPaid ? item : 0) + (o.intlShippingPaid ? ship : 0) + (o.customsPaid ? tax : 0);
-        totalPending += b.pending;
-        totalFines += b.fine;
+        totalExpected += (parseFloat(o.itemPrice) || 0) + (parseFloat(o.intlShipping) || 0) + (parseFloat(o.customsFee) || 0) + b.fine;
       });
+      renderAdminPendingRow();
       const pendingProofs = window.state.proofs.filter(p => p.status === 'pending').length;
       document.getElementById('pendingProofsBadge').textContent = pendingProofs;
       const aFbBadge = document.getElementById('adminFeedbacksBadge');
@@ -3916,8 +4097,6 @@
         </button>`;
       document.getElementById('adminMetricsRow').innerHTML = `
         <div class="gothic-card rounded-2xl p-4"><span class="text-[11px] text-ash uppercase">Total Geral CEG</span><div class="text-lg font-bold text-white mt-0.5">${formatBRL(totalExpected)}</div></div>
-        <div class="gothic-card rounded-2xl p-4"><span class="text-[11px] text-emerald-300 uppercase">Já Recebido</span><div class="text-lg font-bold text-emerald-300 mt-0.5">${formatBRL(totalReceived)}</div></div>
-        ${taskTile('receber', 'text-rose-300', 'A Receber', formatBRL(totalPending), 'Ver quem deve')}
         ${taskTile('comprovantes', 'text-purple-300', 'Comprovantes para conferir', pendingProofs, 'Conferir')}
         ${taskTile('duvidas', 'text-cyan-300', 'Dúvidas sem resposta', (window.state.tickets || []).filter(t => t.status === 'open').length, 'Responder')}
         ${taskTile('frete', 'text-orange-300', 'Fretes para resolver', freightTodo, 'Abrir fretes')}
@@ -4569,7 +4748,22 @@
 
     // ---- Quadros do topo do Admin: levam direto para a tarefa ----
     window.goAdminTask = function (task) {
-      if (task === 'receber') {
+      if (task.startsWith('pend-')) {
+        // Quadros de valores pendentes: abre a aba Joiners filtrada pela etapa, sem busca nem caixa
+        const key = task.slice(5);
+        const search = document.getElementById('adminJoinerSearch');
+        if (search) search.value = '';
+        const boxSel = document.getElementById('adminJoinerBox');
+        if (boxSel) boxSel.value = '';
+        const sortSel = document.getElementById('adminJoinerSort');
+        if (sortSel) sortSel.value = key === 'late' ? 'late' : 'pending';
+        const stSel = document.getElementById('adminJoinerStatus');
+        if (stSel) {
+          if (![...stSel.options].some(op => op.value === key)) stSel.add(new Option('', key));
+          stSel.value = key;
+        }
+        switchAdminTab('joiners');
+      } else if (task === 'receber') {
         const sel = document.getElementById('adminFilterStatus');
         if (sel) sel.value = 'pending';
         switchAdminTab('orders');
@@ -4624,18 +4818,26 @@
       const meta = window.state.joinersMeta.find(j => sameJoiner(j.handle, handle));
       const nome = (meta?.displayName || '').trim() || semArroba(handle);
       const today = hojeBrasilia();
-      let total = 0;
+      let total = 0, fineTotal = 0;
       const lines = orders.map(o => {
         const b = getOrderPendingBreakdown(o);
         total += b.pending;
+        fineTotal += b.fine;
         const dues = getDues(o);
         const abertos = [[o.itemPaid, o.itemPrice, dues.item], [o.intlShippingPaid, o.intlShipping, dues.ship], [o.customsPaid, o.customsFee, dues.tax]]
           .filter(([paid, val, due]) => !paid && parseFloat(val) > 0 && due).map(([, , due]) => due).sort();
         const venc = abertos[0] ? ` · ${diasAteVencer(abertos[0], today) < 0 ? 'venceu' : 'vence'} ${formatDateBR(abertos[0])}` : '';
-        return `• ${o.itemCode}${o.box ? ` (${o.box})` : ''}: ${formatBRL(b.pending)}${b.fine > 0 ? ` (com ${formatBRL(b.fine)} de multa)` : ''}${venc}`;
+        // Valor do card sem a multa; a multa vai numa linha só, por vencimento
+        return `• ${o.itemCode}${o.box ? ` (${o.box})` : ''}: ${formatBRL(b.basePending)}${venc}`;
       });
       const shown = lines.slice(0, 20);
       if (lines.length > 20) shown.push(`• e mais ${lines.length - 20} item(ns)`);
+      if (fineTotal > 0.009) {
+        shown.push('', `Multa por atraso: ${formatBRL(fineTotal)}`);
+        lateFinesOf(orders).filter(g => g.fine > 0.009).forEach(g => {
+          shown.push(`• ${fineGroupText(g, false)} = ${formatBRL(g.fine)}`);
+        });
+      }
       const credit = creditBalance(handle).available;
       // Link pessoal: abre direto no painel dela (e o app instalado também)
       const site = personalLinkFor(handle);
@@ -4780,6 +4982,10 @@
     const JOINER_STATUS = [
       ['all', 'Todas'],
       ['open', 'Com valor em aberto'],
+      ['item', 'Devem item'],
+      ['ship', 'Devem frete internacional'],
+      ['tax', 'Devem taxa da RF'],
+      ['natl', 'Devem frete nacional'],
       ['late', 'Com atraso (multa)'],
       ['review', 'Comprovante em análise'],
       ['paid', 'Quitadas'],
@@ -5331,15 +5537,49 @@
       });
       return map;
     }
+    // Quanto falta pagar, separado: item, frete internacional, taxa da RF, frete nacional e multa
     function payStats(orders) {
-      const st = { pending: 0, fine: 0, item: 0, ship: 0, tax: 0, daysLate: 0 };
+      const st = { pending: 0, fine: 0, item: 0, ship: 0, tax: 0, natl: 0, daysLate: 0 };
       orders.forEach(o => {
         const b = getOrderPendingBreakdown(o);
         st.pending += b.pending; st.fine += b.fine;
-        st.item += b.itemPending; st.ship += b.shipPending; st.tax += b.taxPending;
+        // A cobrança do frete nacional é um card com o valor no campo do item: conta como frete nacional
+        if (isFreightOrder(o)) st.natl += b.basePending;
+        else { st.item += b.itemPending; st.ship += b.shipPending; st.tax += b.taxPending; }
         if (b.pending > 0.01) st.daysLate = Math.max(st.daysLate, b.daysLate);
       });
       return st;
+    }
+    // Partes do valor em aberto, na ordem das etapas de pagamento (a multa sempre por último, separada)
+    function payPartsList(st) {
+      const parts = [['Item', st.item], ['Frete inter.', st.ship], ['Taxa da RF', st.tax], ['Frete nacional', st.natl]]
+        .filter(([, v]) => v > 0.009);
+      if (st.fine > 0.009) parts.push(['Multa', st.fine, true]);
+      return parts;
+    }
+    // Uma linha por joiner com os números de pagamento (só da caixa escolhida, se tiver uma)
+    function joinerPayRows(box = '') {
+      const byJ = ordersByJoiner();
+      return getAllUnifiedJoiners().map(j => {
+        const all = byJ.get(String(j.handle).trim().toLowerCase()) || [];
+        const orders = box ? all.filter(o => o.box === box) : all;
+        return { j, orders, st: payStats(orders), review: proofsInReview(j.handle).length > 0 };
+      });
+    }
+    // Filtro "Situação" da aba Joiners (o mesmo que conta as joiners nos quadros de valores pendentes)
+    function joinerMatchesStatus(r, s) {
+      if (s === 'open') return r.st.pending > 0.01;
+      if (s === 'item') return r.st.item > 0.009;
+      if (s === 'ship') return r.st.ship > 0.009;
+      if (s === 'tax') return r.st.tax > 0.009;
+      if (s === 'natl') return r.st.natl > 0.009;
+      if (s === 'late') return r.st.daysLate > 0;
+      if (s === 'review') return r.review;
+      if (s === 'paid') return r.orders.length > 0 && r.st.pending <= 0.01;
+      if (s === 'empty') return r.orders.length === 0;
+      if (s === 'nocad') return !hasCadastro(r.j);
+      if (s === 'cad') return hasCadastro(r.j);
+      return true;
     }
     function proofsInReview(handle) {
       return (window.state.proofStatus || []).filter(p => sameJoiner(p.joiner, handle) && p.status === 'pending');
@@ -5375,22 +5615,8 @@
       const box = boxSel?.value || '';
 
       // Números de pagamento de cada joiner (só da caixa escolhida, se tiver uma)
-      const byJ = ordersByJoiner();
-      const rows = getAllUnifiedJoiners().map(j => {
-        const all = byJ.get(String(j.handle).trim().toLowerCase()) || [];
-        const orders = box ? all.filter(o => o.box === box) : all;
-        return { j, orders, st: payStats(orders), review: proofsInReview(j.handle).length > 0 };
-      });
-      const matchStatus = (r, s) => {
-        if (s === 'open') return r.st.pending > 0.01;
-        if (s === 'late') return r.st.daysLate > 0;
-        if (s === 'review') return r.review;
-        if (s === 'paid') return r.orders.length > 0 && r.st.pending <= 0.01;
-        if (s === 'empty') return r.orders.length === 0;
-        if (s === 'nocad') return !hasCadastro(r.j);
-        if (s === 'cad') return hasCadastro(r.j);
-        return true;
-      };
+      const rows = joinerPayRows(box);
+      const matchStatus = joinerMatchesStatus;
       const qDigits = q.replace(/\D/g, '');
       const base = rows.filter(r =>
         (!q || [r.j.handle, r.j.displayName, r.j.contact, r.j.notes, r.j.firstName, r.j.lastName, `${r.j.firstName} ${r.j.lastName}`, r.j.social, r.j.whatsapp]
@@ -5410,10 +5636,12 @@
       else if (sort === 'late') list.sort((a, b) => b.st.daysLate - a.st.daysLate || b.st.pending - a.st.pending || byName(a, b));
       else list.sort(byName);
 
-      const totalOpen = list.reduce((acc, r) => acc + r.st.pending, 0);
+      const sum = (k) => list.reduce((acc, r) => acc + r.st[k], 0);
+      const totalOpen = sum('pending');
       const nLate = list.filter(r => r.st.daysLate > 0).length;
+      const openParts = payPartsList({ item: sum('item'), ship: sum('ship'), tax: sum('tax'), natl: sum('natl'), fine: sum('fine') });
       const sumEl = document.getElementById('adminJoinerSummary');
-      if (sumEl) sumEl.textContent = `${list.length} joiner(s)${box ? ` na caixa ${box}` : ''} · ${formatBRL(totalOpen)} em aberto${nLate ? ` · ${nLate} com atraso` : ''}`;
+      if (sumEl) sumEl.textContent = `${list.length} joiner(s)${box ? ` na caixa ${box}` : ''} · ${formatBRL(totalOpen)} em aberto${openParts.length ? ` (${openParts.map(([l, v]) => `${l} ${formatBRL(v)}`).join(' · ')})` : ''}${nLate ? ` · ${nLate} com atraso` : ''}`;
 
       if (!document.getElementById('joinerPayModal')?.classList.contains('hidden')) renderJoinerPayModal();
       if (!document.getElementById('joinerItemsModal')?.classList.contains('hidden')) renderJoinerItemsModal();
@@ -5425,7 +5653,9 @@
 
       container.innerHTML = list.map(({ j, orders, st, review }) => {
         const pending = st.pending;
-        const parts = [['Itens', st.item], ['Frete', st.ship], ['Taxa', st.tax]].filter(([, v]) => v > 0.009).map(([l, v]) => `${l} ${formatBRL(v)}`);
+        const parts = payPartsList(st).map(([l, v, fine]) => fine
+          ? `<span class="text-rose-300 font-semibold">${l} ${formatBRL(v)}</span>`
+          : `${l} ${formatBRL(v)}`);
         return `
           <div class="gothic-card rounded-2xl p-4 space-y-3 text-xs flex flex-col justify-between">
             <div class="space-y-1">
@@ -5440,7 +5670,7 @@
                 </span>
               </div>
               ${box ? `<div class="text-[11px] text-purple-200">Valores só da caixa ${escapeHtml(box)}</div>` : ''}
-              ${parts.length ? `<div class="text-gray-200">${parts.join(' · ')}${st.fine > 0.009 ? ` <span class="text-rose-300 font-semibold">(com ${formatBRL(st.fine)} de multa)</span>` : ''}</div>` : ''}
+              ${parts.length ? `<div class="text-gray-200">${parts.join(' · ')}</div>` : ''}
               ${st.daysLate > 0 ? `<div class="text-rose-300 font-semibold">⏰ ${st.daysLate} ${st.daysLate === 1 ? 'dia' : 'dias'} de atraso</div>` : ''}
               ${review ? `<div class="text-purple-200 font-semibold">📄 Comprovante em análise</div>` : ''}
               <div class="text-ash">${orders.length ? escapeHtml(categoryCountsText(orders)) : 'Nenhum item'}</div>
@@ -5506,7 +5736,7 @@
           const amount = parseFloat(o[p.val]) || 0;
           if (amount <= 0) return;
           const paid = Boolean(o[p.paid]);
-          const c = calcFeeFine(amount, paid, dues[p.due]);
+          const c = chargeFine(o, p.key, amount, paid, dues[p.due]);
           out.push({ o, p, key: `${o.id}|${p.key}`, amount, paid, fine: c.fine, late: c.late, due: dues[p.due] });
         });
       });
@@ -7222,6 +7452,7 @@
     // ---- Atualização Reativa Global ----
     window.refreshAllViews = function () {
       if (!window.state) return;
+      window._fineVersion = (window._fineVersion || 0) + 1; // dados mudaram: refaz a conta das multas
       syncAdminButton();
       const activeOrders = window.state.orders.filter(o => !isLeftoverOrder(o));
       const leftoverOrders = window.state.orders.filter(isLeftoverOrder);
