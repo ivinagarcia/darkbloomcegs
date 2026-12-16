@@ -477,8 +477,8 @@
         </button>
       </nav>
 
-      <!-- O botão Admin não aparece para as participantes. A administração entra pelo link com ?admin no fim. -->
-      <button id="navAdminBtn" type="button" onclick="handleAdminNavClick()" class="hidden order-2 shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-pink-400/40 transition">
+      <!-- Botão Admin: a conta principal e as staffs da Equipe entram por aqui (ou pelo link com ?admin no fim). -->
+      <button id="navAdminBtn" type="button" onclick="handleAdminNavClick()" class="order-2 shrink-0 whitespace-nowrap px-3.5 lg:px-2.5 py-1.5 rounded-full text-xs font-semibold text-ash hover:text-white border border-white/10 hover:border-pink-400/40 transition">
         Admin
       </button>
     </div>
@@ -828,7 +828,7 @@
       <button type="button" id="tabBtn-forms" onclick="switchAdminTab('forms')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Formulários</button>
       <button type="button" id="tabBtn-feedbacks" onclick="switchAdminTab('feedbacks')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Feedbacks (<span id="adminFeedbacksBadge">0</span>)</button>
       <button type="button" id="tabBtn-rules" onclick="switchAdminTab('rules')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Regras &amp; Tutoriais</button>
-      <button type="button" id="tabBtn-settings" onclick="switchAdminTab('settings')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Multa, Cotações &amp; Senha</button>
+      <button type="button" id="tabBtn-settings" onclick="switchAdminTab('settings')" class="admin-tab px-4 py-2 rounded-xl text-xs font-semibold bg-white/5 text-ash hover:text-white">Multa, Senha &amp; Equipe</button>
     </div>
 
     <!-- ABA 1: PEDIDOS & CAIXAS -->
@@ -1095,6 +1095,27 @@
           <button type="submit" class="btn-crimson px-6 py-2.5 rounded-xl text-xs font-bold text-white">Salvar Configurações</button>
         </div>
       </form>
+
+      <!-- Equipe: e-mails das staffs que entram no Admin -->
+      <div class="gothic-card rounded-3xl p-6 space-y-3 mt-4 text-xs">
+        <div>
+          <h3 class="text-lg font-bold text-white">Equipe do Admin (staffs)</h3>
+          <p class="text-ash mt-0.5">Cada staff entra com o e-mail e a senha dela, pelo botão "Admin" do site. Primeiro crie a conta dela no Firebase (Authentication › Users › Add user) e depois adicione o e-mail aqui.</p>
+          <p id="adminTeamMe" class="text-purple-200 font-semibold mt-1.5"></p>
+        </div>
+        <form id="adminTeamForm" onsubmit="addTeamMember(event)" class="hidden grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end">
+          <label class="block">
+            <span class="text-ash block mb-1">E-mail da staff</span>
+            <input type="email" id="teamEmailInput" autocomplete="off" placeholder="staff@email.com" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
+          </label>
+          <label class="block">
+            <span class="text-ash block mb-1">Nome (opcional)</span>
+            <input type="text" id="teamNameInput" autocomplete="off" placeholder="Ex.: Bia" class="input-gothic w-full px-3 py-2.5 rounded-xl" />
+          </label>
+          <button type="submit" class="btn-crimson px-4 py-2.5 text-xs">Adicionar</button>
+        </form>
+        <div id="adminTeamBox"></div>
+      </div>
     </section>
 
     <!-- ABA 5: REGRAS & TUTORIAIS (ADMIN) -->
@@ -2117,8 +2138,8 @@
     const BASE = ['artifacts', appId, 'public', 'data'];
     // Modo de teste: abrir o site com ?modo=teste usa dados de exemplo e não toca no Firebase.
     const TEST_MODE = new URLSearchParams(location.search).get('modo') === 'teste';
-    // Só esta conta entra no Admin (é a mesma que está nas regras do Firestore).
-    // Qualquer outra conta de e-mail é recusada na hora, mesmo que alguém consiga criar uma.
+    // Conta principal do Admin (é a mesma que está nas regras do Firestore). Além dela, só entram
+    // as staffs que ela pôs na Equipe. Qualquer outra conta de e-mail é recusada na hora.
     const ADMIN_UID = 'lykKEVeqvyatfqhozgoX5OK1iql1';
     const LOCAL_BACKUP_KEY = TEST_MODE ? 'dark_bloom_teste_v1' : 'dark_bloom_firebase_cache_v3';
     let db = null;
@@ -2139,6 +2160,8 @@
       shipmentTracking: [],  // público: envios do sistema antigo
       nationalShipments: [], // só o Admin carrega (tem CPF e endereço)
       joinerSignups: [],     // só o Admin carrega: cadastros enviados pelas joiners (nome, sobrenome, WhatsApp)
+      teamAdmins: [],        // só a conta principal carrega: e-mails das staffs que entram no Admin
+      adminRole: '',         // 'owner' (conta principal) ou 'staff'
       credits: [],           // créditos das participantes (+ dado pelo Admin, − usado em pagamento)
       tickets: [],           // dúvidas e reclamações das participantes, com a resposta do Admin
       publicForms: [],       // formulários da aba "Fazer pedido"
@@ -2407,13 +2430,39 @@
     };
 
     // ---- Login do Admin (e-mail e senha do Firebase) ----
+    // ---- Quem entra no Admin ----
+    // "owner": a conta principal (ADMIN_UID). "staff": e-mail que a conta principal pôs na Equipe
+    // (gaveta teamAdmins, com o código feito do e-mail). As regras do Firestore conferem a mesma coisa.
+    function staffKey(email) {
+      return String(email || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+    }
+    const roleCache = new Map();
+    function resolveAdminRole(user) {
+      if (!user || user.isAnonymous) return Promise.resolve(null);
+      if (user.uid === ADMIN_UID) return Promise.resolve('owner');
+      const email = String(user.email || '').trim().toLowerCase();
+      if (!email || !db) return Promise.resolve(null);
+      if (!roleCache.has(user.uid)) {
+        roleCache.set(user.uid, getDoc(docRef('teamAdmins', staffKey(email)))
+          .then(s => (s.exists() && String(s.data().email || '').trim().toLowerCase() === email) ? 'staff' : null)
+          .catch(() => { roleCache.delete(user.uid); return null; }));
+      }
+      return roleCache.get(user.uid);
+    }
+    // No modo de teste: e-mail que está na Equipe entra como staff; qualquer outro, como conta principal
+    function testRole(email) {
+      const e = String(email || '').trim().toLowerCase();
+      return (window.state.teamAdmins || []).some(t => String(t.email || '').toLowerCase() === e) ? 'staff' : 'owner';
+    }
+
     window.fbAuth = {
       async login(email, password) {
-        if (TEST_MODE) { applyAuthState({ isAnonymous: false, email: email || 'teste@teste' }); return; }
+        if (TEST_MODE) { applyAuthState({ isAnonymous: false, email: email || 'teste@teste' }, testRole(email)); return; }
         if (!auth) throw Object.assign(new Error('offline'), { code: 'offline' });
         const cred = await signInWithEmailAndPassword(auth, email, password);
-        // Conta que não é a da administração: applyAuthState já desfaz o login e volta a ser visitante
-        if (cred.user.uid !== ADMIN_UID) throw Object.assign(new Error('not-admin'), { code: 'not-admin' });
+        // Conta fora da equipe: o aviso de login (onAuthStateChanged) desfaz o login e volta a ser visitante
+        const role = await resolveAdminRole(cred.user);
+        if (!role) throw Object.assign(new Error('not-admin'), { code: 'not-admin' });
       },
       async logout() {
         if (TEST_MODE || !auth) { applyAuthState({ isAnonymous: true }); return; }
@@ -2430,16 +2479,17 @@
       }
     };
 
-    function applyAuthState(user) {
-      const isAdmin = !!user && !user.isAnonymous && (TEST_MODE || user.uid === ADMIN_UID);
+    function applyAuthState(user, role = null) {
+      const isAdmin = !!user && !user.isAnonymous && !!role;
       if (!TEST_MODE && user && !user.isAnonymous && !isAdmin && auth) {
-        // Sessão de e-mail que não é da administração (ex.: conta criada por outra pessoa): desfaz
+        // Sessão de e-mail que não está na equipe (ex.: conta criada por outra pessoa): desfaz
         signOut(auth).then(() => signInAnonymously(auth)).catch(() => location.reload());
       }
       const wasAdmin = window.state.isAdminAuthenticated;
       window.state.isAdminAuthenticated = isAdmin;
+      window.state.adminRole = isAdmin ? role : '';
       window.state.adminEmail = isAdmin ? (user.email || '') : '';
-      if (isAdmin && !TEST_MODE) attachAdminListeners();
+      if (isAdmin && !TEST_MODE) attachAdminListeners(role);
       if (!isAdmin) detachAdminListeners();
       if (isAdmin && !wasAdmin && window.state.currentView === 'admin-login' && typeof window.navigateTo === 'function') {
         window.navigateTo('admin');
@@ -2463,12 +2513,14 @@
         const app = initializeApp(DARK_BLOOM_FIREBASE);
         db = getFirestore(app);
         auth = getAuth(app);
-        onAuthStateChanged(auth, (user) => {
+        onAuthStateChanged(auth, async (user) => {
           currentUser = user;
           if (!user) return;
           window.state.isFirebase = true;
           if (!listenersStarted) { listenersStarted = true; attachPublicListeners(); }
-          applyAuthState(user);
+          const role = await resolveAdminRole(user);
+          if (auth.currentUser?.uid !== user.uid) return; // trocou de conta enquanto conferia a equipe
+          applyAuthState(user, role);
         });
         await auth.authStateReady();
         if (!auth.currentUser) await signInAnonymously(auth);
@@ -2550,12 +2602,14 @@
 
     // O que só o Admin vê (comprovantes com imagem; envios com CPF e endereço;
     // ficha privada das joiners com contato e observações)
-    function attachAdminListeners() {
+    function attachAdminListeners(role) {
       if (adminUnsubs.length || !db) return;
       adminUnsubs.push(listen('proofs', 'proofs', true));
       adminUnsubs.push(listen('nationalShipments', 'nationalShipments', true));
       adminUnsubs.push(listen('joinerPrivate', 'joinerPrivate'));
       adminUnsubs.push(listen('joinerSignups', 'joinerSignups'));
+      // Só a conta principal vê e mexe na lista da Equipe
+      if (role === 'owner') adminUnsubs.push(listen('teamAdmins', 'teamAdmins'));
       // Depois que tudo carregar, leva para a parte privada o que ainda estiver na parte pública
       if (typeof window.protectPrivateData === 'function') window.protectPrivateData();
     }
@@ -2566,6 +2620,7 @@
       window.state.nationalShipments = [];
       window.state.joinerPrivate = [];
       window.state.joinerSignups = [];
+      if (!TEST_MODE) window.state.teamAdmins = [];
     }
 
     function loadMemoryFallback() {
@@ -2998,9 +3053,9 @@
       else window.navigateTo('admin-login');
     };
 
-    // Entrada da administração: o botão "Admin" não aparece para as participantes.
-    // A administração entra pelo link do site com ?admin no fim (ex.: darkbloomcegs.com.br/?admin).
-    // Isso só esconde a porta; quem tranca de verdade são o login e as regras do Firestore.
+    // Entrada da administração: o botão "Admin" fica no menu, para a dona e as staffs.
+    // O link com ?admin no fim (ex.: darkbloomcegs.com.br/?admin) abre direto a tela de login.
+    // Quem tranca de verdade são o login (só a conta principal e a Equipe) e as regras do Firestore.
     function isAdminLink() {
       if (window._adminLink === undefined) {
         window._adminLink = new URLSearchParams(location.search).has('admin') || location.hash === '#admin';
@@ -3008,14 +3063,15 @@
       return window._adminLink;
     }
     function syncAdminButton() {
-      document.getElementById('navAdminBtn')?.classList.toggle('hidden', !(isAdminLink() || window.state?.isAdminAuthenticated));
+      document.getElementById('navAdminBtn')?.classList.remove('hidden');
     }
 
     // Login do Admin pelo Firebase (e-mail e senha). A senha não fica guardada no site.
     function authErrorText(err) {
       const code = err?.code || '';
-      // Conta que não é da administração recebe a mesma resposta de senha errada (não dá pista a quem tenta invadir)
-      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email' || code === 'not-admin') return 'E-mail ou senha incorretos.';
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email') return 'E-mail ou senha incorretos.';
+      // Senha certa, mas o e-mail não está na Equipe (só aparece para quem acertou a senha)
+      if (code === 'not-admin') return 'Esta conta ainda não está na Equipe do Admin. Peça para a conta principal adicionar o seu e-mail.';
       if (code === 'auth/operation-not-allowed') return 'O login por e-mail ainda não está ligado no Firebase (Authentication › E-mail/senha).';
       if (code === 'auth/too-many-requests') return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
       if (code === 'auth/requires-recent-login') return 'Por segurança, saia e entre de novo antes de trocar a senha.';
@@ -3879,6 +3935,7 @@
       renderAdminJoinersTab();
       renderAdminProofsTab();
       renderAdminShippingTab();
+      renderAdminTeam();
       renderAdminFormsTab();
       renderAdminTicketsTab();
       renderAdminFeedbacksTab();
@@ -5197,6 +5254,70 @@
         return;
       }
       showToast(`"${o.itemCode || 'Item'}" agora é de ${semArroba(handle)}.`, 'success');
+    };
+
+    // -----------------------------------------------------------------------
+    // EQUIPE DO ADMIN: a conta principal adiciona e tira as staffs (pelo e-mail)
+    // -----------------------------------------------------------------------
+    // Mesmo código que o site e as regras do Firestore usam para achar a staff
+    function teamKey(email) {
+      return String(email || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+    }
+    function renderAdminTeam() {
+      const box = document.getElementById('adminTeamBox');
+      if (!box) return;
+      const owner = window.state.adminRole === 'owner';
+      document.getElementById('adminTeamForm')?.classList.toggle('hidden', !owner);
+      const me = document.getElementById('adminTeamMe');
+      if (me) {
+        me.textContent = owner
+          ? 'Você entrou com a conta principal: só ela adiciona ou tira staffs.'
+          : `Você entrou como staff (${window.state.adminEmail || 'e-mail'}). Só a conta principal adiciona ou tira staffs.`;
+      }
+      if (!owner) { box.innerHTML = ''; return; }
+      const list = (window.state.teamAdmins || []).slice().sort((a, b) => String(a.email || '').localeCompare(String(b.email || '')));
+      box.innerHTML = list.length
+        ? list.map(t => `
+          <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-white/5">
+            <span class="min-w-0 break-all"><strong class="text-white">${escapeHtml(t.email || '')}</strong>${t.name ? ` <span class="text-ash">· ${escapeHtml(t.name)}</span>` : ''}</span>
+            <button type="button" onclick="removeTeamMember(decodeURIComponent('${encArg(t.id)}'))" class="px-2.5 py-1 rounded-lg bg-rose-950 text-rose-300 font-semibold shrink-0">Tirar da equipe</button>
+          </div>`).join('')
+        : '<p class="text-ash">Nenhuma staff na equipe ainda.</p>';
+    }
+    window.addTeamMember = async function (e) {
+      if (e) e.preventDefault();
+      if (window.state.adminRole !== 'owner') return;
+      const emailEl = document.getElementById('teamEmailInput');
+      const nameEl = document.getElementById('teamNameInput');
+      const email = emailEl.value.trim().toLowerCase();
+      const name = nameEl.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Escreva o e-mail da staff.', 'error'); emailEl.focus(); return; }
+      if (email === String(window.state.adminEmail || '').toLowerCase()) { showToast('Esse é o e-mail da conta principal: ela já entra no Admin.', 'info'); return; }
+      const key = teamKey(email);
+      if (key.length > 64) { showToast('Esse e-mail é comprido demais.', 'error'); return; }
+      try {
+        await window.fb.set('teamAdmins', key, { email, name, addedAt: Date.now() });
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para adicionar. Confira a internet e se as regras novas do Firebase já foram publicadas.', 'error');
+        return;
+      }
+      emailEl.value = '';
+      nameEl.value = '';
+      showToast(`Pronto: ${email} já pode entrar no Admin.`, 'success');
+    };
+    window.removeTeamMember = async function (id) {
+      const t = (window.state.teamAdmins || []).find(x => x.id === id);
+      if (!t) return;
+      if (!confirm(`Tirar ${t.email} da equipe?\n\nEla deixa de entrar no Admin. A conta dela no Firebase continua existindo.`)) return;
+      try {
+        await window.fb.del('teamAdmins', id);
+      } catch (err) {
+        console.error(err);
+        showToast('Não deu para tirar. Confira a internet e tente de novo.', 'error');
+        return;
+      }
+      showToast(`${t.email} saiu da equipe.`, 'info');
     };
 
     // Itens de cada joiner (sem as sobras), montado uma vez por desenho da aba
